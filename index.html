@@ -183,12 +183,12 @@
 
       <div class="reg-field">
         <label for="regCedulaInput">NÚMERO DE CÉDULA (SOLO NÚMEROS)</label>
-        <input type="text" id="regCedulaInput" inputmode="numeric" placeholder="Ej: 79854123" autocomplete="off" />
+        <input type="text" id="regCedulaInput" inputmode="numeric" pattern="[0-9]*" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Ej: 79854123" autocomplete="off" />
       </div>
 
       <div class="reg-field">
         <label for="regNameInput">NOMBRE COMPLETO</label>
-        <input type="text" id="regNameInput" placeholder="Ej: Carlos Corredor" autocomplete="off" />
+        <input type="text" id="regNameInput" autocorrect="off" spellcheck="false" placeholder="Ej: Carlos Corredor" autocomplete="off" />
       </div>
 
       <div id="regErrorBox" class="reg-error"></div>
@@ -296,6 +296,7 @@
     let roomAssignments = {};
     let roomRegistry = {};
     let registeringNow = false;
+    let isUserTypingReg = false;
 
     const PATTERN_NAMES = {
       line: "Línea",
@@ -362,14 +363,18 @@
       } catch {}
     }
 
-    function openRegModal(prefillError = "") {
+    function openRegModal(prefillError = "", forceResetInputs = false) {
       const modal = document.getElementById("regModal");
       const cedInp = document.getElementById("regCedulaInput");
       const nameInp = document.getElementById("regNameInput");
       const errBox = document.getElementById("regErrorBox");
 
-      cedInp.value = player.cedula || "";
-      nameInp.value = player.name || "";
+      const alreadyVisible = modal.classList.contains("show");
+      if ((!alreadyVisible || forceResetInputs) && (!isUserTypingReg || forceResetInputs)) {
+        cedInp.value = player.cedula || "";
+        nameInp.value = player.name || "";
+      }
+
       if (prefillError) {
         errBox.textContent = prefillError;
         errBox.classList.add("show");
@@ -435,6 +440,7 @@
         player.manualMarks = [];
         if (roomState.gameId) player.gameId = roomState.gameId;
         savePlayerProfile();
+        isUserTypingReg = false;
         closeRegModal();
         await syncRoom();
       } catch {
@@ -777,11 +783,31 @@
       });
     }
 
+    const regCedEl = document.getElementById("regCedulaInput");
+    const regNameEl = document.getElementById("regNameInput");
+
+    regCedEl.addEventListener("focus", () => { isUserTypingReg = true; });
+    regNameEl.addEventListener("focus", () => { isUserTypingReg = true; });
+    regCedEl.addEventListener("blur", () => {
+      setTimeout(() => {
+        if (document.activeElement !== regCedEl && document.activeElement !== regNameEl) {
+          isUserTypingReg = false;
+        }
+      }, 250);
+    });
+    regNameEl.addEventListener("blur", () => {
+      setTimeout(() => {
+        if (document.activeElement !== regCedEl && document.activeElement !== regNameEl) {
+          isUserTypingReg = false;
+        }
+      }, 250);
+    });
+
     document.getElementById("regSubmitBtn").addEventListener("click", submitCedulaRegistration);
-    document.getElementById("regCedulaInput").addEventListener("keydown", (e) => {
+    regCedEl.addEventListener("keydown", (e) => {
       if (e.key === "Enter") submitCedulaRegistration();
     });
-    document.getElementById("regNameInput").addEventListener("keydown", (e) => {
+    regNameEl.addEventListener("keydown", (e) => {
       if (e.key === "Enter") submitCedulaRegistration();
     });
 
@@ -801,7 +827,7 @@
 
     loadPlayerProfile();
     if (!player.cedula || !player.name) {
-      openRegModal();
+      openRegModal("", true);
     }
     syncRoom();
     setInterval(syncRoom, 2000);
