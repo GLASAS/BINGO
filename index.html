@@ -33,29 +33,16 @@
     }
 
     .topbar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 12px 16px;
-      background: rgba(11, 17, 32, 0.94);
-      border-bottom: 1px solid var(--border);
-      position: sticky;
-      top: 0;
-      z-index: 30;
-      backdrop-filter: blur(10px);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 12px 16px; background: rgba(11, 17, 32, 0.94);
+      border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 30; backdrop-filter: blur(10px);
     }
 
     .brand-left { display: flex; align-items: center; gap: 10px; }
     .bingo-badges { display: flex; gap: 3px; }
     .bingo-badges span {
-      width: 21px;
-      height: 21px;
-      border-radius: 5px;
-      display: grid;
-      place-items: center;
-      font-size: 0.72rem;
-      font-weight: 900;
+      width: 21px; height: 21px; border-radius: 5px;
+      display: grid; place-items: center; font-size: 0.72rem; font-weight: 900;
     }
     .b-b { background: var(--b-col); color: #fff; }
     .b-i { background: var(--i-col); color: #fff; }
@@ -64,62 +51,31 @@
     .b-o { background: var(--o-col); color: #0f172a; }
 
     .btn {
-      border: 1px solid var(--border);
-      background: var(--bg-800);
-      color: var(--text);
-      padding: 7px 11px;
-      border-radius: 9px;
-      font-weight: 700;
-      font-size: 0.78rem;
-      cursor: pointer;
+      border: 1px solid var(--border); background: var(--bg-800); color: var(--text);
+      padding: 7px 11px; border-radius: 9px; font-weight: 700; font-size: 0.78rem; cursor: pointer;
     }
 
-    .wrap {
-      max-width: 480px;
-      margin: 0 auto;
-      padding: 16px;
-    }
+    .wrap { max-width: 480px; margin: 0 auto; padding: 16px; }
 
     .company-logo-box {
-      display: none;
-      justify-content: center;
-      align-items: center;
-      background: rgba(17, 27, 48, 0.85);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 10px;
-      margin-bottom: 14px;
+      display: none; justify-content: center; align-items: center;
+      background: rgba(17, 27, 48, 0.85); border: 1px solid var(--border);
+      border-radius: 14px; padding: 10px; margin-bottom: 14px;
     }
     .company-logo-box.has-logo { display: flex; }
     .company-logo-box img { max-height: 58px; max-width: 220px; object-fit: contain; }
 
     .card {
-      background: rgba(17, 27, 48, 0.92);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 16px;
-      margin-bottom: 14px;
-      box-shadow: 0 12px 30px rgba(0,0,0,0.4);
+      background: rgba(17, 27, 48, 0.92); border: 1px solid var(--border);
+      border-radius: 18px; padding: 16px; margin-bottom: 14px; box-shadow: 0 12px 30px rgba(0,0,0,0.4);
     }
 
-    .live-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-    }
+    .live-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 
     .live-ball {
-      width: 68px;
-      height: 68px;
-      border-radius: 50%;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      font-weight: 950;
-      flex-shrink: 0;
-      background: #1e293b;
+      width: 68px; height: 68px; border-radius: 50%;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      font-weight: 950; flex-shrink: 0; background: #1e293b;
       box-shadow: inset -6px -6px 14px rgba(0,0,0,0.4), inset 6px 6px 12px rgba(255,255,255,0.35);
     }
     .live-ball.col-B { background: radial-gradient(circle at 30% 30%, #60a5fa, #1d4ed8); color: #fff; }
@@ -129,132 +85,52 @@
     .live-ball.col-O { background: radial-gradient(circle at 30% 30%, #fcd34d, #d97706); color: #0f172a; }
 
     .recent-strip {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      margin-top: 12px;
-      padding-top: 10px;
-      border-top: 1px solid var(--border);
-      overflow-x: auto;
+      display: flex; align-items: center; gap: 6px; margin-top: 12px; padding-top: 10px;
+      border-top: 1px solid var(--border); overflow-x: auto;
     }
 
-    .pill-ball {
-      padding: 3px 9px;
-      border-radius: 999px;
-      font-size: 0.74rem;
-      font-weight: 900;
-    }
+    .pill-ball { padding: 3px 9px; border-radius: 999px; font-size: 0.74rem; font-weight: 900; }
 
     .urgent-banner {
-      display: none;
-      background: linear-gradient(135deg, #f59e0b, #d97706);
-      color: #0f172a;
-      padding: 12px 14px;
-      border-radius: 14px;
-      font-weight: 900;
-      font-size: 0.88rem;
-      text-align: center;
-      margin-bottom: 14px;
-      animation: pulse 1s infinite alternate;
+      display: none; background: linear-gradient(135deg, #f59e0b, #d97706); color: #0f172a;
+      padding: 12px 14px; border-radius: 14px; font-weight: 900; font-size: 0.88rem;
+      text-align: center; margin-bottom: 14px; animation: pulse 1s infinite alternate;
     }
     .urgent-banner.show { display: block; }
-    @keyframes pulse {
-      from { transform: scale(1); }
-      to { transform: scale(1.02); }
-    }
+    @keyframes pulse { from { transform: scale(1); } to { transform: scale(1.02); } }
 
-    .card-tabs {
-      display: flex;
-      gap: 6px;
-      flex-wrap: wrap;
-      margin-bottom: 12px;
-    }
-
+    .card-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
     .card-tab {
-      padding: 6px 11px;
-      border-radius: 9px;
-      border: 1px solid var(--border);
-      background: var(--bg-950);
-      color: var(--muted);
-      font-weight: 800;
-      font-size: 0.78rem;
-      cursor: pointer;
+      padding: 6px 11px; border-radius: 9px; border: 1px solid var(--border);
+      background: var(--bg-950); color: var(--muted); font-weight: 800; font-size: 0.78rem; cursor: pointer;
     }
-    .card-tab.active {
-      background: var(--accent);
-      color: #fff;
-      border-color: transparent;
-    }
+    .card-tab.active { background: var(--accent); color: #fff; border-color: transparent; }
 
-    .grid-5x5 {
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      gap: 7px;
-      margin-top: 12px;
-    }
-
-    .hdr-cell {
-      height: 36px;
-      border-radius: 9px;
-      display: grid;
-      place-items: center;
-      font-weight: 900;
-      font-size: 1rem;
-    }
+    .grid-5x5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; margin-top: 12px; }
+    .hdr-cell { height: 36px; border-radius: 9px; display: grid; place-items: center; font-weight: 900; font-size: 1rem; }
 
     .num-cell {
-      aspect-ratio: 1;
-      border-radius: 12px;
-      background: var(--bg-950);
-      border: 1.5px solid var(--border);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      font-size: 1.2rem;
-      font-weight: 900;
-      cursor: pointer;
-      user-select: none;
+      aspect-ratio: 1; border-radius: 12px; background: var(--bg-950); border: 1.5px solid var(--border);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      font-size: 1.2rem; font-weight: 900; cursor: pointer; user-select: none;
       transition: transform 0.12s, background 0.2s;
     }
     .num-cell:active { transform: scale(0.94); }
-
     .num-cell.marked {
-      background: linear-gradient(135deg, #10b981, #059669);
-      border-color: #6ee7b7;
-      color: #fff;
+      background: linear-gradient(135deg, #10b981, #059669); border-color: #6ee7b7; color: #fff;
       box-shadow: 0 4px 12px rgba(16, 185, 129, 0.35);
     }
-
-    .num-cell.free {
-      background: rgba(245, 158, 11, 0.22);
-      border-color: #f59e0b;
-      color: #fcd34d;
-      font-size: 0.75rem;
-    }
+    .num-cell.free { background: rgba(245, 158, 11, 0.22); border-color: #f59e0b; color: #fcd34d; font-size: 0.75rem; }
 
     .bingo-shout-btn {
-      width: 100%;
-      margin-top: 16px;
-      padding: 15px;
-      border: none;
-      border-radius: 14px;
-      background: linear-gradient(135deg, #f59e0b, #d97706);
-      color: #0f172a;
-      font-size: 1.1rem;
-      font-weight: 950;
-      cursor: pointer;
-      box-shadow: 0 10px 24px rgba(245, 158, 11, 0.35);
+      width: 100%; margin-top: 16px; padding: 15px; border: none; border-radius: 14px;
+      background: linear-gradient(135deg, #f59e0b, #d97706); color: #0f172a;
+      font-size: 1.1rem; font-weight: 950; cursor: pointer; box-shadow: 0 10px 24px rgba(245, 158, 11, 0.35);
     }
 
     .feedback-msg {
-      margin-top: 12px;
-      padding: 12px;
-      border-radius: 12px;
-      font-size: 0.86rem;
-      font-weight: 800;
-      text-align: center;
-      display: none;
+      margin-top: 12px; padding: 12px; border-radius: 12px; font-size: 0.86rem;
+      font-weight: 800; text-align: center; display: none;
     }
     .feedback-msg.show { display: block; }
     .fb-ok { background: rgba(16, 185, 129, 0.18); border: 1px solid #10b981; color: #6ee7b7; }
@@ -273,13 +149,10 @@
       </div>
       <div>
         <div id="playerNameHeader" style="font-weight: 900; font-size: 0.9rem;">Jugador</div>
-        <div id="connBadge" style="font-size: 0.7rem; color: #34d399; font-weight: 700;">● Sala en Vivo</div>
+        <div id="connBadge" style="font-size: 0.7rem; color: #fcd34d; font-weight: 700;">● Asignando cartón...</div>
       </div>
     </div>
-    <div style="display: flex; gap: 6px;">
-      <button class="btn" id="cloudCfgBtn">☁️</button>
-      <button class="btn" id="changeNameBtn">Cambiar Nombre</button>
-    </div>
+    <button class="btn" id="changeNameBtn">Cambiar Nombre</button>
   </header>
 
   <main class="wrap">
@@ -300,7 +173,7 @@
           </div>
           <div>
             <div style="font-size: 0.7rem; font-weight: 800; color: var(--muted); letter-spacing: 0.6px;">ÚLTIMA BALOTA EN JUEGO</div>
-            <div id="liveBallDesc" style="font-weight: 900; font-size: 1rem;">Esperando inicio...</div>
+            <div id="liveBallDesc" style="font-weight: 900; font-size: 1rem;">Conectando sala...</div>
             <div id="liveTurnInfo" style="font-size: 0.76rem; color: var(--muted);">Han salido 0 de 75 balotas</div>
           </div>
         </div>
@@ -318,7 +191,7 @@
     <section class="card">
       <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
         <div>
-          <span id="activeCardTitle" style="font-weight: 950; color: #818cf8; font-size: 1rem;">CARTÓN #001</span>
+          <span id="activeCardTitle" style="font-weight: 950; color: #818cf8; font-size: 1rem;">ASIGNANDO...</span>
           <span id="activeCardSerial" style="font-size: 0.75rem; color: var(--muted); margin-left: 6px;"></span>
         </div>
         <button class="btn" id="addCardBtn">+ Otro Cartón</button>
@@ -342,28 +215,31 @@
   </main>
 
   <script>
-    const STORAGE_KEY = "bingo_maestro_75_shared_state_v2";
-    const PLAYER_KEY = "bingo_maestro_75_player_profile_v2";
-    const CLOUD_CFG_KEY = "bingo_maestro_75_cloud_cfg_v2";
-    const channel = ("BroadcastChannel" in window) ? new BroadcastChannel("bingo_maestro_75_live") : null;
+    const CLOUD_API_BASE = "https://kvdb.io/A2x9BingoGlasas2026Live";
+    const PLAYER_KEY = "bingo_glasas_player_v3";
 
-    let cloudCfg = { dbUrl: "", room: "sala1" };
+    const urlParams = new URLSearchParams(window.location.search);
+    const roomId = (urlParams.get("sala") || "sala_principal").trim();
+
     let player = {
-      id: "p_" + Math.random().toString(36).slice(2, 10),
+      id: "p_" + Math.random().toString(36).slice(2, 10) + "_" + Date.now().toString(36),
       name: "",
+      gameId: null,
       cards: [],
       activeCard: null,
       manualMarks: {}
     };
 
     let roomState = {
+      gameId: null,
       available: [],
       called: [],
       pattern: "line",
-      assignments: {},
-      lastClaim: null,
       logoDataUrl: ""
     };
+
+    let remoteAssignments = {};
+    let claimingLock = false;
 
     const PATTERN_NAMES = {
       line: "Línea",
@@ -416,141 +292,155 @@
       return { cardNum, serial, grid };
     }
 
-    function cleanDbUrl(url) {
-      return String(url || "").trim().replace(/\/+$/, "");
-    }
-
-    function getRoomEndpoint() {
-      const base = cleanDbUrl(cloudCfg.dbUrl);
-      if (!base) return null;
-      const room = encodeURIComponent((cloudCfg.room || "sala1").trim() || "sala1");
-      return `${base}/bingo_rooms/${room}.json`;
+    function cloudUrl(suffix) {
+      return `${CLOUD_API_BASE}/${encodeURIComponent(roomId)}_${suffix}`;
     }
 
     function savePlayerProfile() {
       localStorage.setItem(PLAYER_KEY, JSON.stringify(player));
     }
 
-    function loadConfigs() {
+    function loadPlayerProfile() {
       try {
-        const rawCfg = localStorage.getItem(CLOUD_CFG_KEY);
-        if (rawCfg) cloudCfg = { ...cloudCfg, ...JSON.parse(rawCfg) };
-      } catch {}
-
-      const params = new URLSearchParams(window.location.search);
-      if (params.get("db")) {
-        cloudCfg.dbUrl = cleanDbUrl(params.get("db"));
-        localStorage.setItem(CLOUD_CFG_KEY, JSON.stringify(cloudCfg));
-      }
-      if (params.get("room")) {
-        cloudCfg.room = params.get("room").trim();
-        localStorage.setItem(CLOUD_CFG_KEY, JSON.stringify(cloudCfg));
-      }
-
-      try {
-        const rawP = localStorage.getItem(PLAYER_KEY);
-        if (rawP) player = { ...player, ...JSON.parse(rawP) };
+        const raw = localStorage.getItem(PLAYER_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          player = { ...player, ...parsed };
+        }
       } catch {}
 
       if (!player.name) {
-        const asked = prompt("¡Bienvenido al Bingo! Escribe tu nombre para jugar:", "Jugador");
+        const asked = prompt("¡Bienvenido al Bingo! Escribe tu nombre para recibir tu cartón:", "Jugador");
         player.name = (asked && asked.trim()) ? asked.trim() : "Jugador";
         savePlayerProfile();
       }
     }
 
-    async function syncRoomFromStorageOrCloud() {
-      const endpoint = getRoomEndpoint();
-      if (endpoint) {
-        try {
-          const res = await fetch(endpoint, { cache: "no-store" });
-          if (res.ok) {
-            const remote = await res.json();
-            if (remote && typeof remote === "object") {
-              roomState = {
-                available: remote.available || [],
-                called: remote.called || [],
-                pattern: remote.pattern || "line",
-                assignments: remote.assignments || {},
-                lastClaim: remote.lastClaim || null,
-                logoDataUrl: remote.logoDataUrl || ""
-              };
-            }
+    async function fetchRemoteAssignments() {
+      try {
+        const res = await fetch(cloudUrl("assignments"), { cache: "no-store" });
+        if (res.ok) {
+          const data = await res.json();
+          if (data && typeof data === "object") {
+            remoteAssignments = data;
+          } else {
+            remoteAssignments = {};
           }
-        } catch {}
-      } else {
-        try {
-          const raw = localStorage.getItem(STORAGE_KEY);
-          if (raw) {
-            const local = JSON.parse(raw);
+        }
+      } catch {}
+      return remoteAssignments;
+    }
+
+    async function claimNextAvailableCard() {
+      if (claimingLock) return;
+      claimingLock = true;
+      try {
+        // 1. Leer asignaciones reales actuales desde la nube antes de elegir
+        await fetchRemoteAssignments();
+
+        // Recuperar si este mismo player.id ya tiene cartones registrados en la nube
+        const myServerCards = Object.entries(remoteAssignments)
+          .filter(([, info]) => info && info.id === player.id)
+          .map(([num]) => Number(num))
+          .sort((a, b) => a - b);
+
+        if (player.cards.length === 0 && myServerCards.length > 0) {
+          player.cards = myServerCards;
+          player.activeCard = myServerCards[0];
+          savePlayerProfile();
+          return;
+        }
+
+        // 2. Buscar el siguiente número libre del 1 al 200
+        const taken = new Set(Object.keys(remoteAssignments).map(Number));
+        let chosen = null;
+        for (let i = 1; i <= 200; i++) {
+          if (!taken.has(i)) {
+            chosen = i;
+            break;
+          }
+        }
+
+        if (!chosen) {
+          alert("Ya se asignaron los 200 cartones disponibles en esta sala.");
+          return;
+        }
+
+        // 3. Registrar inmediatamente en la nube y verificar que quedó a nuestro nombre
+        remoteAssignments[String(chosen)] = { name: player.name, id: player.id };
+        await fetch(cloudUrl("assignments"), {
+          method: "PUT",
+          body: JSON.stringify(remoteAssignments)
+        });
+
+        // Pequeña pausa y re-verificación para evitar colisiones si dos celulares entran en el mismo milisegundo
+        await new Promise(r => setTimeout(r, 350));
+        await fetchRemoteAssignments();
+        if (remoteAssignments[String(chosen)] && remoteAssignments[String(chosen)].id !== player.id) {
+          // Otro celular tomó ese número al mismo instante; intentar el siguiente
+          claimingLock = false;
+          return await claimNextAvailableCard();
+        }
+
+        if (!player.cards.includes(chosen)) {
+          player.cards.push(chosen);
+        }
+        player.activeCard = chosen;
+        savePlayerProfile();
+      } finally {
+        claimingLock = false;
+      }
+    }
+
+    async function syncLiveRoom() {
+      try {
+        const [stateRes] = await Promise.all([
+          fetch(cloudUrl("state"), { cache: "no-store" }),
+          fetchRemoteAssignments()
+        ]);
+
+        if (stateRes.ok) {
+          const remoteState = await stateRes.json();
+          if (remoteState && typeof remoteState === "object") {
+            // Si el animador inició una nueva partida (nuevo gameId) y liberó cartones, limpiar cartones viejos
+            if (
+              remoteState.gameId &&
+              player.gameId &&
+              remoteState.gameId !== player.gameId &&
+              Object.keys(remoteAssignments).length === 0
+            ) {
+              player.cards = [];
+              player.activeCard = null;
+              player.manualMarks = {};
+            }
+            if (remoteState.gameId) {
+              player.gameId = remoteState.gameId;
+              savePlayerProfile();
+            }
+
             roomState = {
-              available: local.available || [],
-              called: local.called || [],
-              pattern: local.pattern || "line",
-              assignments: local.assignments || {},
-              lastClaim: local.lastClaim || null,
-              logoDataUrl: local.logoDataUrl || ""
+              gameId: remoteState.gameId || null,
+              available: remoteState.available || [],
+              called: remoteState.called || [],
+              pattern: remoteState.pattern || "line",
+              logoDataUrl: remoteState.logoDataUrl || ""
             };
           }
-        } catch {}
-      }
-
-      await ensureAssignedCard();
-      renderAll();
-    }
-
-    async function persistAssignment(cardNum) {
-      if (!roomState.assignments) roomState.assignments = {};
-      roomState.assignments[String(cardNum)] = { name: player.name, id: player.id };
-
-      const endpoint = getRoomEndpoint();
-      if (endpoint) {
-        const base = cleanDbUrl(cloudCfg.dbUrl);
-        const room = encodeURIComponent((cloudCfg.room || "sala1").trim() || "sala1");
-        try {
-          await fetch(`${base}/bingo_rooms/${room}/assignments/${cardNum}.json`, {
-            method: "PUT",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ name: player.name, id: player.id })
-          });
-        } catch {}
-      } else {
-        try {
-          const raw = localStorage.getItem(STORAGE_KEY);
-          const current = raw ? JSON.parse(raw) : roomState;
-          current.assignments = roomState.assignments;
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(current));
-          if (channel) channel.postMessage({ type: "STATE_UPDATE", state: current });
-        } catch {}
-      }
-    }
-
-    async function claimNewCard() {
-      const taken = new Set(Object.keys(roomState.assignments || {}).map(Number));
-      let chosen = null;
-      for (let i = 1; i <= 200; i++) {
-        if (!taken.has(i)) {
-          chosen = i;
-          break;
+          document.getElementById("connBadge").style.color = "#34d399";
+          document.getElementById("connBadge").textContent = "● En Línea (Sincronizado)";
         }
+      } catch {
+        document.getElementById("connBadge").style.color = "#fcd34d";
+        document.getElementById("connBadge").textContent = "● Reconectando...";
       }
-      if (!chosen) {
-        alert("Ya se asignaron los 200 cartones disponibles en esta sala.");
-        return;
-      }
-      player.cards.push(chosen);
-      player.activeCard = chosen;
-      savePlayerProfile();
-      await persistAssignment(chosen);
-      renderAll();
-    }
 
-    async function ensureAssignedCard() {
       if (player.cards.length === 0) {
-        await claimNewCard();
+        await claimNextAvailableCard();
       } else if (!player.activeCard) {
         player.activeCard = player.cards[0];
       }
+
+      renderAll();
     }
 
     function checkCardWins(grid, calledSet, pattern) {
@@ -591,6 +481,7 @@
 
     async function shoutBingo() {
       const cardNum = player.activeCard;
+      if (!cardNum) return;
       const card = generateCard(cardNum);
       const res = evaluateStrictBingo(card.grid, roomState.called, roomState.pattern);
       const fb = document.getElementById("feedbackMsgEl");
@@ -601,26 +492,12 @@
         claimedAt: Date.now()
       };
 
-      const endpoint = getRoomEndpoint();
-      if (endpoint) {
-        const base = cleanDbUrl(cloudCfg.dbUrl);
-        const room = encodeURIComponent((cloudCfg.room || "sala1").trim() || "sala1");
-        try {
-          await fetch(`${base}/bingo_rooms/${room}/lastClaim.json`, {
-            method: "PUT",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(claimPayload)
-          });
-        } catch {}
-      } else {
-        try {
-          const raw = localStorage.getItem(STORAGE_KEY);
-          const current = raw ? JSON.parse(raw) : roomState;
-          current.lastClaim = claimPayload;
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(current));
-          if (channel) channel.postMessage({ type: "STATE_UPDATE", state: current });
-        } catch {}
-      }
+      try {
+        await fetch(cloudUrl("claim"), {
+          method: "PUT",
+          body: JSON.stringify(claimPayload)
+        });
+      } catch {}
 
       fb.classList.add("show");
       if (res.status === "VALID_LAST_BALL") {
@@ -637,9 +514,6 @@
 
     function renderAll() {
       document.getElementById("playerNameHeader").textContent = player.name || "Jugador";
-      document.getElementById("connBadge").textContent = getRoomEndpoint()
-        ? `● En Línea (${cloudCfg.room || "sala1"})`
-        : "● Sala Local";
 
       const logoBox = document.getElementById("playerLogoBox");
       const logoImg = document.getElementById("playerLogoImg");
@@ -680,7 +554,6 @@
 
       document.getElementById("patternLabelEl").textContent = PATTERN_NAMES[roomState.pattern] || "Línea";
 
-      // Tabs de cartones del jugador
       const tabsEl = document.getElementById("myCardTabsEl");
       tabsEl.innerHTML = player.cards.map(c =>
         `<button class="card-tab ${c === player.activeCard ? "active" : ""}" data-card="${c}">Cartón #${String(c).padStart(3, "0")}</button>`
@@ -693,12 +566,13 @@
         });
       });
 
-      const cardNum = player.activeCard || 1;
+      const cardNum = player.activeCard;
+      if (!cardNum) return;
+
       const card = generateCard(cardNum);
       document.getElementById("activeCardTitle").textContent = `CARTÓN #${String(cardNum).padStart(3, "0")}`;
       document.getElementById("activeCardSerial").textContent = card.serial;
 
-      // Aviso urgente si completa justo con la última balota
       const evalRes = evaluateStrictBingo(card.grid, called, roomState.pattern);
       document.getElementById("urgentBingoBanner").classList.toggle("show", evalRes.status === "VALID_LAST_BALL");
 
@@ -712,9 +586,7 @@
       ).join("");
 
       const cells = card.grid.flat().map(val => {
-        if (val === "FREE") {
-          return `<div class="num-cell free">★<br/>LIBRE</div>`;
-        }
+        if (val === "FREE") return `<div class="num-cell free">★<br/>LIBRE</div>`;
         const isMarked = autoMark ? calledSet.has(val) : manualSet.has(val);
         return `<div class="num-cell ${isMarked ? "marked" : ""}" data-val="${val}">${val}</div>`;
       }).join("");
@@ -736,40 +608,34 @@
       });
     }
 
-    document.getElementById("changeNameBtn").addEventListener("click", () => {
+    document.getElementById("changeNameBtn").addEventListener("click", async () => {
       const n = prompt("Escribe tu nombre:", player.name);
       if (n && n.trim()) {
         player.name = n.trim();
         savePlayerProfile();
-        player.cards.forEach(c => persistAssignment(c));
+        await fetchRemoteAssignments();
+        player.cards.forEach(c => {
+          remoteAssignments[String(c)] = { name: player.name, id: player.id };
+        });
+        await fetch(cloudUrl("assignments"), {
+          method: "PUT",
+          body: JSON.stringify(remoteAssignments)
+        }).catch(() => {});
         renderAll();
       }
     });
 
-    document.getElementById("cloudCfgBtn").addEventListener("click", () => {
-      const url = prompt("Pega la URL de Firebase Realtime Database (o deja vacío para modo local):", cloudCfg.dbUrl || "");
-      if (url === null) return;
-      const room = prompt("Código de sala:", cloudCfg.room || "sala1") || "sala1";
-      cloudCfg.dbUrl = cleanDbUrl(url);
-      cloudCfg.room = room.trim();
-      localStorage.setItem(CLOUD_CFG_KEY, JSON.stringify(cloudCfg));
-      syncRoomFromStorageOrCloud();
+    document.getElementById("addCardBtn").addEventListener("click", async () => {
+      await claimNextAvailableCard();
+      renderAll();
     });
 
-    document.getElementById("addCardBtn").addEventListener("click", claimNewCard);
     document.getElementById("autoMarkToggle").addEventListener("change", renderAll);
     document.getElementById("shoutBingoBtn").addEventListener("click", shoutBingo);
 
-    window.addEventListener("storage", (e) => {
-      if (e.key === STORAGE_KEY) syncRoomFromStorageOrCloud();
-    });
-    if (channel) {
-      channel.onmessage = () => syncRoomFromStorageOrCloud();
-    }
-
-    loadConfigs();
-    syncRoomFromStorageOrCloud();
-    setInterval(syncRoomFromStorageOrCloud, 2500);
+    loadPlayerProfile();
+    syncLiveRoom();
+    setInterval(syncLiveRoom, 2200);
   </script>
 </body>
 </html>
