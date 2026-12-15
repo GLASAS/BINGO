@@ -108,7 +108,6 @@
     .view { display: none; }
     .view.active { display: block; }
 
-    /* LOGO CENTRAL */
     .company-logo-banner {
       max-width: 820px; margin: 0 auto 20px;
       background: linear-gradient(135deg, rgba(17, 27, 48, 0.96), rgba(11, 17, 32, 0.96));
@@ -125,7 +124,6 @@
     .company-logo-placeholder { color: var(--muted); font-size: 0.84rem; font-weight: 600; }
     .company-logo-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; }
 
-    /* ALERTA BINGO */
     .bingo-alert-box {
       max-width: 900px; margin: 0 auto 20px; border-radius: 18px; padding: 18px 22px;
       border: 2px solid #f59e0b; background: rgba(17, 27, 48, 0.98);
@@ -141,7 +139,6 @@
       to { box-shadow: 0 0 28px rgba(245, 158, 11, 0.8); }
     }
 
-    /* TÓMBOLA */
     .tombola-grid { display: grid; grid-template-columns: 380px 1fr; gap: 22px; align-items: start; }
     @media (max-width: 980px) { .tombola-grid { grid-template-columns: 1fr; } }
 
@@ -190,7 +187,6 @@
       font-weight: 900; font-size: 0.92rem; box-shadow: 0 4px 10px rgba(0,0,0,0.35);
     }
 
-    /* MASTER BOARD */
     .board-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
     .pattern-select {
       background: var(--bg-950); color: var(--text); border: 2px solid var(--accent);
@@ -222,7 +218,6 @@
       border-radius: 999px; font-size: 0.78rem; font-weight: 700; color: #cbd5e1;
     }
 
-    /* VALIDATOR */
     .validator-card { max-width: 820px; margin: 0 auto; }
     .validator-controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; margin: 18px 0; }
     .field label { display: block; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.8px; color: var(--muted); margin-bottom: 6px; }
@@ -247,7 +242,6 @@
     .card-cell.free { background: rgba(245, 158, 11, 0.2); border-color: #f59e0b; color: #fcd34d; font-size: 0.7rem; }
     .card-cell.last-hit { outline: 3px solid #facc15; box-shadow: 0 0 14px rgba(250, 204, 21, 0.7); }
 
-    /* PRINTABLE 200 CARDS */
     .print-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
     .sheet-page { background: #ffffff; color: #0f172a; border-radius: 12px; padding: 18px; margin-bottom: 22px; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35); }
     .sheet-grid-4 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
@@ -295,7 +289,6 @@
   </header>
 
   <main class="container">
-    <!-- MÓDULO CENTRAL PARA LOGO DE LA EMPRESA -->
     <section class="company-logo-banner" aria-label="Logo de la empresa organizadora">
       <div class="company-logo-center" id="companyLogoDisplay">
         <span class="company-logo-placeholder">🏢 Espacio para el Logo de la Empresa — Haz clic en "Colocar Logo"</span>
@@ -307,7 +300,6 @@
       </div>
     </section>
 
-    <!-- ALERTA EN VIVO CUANDO UN JUGADOR GRITA BINGO -->
     <section id="bingoAlertBox" class="bingo-alert-box">
       <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;">
         <div>
@@ -323,7 +315,6 @@
       </div>
     </section>
 
-    <!-- VISTA 1: TÓMBOLA Y TABLERO -->
     <section id="view-tombola" class="view active">
       <div class="tombola-grid">
         <div class="card ball-stage">
@@ -366,18 +357,17 @@
           <div class="master-matrix" id="masterBoardEl"></div>
 
           <div class="players-list" id="playersListEl">
-            <span style="font-size: 0.8rem; color: var(--muted);">Esperando que los jugadores abran el enlace en su celular...</span>
+            <span style="font-size: 0.8rem; color: var(--muted);">Esperando que los jugadores se registren con su cédula...</span>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- VISTA 2: VALIDADOR -->
     <section id="view-validator" class="view">
       <div class="card validator-card">
-        <div style="font-size: 0.72rem; font-weight: 800; letter-spacing: 1px; color: #818cf8;">AUDITORÍA ESTRICTA DE ÚLTIMA BALOTA</div>
+        <div style="font-size: 0.72rem; font-weight: 800; letter-spacing: 1px; color: #818cf8;">AUDITORÍA ESTRICTA DE ÚLTIMA BALOTA Y CÉDULA</div>
         <h2 style="font-size: 1.5rem; font-weight: 900; margin-top: 4px;">Validador de Cartón Ganador (#001 al #200)</h2>
-        <p style="color: var(--muted); font-size: 0.9rem; margin-top: 4px;">Verifica si el cartón completó la figura exactamente con la última balota cantada o si se dejó pasar.</p>
+        <p style="color: var(--muted); font-size: 0.9rem; margin-top: 4px;">Verifica si el cartón está asignado a una cédula válida en la partida y si completó la figura con la última balota.</p>
 
         <div class="validator-controls">
           <div class="field">
@@ -400,7 +390,7 @@
 
         <div class="bingo-card-preview">
           <div style="display: flex; justify-content: space-between; font-size: 0.82rem; font-weight: 800; color: var(--muted);">
-            <span id="cardOwnerLabel">Cartón físico / disponible</span>
+            <span id="cardOwnerLabel">Cartón sin asignar</span>
             <span id="previewCardTitle" style="color: #818cf8;">CARTÓN #001</span>
           </div>
           <div class="card-grid-5x5" id="previewCardGrid"></div>
@@ -408,7 +398,6 @@
       </div>
     </section>
 
-    <!-- VISTA 3: 200 CARTONES PDF -->
     <section id="view-print200" class="view">
       <div class="print-toolbar">
         <div>
@@ -423,9 +412,9 @@
 
   <script>
     const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyPNVO7-bfSwRFz04gDXG82jk5IZMKpOSJ31hS2OSdAjsc7fb4N67f6IT1r1X85VKvk9A/exec";
-    const STORAGE_KEY = "bingo_glasas_host_gs_v3";
-    const LOGO_STORAGE_KEY = "bingo_glasas_logo_gs_v3";
-    const ROOM_KEY_STORAGE = "bingo_glasas_room_gs_v3";
+    const STORAGE_KEY = "bingo_glasas_host_gs_v4";
+    const LOGO_STORAGE_KEY = "bingo_glasas_logo_gs_v4";
+    const ROOM_KEY_STORAGE = "bingo_glasas_room_gs_v4";
 
     let roomId = localStorage.getItem(ROOM_KEY_STORAGE) || "sala_principal";
     const urlParams = new URLSearchParams(window.location.search);
@@ -442,6 +431,7 @@
       gamePausedByWinner: null,
       voice: false,
       assignments: {},
+      registry: {},
       lastClaim: null,
       logoDataUrl: ""
     };
@@ -508,6 +498,7 @@
         gamePausedByWinner: null,
         voice: Boolean(state.voice),
         assignments: {},
+        registry: {},
         lastClaim: null,
         logoDataUrl: state.logoDataUrl || localStorage.getItem(LOGO_STORAGE_KEY) || ""
       };
@@ -558,6 +549,16 @@
       }
     }
 
+    function isValidRegisteredClaim(claim) {
+      if (!claim || !claim.cardNum || !claim.cedula) return false;
+      const ced = String(claim.cedula).replace(/[^0-9]/g, "").trim();
+      if (!ced) return false;
+      const reg = state.registry && state.registry[ced];
+      const assign = state.assignments && state.assignments[String(claim.cardNum)];
+      if (!reg || !assign) return false;
+      return Number(reg.cardNum) === Number(claim.cardNum) && String(assign.cedula) === ced;
+    }
+
     async function pollFromScript() {
       if (isPolling) return;
       isPolling = true;
@@ -575,20 +576,29 @@
             changed = true;
           }
         }
+        if (data.registry && typeof data.registry === "object") {
+          if (JSON.stringify(data.registry) !== JSON.stringify(state.registry)) {
+            state.registry = data.registry;
+            changed = true;
+          }
+        }
         if (data.claim && data.claim.claimedAt) {
           if (!state.lastClaim || data.claim.claimedAt !== state.lastClaim.claimedAt) {
             state.lastClaim = data.claim;
-            const card = generateCard(Number(data.claim.cardNum));
-            const evalRes = evaluateStrictBingo(card.grid, state.called, state.pattern);
-            if (evalRes.status === "VALID_LAST_BALL") {
-              state.gamePausedByWinner = {
-                playerName: data.claim.playerName || "Jugador",
-                cardNum: Number(data.claim.cardNum),
-                winningBall: evalRes.winningBall,
-                turn: evalRes.completedAtTurn,
-                claimedAt: data.claim.claimedAt
-              };
-              await pushHostState();
+            if (isValidRegisteredClaim(data.claim)) {
+              const card = generateCard(Number(data.claim.cardNum));
+              const evalRes = evaluateStrictBingo(card.grid, state.called, state.pattern);
+              if (evalRes.status === "VALID_LAST_BALL") {
+                state.gamePausedByWinner = {
+                  playerName: data.claim.playerName || "Jugador",
+                  cedula: data.claim.cedula,
+                  cardNum: Number(data.claim.cardNum),
+                  winningBall: evalRes.winningBall,
+                  turn: evalRes.completedAtTurn,
+                  claimedAt: data.claim.claimedAt
+                };
+                await pushHostState();
+              }
             }
             changed = true;
           }
@@ -622,6 +632,7 @@
               gamePausedByWinner: parsed.gamePausedByWinner || null,
               voice: Boolean(parsed.voice),
               assignments: parsed.assignments || {},
+              registry: parsed.registry || {},
               lastClaim: parsed.lastClaim || null,
               logoDataUrl: parsed.logoDataUrl || localStorage.getItem(LOGO_STORAGE_KEY) || ""
             };
@@ -769,7 +780,7 @@
 
       const assignedKeys = Object.keys(state.assignments || {});
       calledCountEl.textContent = `Balotas: ${state.called.length} / 75`;
-      playersCountEl.textContent = `Jugadores en línea: ${assignedKeys.length}`;
+      playersCountEl.textContent = `Jugadores registrados: ${assignedKeys.length}`;
 
       if (state.gamePausedByWinner) {
         drawBtn.disabled = true;
@@ -824,11 +835,11 @@
 
       const playersListEl = document.getElementById("playersListEl");
       if (assignedKeys.length === 0) {
-        playersListEl.innerHTML = `<span style="font-size: 0.8rem; color: var(--muted);">Esperando que los jugadores abran el enlace en su celular...</span>`;
+        playersListEl.innerHTML = `<span style="font-size: 0.8rem; color: var(--muted);">Esperando que los jugadores se registren con su cédula...</span>`;
       } else {
         playersListEl.innerHTML = assignedKeys.sort((a, b) => Number(a) - Number(b)).map(k => {
           const info = state.assignments[k];
-          return `<span class="player-chip">🎫 #${String(k).padStart(3, "0")} · ${info.name || "Jugador"}</span>`;
+          return `<span class="player-chip">🎫 #${String(k).padStart(3, "0")} · ${info.name || "Jugador"} (CC ${info.cedula || "-"})</span>`;
         }).join("");
       }
     }
@@ -845,7 +856,7 @@
         box.className = "bingo-alert-box show paused-winner";
         badgeEl.style.color = "#34d399";
         badgeEl.textContent = "🏆 ¡JUEGO DETENIDO POR GANADOR OFICIAL!";
-        titleEl.textContent = `${w.playerName} GANÓ con el Cartón #${String(w.cardNum).padStart(3, "0")}`;
+        titleEl.textContent = `${w.playerName} (CC ${w.cedula || "-"}) GANÓ con el Cartón #${String(w.cardNum).padStart(3, "0")}`;
         detailEl.innerHTML = `Completó la figura con la última balota (<strong>${getLetterForNumber(w.winningBall)}-${w.winningBall}</strong>). El juego está pausado en la pantalla de todos los jugadores.`;
         resumeBtn.style.display = "inline-flex";
         return;
@@ -859,13 +870,18 @@
         box.classList.remove("show");
         return;
       }
+
+      const validReg = isValidRegisteredClaim(claim);
       const card = generateCard(Number(claim.cardNum));
       const evalRes = evaluateStrictBingo(card.grid, state.called, state.pattern);
       badgeEl.style.color = "#fbbf24";
       badgeEl.textContent = "📣 ¡GRITO DE BINGO EN VIVO!";
-      titleEl.textContent = `${claim.playerName || "Jugador"} gritó ¡BINGO! con el Cartón #${String(claim.cardNum).padStart(3, "0")}`;
-      if (evalRes.status === "VALID_LAST_BALL") {
-        detailEl.innerHTML = `<strong style="color:#34d399;">🏆 ¡GANADOR VÁLIDO!</strong> Completó la figura exactamente con la última balota (${getLetterForNumber(evalRes.winningBall)}-${evalRes.winningBall}).`;
+      titleEl.textContent = `${claim.playerName || "Jugador"} (CC ${claim.cedula || "sin cédula"}) gritó ¡BINGO! con el Cartón #${String(claim.cardNum).padStart(3, "0")}`;
+
+      if (!validReg) {
+        detailEl.innerHTML = `<strong style="color:#f87171;">🚫 RECHAZADO POR CÉDULA / CARTÓN:</strong> La cédula o asignación del cartón #${String(claim.cardNum).padStart(3, "0")} no coincide con el registro oficial en línea.`;
+      } else if (evalRes.status === "VALID_LAST_BALL") {
+        detailEl.innerHTML = `<strong style="color:#34d399;">🏆 ¡GANADOR VÁLIDO!</strong> Cédula verificada y figura completada con la última balota (${getLetterForNumber(evalRes.winningBall)}-${evalRes.winningBall}).`;
       } else if (evalRes.status === "LATE_BINGO") {
         detailEl.innerHTML = `<strong style="color:#f87171;">❌ BINGO PASADO:</strong> Completó en el turno #${evalRes.completedAtTurn} (${getLetterForNumber(evalRes.winningBall)}-${evalRes.winningBall}), pero ya vamos en el turno #${evalRes.currentTurn}.`;
       } else {
@@ -891,18 +907,23 @@
       document.getElementById("previewCardTitle").textContent = `CARTÓN #${String(num).padStart(3, "0")}`;
 
       const owner = state.assignments && state.assignments[String(num)];
-      document.getElementById("cardOwnerLabel").textContent = owner
-        ? `Asignado en vivo a: ${owner.name || "Jugador"}`
-        : "Cartón físico / disponible";
+      const hasValidOwner = Boolean(owner && owner.cedula && state.registry && state.registry[owner.cedula] && Number(state.registry[owner.cedula].cardNum) === num);
+
+      document.getElementById("cardOwnerLabel").textContent = hasValidOwner
+        ? `Asignado a: ${owner.name || "Jugador"} · CC ${owner.cedula}`
+        : "⚠️ Cartón NO asignado / sin cédula válida";
 
       const calledSet = new Set(state.called);
       const latestBall = state.called[state.called.length - 1];
       const evalRes = evaluateStrictBingo(card.grid, state.called, state.pattern);
 
       const banner = document.getElementById("verdictBannerEl");
-      if (evalRes.status === "VALID_LAST_BALL") {
+      if (!hasValidOwner) {
+        banner.className = "verdict-banner verdict-late";
+        banner.textContent = `🚫 NO PUEDE GANAR — El Cartón #${String(num).padStart(3, "0")} no tiene una cédula registrada válida en la partida actual.`;
+      } else if (evalRes.status === "VALID_LAST_BALL") {
         banner.className = "verdict-banner verdict-win";
-        banner.textContent = `🏆 ¡CARTÓN GANADOR VÁLIDO! — Cartón #${String(num).padStart(3, "0")} completó con la última balota (${getLetterForNumber(evalRes.winningBall)}-${evalRes.winningBall}).`;
+        banner.textContent = `🏆 ¡CARTÓN GANADOR VÁLIDO! — Cartón #${String(num).padStart(3, "0")} (${owner.name}, CC ${owner.cedula}) completó con la última balota (${getLetterForNumber(evalRes.winningBall)}-${evalRes.winningBall}).`;
       } else if (evalRes.status === "LATE_BINGO") {
         banner.className = "verdict-banner verdict-late";
         banner.textContent = `❌ BINGO PASADO — Completó en el turno #${evalRes.completedAtTurn} con ${getLetterForNumber(evalRes.winningBall)}-${evalRes.winningBall}, pero la tómbola va en el turno #${evalRes.currentTurn}.`;
@@ -1001,7 +1022,7 @@
     });
 
     document.getElementById("resetBtn").addEventListener("click", async () => {
-      if (confirm("¿Deseas iniciar una NUEVA PARTIDA? Esto reinicia las balotas y libera los cartones para repartir desde el #001.")) {
+      if (confirm("¿Deseas iniciar una NUEVA PARTIDA? Esto reinicia las balotas y libera todos los cartones y cédulas para repartir desde el #001.")) {
         state = freshState();
         saveLocal();
         renderAll(false);
