@@ -269,8 +269,8 @@
   </main>
 
   <script>
-    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwWtHIua2FAuC9wq1pTsgW8sn19yCL0RJQh9d8eyGx3_uCQ2bprsR-8gPgwjcWNsMFaRw/exec";
-    const PLAYER_KEY = "bingo_glasas_player_gs_v6";
+    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyPNVO7-bfSwRFz04gDXG82jk5IZMKpOSJ31hS2OSdAjsc7fb4N67f6IT1r1X85VKvk9A/exec";
+    const PLAYER_KEY = "bingo_glasas_player_gs_v7";
 
     const urlParams = new URLSearchParams(window.location.search);
     const roomId = (urlParams.get("sala") || "sala_principal").trim();
@@ -298,6 +298,7 @@
     let registeringNow = false;
     let isUserTypingReg = false;
     let lastRegError = "";
+    let lastObservedGameId = null;
 
     const PATTERN_NAMES = {
       line: "Línea",
@@ -459,6 +460,7 @@
         player.cardNum = Number(res.assignedCard);
         player.manualMarks = [];
         player.gameId = res.gameId || roomState.gameId || player.gameId;
+        lastObservedGameId = player.gameId;
         savePlayerProfile();
         isUserTypingReg = false;
         closeRegModal();
@@ -486,15 +488,18 @@
         roomAssignments = data.assignments || {};
         roomRegistry = data.registry || {};
 
-        const prevGameId = player.gameId || roomState.gameId;
         const nextGameId = (data.state && data.state.gameId) ? data.state.gameId : null;
         const serverCalled = (data.state && Array.isArray(data.state.called)) ? data.state.called : [];
         const isEmptyRoom = Object.keys(roomRegistry).length === 0 && Object.keys(roomAssignments).length === 0;
-        const isNewGame = Boolean(nextGameId && prevGameId && nextGameId !== prevGameId);
-        const isFreshBoard = serverCalled.length === 0 && ((roomState.called && roomState.called.length > 0) || (player.cardNum && isEmptyRoom));
+        const gameChanged = Boolean(nextGameId && ((lastObservedGameId && nextGameId !== lastObservedGameId) || (player.gameId && nextGameId !== player.gameId)));
+        const boardReset = serverCalled.length === 0 && ((roomState.called && roomState.called.length > 0) || (player.cardNum && isEmptyRoom));
 
-        if (isNewGame || isFreshBoard || (player.cardNum && isEmptyRoom)) {
+        if (gameChanged || boardReset || (player.cardNum && isEmptyRoom)) {
           clearPlayerSessionForNewGame(nextGameId);
+        }
+
+        if (nextGameId) {
+          lastObservedGameId = nextGameId;
         }
 
         if (data.state && typeof data.state === "object") {
@@ -524,14 +529,14 @@
           player.gameId = nextGameId || regEntry.gameId || player.gameId;
           savePlayerProfile();
           closeRegModal();
-        } else if (player.cedula && player.cardNum && assignEntry && assignEntry.id === player.id) {
+        } else if (player.cedula && player.cardNum && assignEntry && assignEntry.id === player.id && !gameChanged && !isEmptyRoom) {
           closeRegModal();
         } else {
           player.cardNum = null;
           player.manualMarks = [];
           savePlayerProfile();
           if (!registeringNow) {
-            if (isEmptyRoom || isNewGame) {
+            if (gameChanged || isEmptyRoom) {
               lastRegError = "Se inició una nueva partida. Ingresa tu cédula y nombre para recibir un cartón nuevo.";
             } else if (player.cedula && !regEntry) {
               lastRegError = "Tu cédula no está registrada en esta partida. Valida nuevamente.";
