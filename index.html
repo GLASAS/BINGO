@@ -269,8 +269,8 @@
   </main>
 
   <script>
-    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwQfthH-iBR8rtIi4saMIoYWKk5KvZ-3bw2xbS1bIgYgSutkizUrrQKWWm938d-vpiYEw/exec";
-    const PLAYER_KEY = "bingo_glasas_player_gs_v5";
+    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyPNVO7-bfSwRFz04gDXG82jk5IZMKpOSJ31hS2OSdAjsc7fb4N67f6IT1r1X85VKvk9A/exec";
+    const PLAYER_KEY = "bingo_glasas_player_gs_v6";
 
     const urlParams = new URLSearchParams(window.location.search);
     const roomId = (urlParams.get("sala") || "sala_principal").trim();
@@ -364,6 +364,20 @@
       } catch {}
     }
 
+    function clearPlayerSessionForNewGame(nextGameId = null) {
+      player.manualMarks = [];
+      player.cardNum = null;
+      if (nextGameId) {
+        player.gameId = nextGameId;
+      }
+      const fbEl = document.getElementById("feedbackMsgEl");
+      if (fbEl) {
+        fbEl.textContent = "";
+        fbEl.classList.remove("show");
+      }
+      savePlayerProfile();
+    }
+
     function openRegModal(prefillError = "", forceResetInputs = false) {
       const modal = document.getElementById("regModal");
       const cedInp = document.getElementById("regCedulaInput");
@@ -429,7 +443,8 @@
           action: "registerPlayer",
           cedula: ced,
           name: nm,
-          playerId: player.id
+          playerId: player.id,
+          gameId: roomState.gameId || player.gameId || null
         });
 
         if (!res || !res.ok || !res.assignedCard) {
@@ -443,7 +458,7 @@
         player.name = nm;
         player.cardNum = Number(res.assignedCard);
         player.manualMarks = [];
-        if (roomState.gameId) player.gameId = roomState.gameId;
+        player.gameId = res.gameId || roomState.gameId || player.gameId;
         savePlayerProfile();
         isUserTypingReg = false;
         closeRegModal();
@@ -471,46 +486,42 @@
         roomAssignments = data.assignments || {};
         roomRegistry = data.registry || {};
 
+        const prevGameId = player.gameId || roomState.gameId;
+        const nextGameId = (data.state && data.state.gameId) ? data.state.gameId : null;
+        const serverCalled = (data.state && Array.isArray(data.state.called)) ? data.state.called : [];
+        const isEmptyRoom = Object.keys(roomRegistry).length === 0 && Object.keys(roomAssignments).length === 0;
+        const isNewGame = Boolean(nextGameId && prevGameId && nextGameId !== prevGameId);
+        const isFreshBoard = serverCalled.length === 0 && ((roomState.called && roomState.called.length > 0) || (player.cardNum && isEmptyRoom));
+
+        if (isNewGame || isFreshBoard || (player.cardNum && isEmptyRoom)) {
+          clearPlayerSessionForNewGame(nextGameId);
+        }
+
         if (data.state && typeof data.state === "object") {
-          const prevGameId = player.gameId || roomState.gameId;
-          const nextGameId = data.state.gameId || null;
-          const isNewGame = Boolean(nextGameId && prevGameId && nextGameId !== prevGameId);
-          const isFreshBoard = Array.isArray(data.state.called) && data.state.called.length === 0 && (roomState.called && roomState.called.length > 0);
-
-          if (isNewGame || isFreshBoard) {
-            player.manualMarks = [];
-            if (Object.keys(roomAssignments).length === 0) {
-              player.cardNum = null;
-            }
-            const fbEl = document.getElementById("feedbackMsgEl");
-            if (fbEl) fbEl.classList.remove("show");
-            savePlayerProfile();
-          }
-
-          if (nextGameId) {
-            player.gameId = nextGameId;
-            savePlayerProfile();
-          }
-
           roomState = {
             gameId: nextGameId,
             available: data.state.available || [],
-            called: data.state.called || [],
+            called: serverCalled,
             pattern: data.state.pattern || "line",
             gamePausedByWinner: data.state.gamePausedByWinner || null,
             logoDataUrl: data.state.logoDataUrl || ""
           };
+          if (nextGameId && !player.gameId) {
+            player.gameId = nextGameId;
+            savePlayerProfile();
+          }
         }
 
         const cedKey = player.cedula ? String(player.cedula) : "";
         const regEntry = cedKey ? roomRegistry[cedKey] : null;
         const assignEntry = player.cardNum ? roomAssignments[String(player.cardNum)] : null;
 
-        if (regEntry && regEntry.id === player.id && regEntry.cardNum) {
+        if (regEntry && regEntry.id === player.id && regEntry.cardNum && (!nextGameId || !regEntry.gameId || regEntry.gameId === nextGameId)) {
           if (player.cardNum !== Number(regEntry.cardNum)) {
             player.manualMarks = [];
           }
           player.cardNum = Number(regEntry.cardNum);
+          player.gameId = nextGameId || regEntry.gameId || player.gameId;
           savePlayerProfile();
           closeRegModal();
         } else if (player.cedula && player.cardNum && assignEntry && assignEntry.id === player.id) {
@@ -520,10 +531,12 @@
           player.manualMarks = [];
           savePlayerProfile();
           if (!registeringNow) {
-            if (player.cedula && !regEntry) {
-              lastRegError = "La cédula no quedó registrada en la sala o la partida se reinició. Valida de nuevo.";
+            if (isEmptyRoom || isNewGame) {
+              lastRegError = "Se inició una nueva partida. Ingresa tu cédula y nombre para recibir un cartón nuevo.";
+            } else if (player.cedula && !regEntry) {
+              lastRegError = "Tu cédula no está registrada en esta partida. Valida nuevamente.";
             } else if (player.cedula && regEntry && regEntry.id !== player.id) {
-              lastRegError = "Esta cédula ya fue registrada por otro dispositivo/sesión en la partida.";
+              lastRegError = "Esta cédula ya tiene un cartón asignado en la partida actual.";
             }
             openRegModal(lastRegError);
           }
