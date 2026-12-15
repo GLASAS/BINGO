@@ -101,7 +101,6 @@
     .btn:hover { background: var(--bg-700); transform: translateY(-1px); }
     .btn-primary { background: var(--accent); border-color: transparent; color: #fff; }
     .btn-primary:hover { background: #4f46e5; }
-    .btn-success { background: var(--success); border-color: transparent; color: #052e16; }
     .btn-danger { background: rgba(239, 68, 68, 0.15); border-color: rgba(239, 68, 68, 0.4); color: #fca5a5; }
     .btn-danger:hover { background: var(--danger); color: #fff; }
 
@@ -285,7 +284,7 @@
     </nav>
 
     <div class="top-actions">
-      <button class="btn btn-primary" id="sharePlayerLinkBtn">🔗 Copiar Enlace Jugadores</button>
+      <button class="btn btn-primary" id="sharePlayerLinkBtn">🔗 Enlace Jugadores</button>
       <button class="btn" id="voiceToggleBtn">🔇 Voz: OFF</button>
       <button class="btn btn-danger" id="resetBtn">🔄 Nueva Partida</button>
     </div>
@@ -325,7 +324,7 @@
         <div class="card ball-stage">
           <div class="status-row">
             <span id="calledCountLabel">Balotas: 0 / 75</span>
-            <span id="playersCountLabel">Cartones asignados: 0</span>
+            <span id="playersCountLabel">Cartones en línea: 0</span>
           </div>
 
           <div class="ball-3d" id="currentBallEl">
@@ -417,11 +416,10 @@
   </main>
 
   <script>
-    // Sincronización automática en la nube (cero configuración manual)
-    const CLOUD_API_BASE = "https://kvdb.io/A2x9BingoGlasas2026Live";
-    const STORAGE_KEY = "bingo_glasas_host_state_v3";
-    const LOGO_STORAGE_KEY = "bingo_glasas_logo_v3";
-    const ROOM_KEY_STORAGE = "bingo_glasas_room_id_v3";
+    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyPNVO7-bfSwRFz04gDXG82jk5IZMKpOSJ31hS2OSdAjsc7fb4N67f6IT1r1X85VKvk9A/exec";
+    const STORAGE_KEY = "bingo_glasas_host_gs_v1";
+    const LOGO_STORAGE_KEY = "bingo_glasas_logo_gs_v1";
+    const ROOM_KEY_STORAGE = "bingo_glasas_room_gs_v1";
 
     let roomId = localStorage.getItem(ROOM_KEY_STORAGE) || "sala_principal";
     const urlParams = new URLSearchParams(window.location.search);
@@ -436,12 +434,12 @@
       called: [],
       pattern: "line",
       voice: false,
-      assignments: {}, // { "1": { name: "Carlos", id: "..." }, "2": ... }
+      assignments: {},
       lastClaim: null,
       logoDataUrl: ""
     };
 
-    let isSyncing = false;
+    let isPolling = false;
     let lastAlertShownTs = 0;
 
     function mulberry32(seed) {
@@ -488,7 +486,7 @@
       return { cardNum, serial, grid };
     }
 
-    function freshState(keepAssignments = false) {
+    function freshState() {
       const pool = [];
       for (let i = 1; i <= 75; i++) pool.push(i);
       for (let i = pool.length - 1; i > 0; i--) {
@@ -501,96 +499,91 @@
         called: [],
         pattern: state.pattern || "line",
         voice: Boolean(state.voice),
-        assignments: keepAssignments ? (state.assignments || {}) : {},
+        assignments: {},
         lastClaim: null,
         logoDataUrl: state.logoDataUrl || localStorage.getItem(LOGO_STORAGE_KEY) || ""
       };
     }
 
-    function cloudUrl(suffix) {
-      return `${CLOUD_API_BASE}/${encodeURIComponent(roomId)}_${suffix}`;
-    }
-
-    async function pushHostState() {
-      const payload = {
+    function publicStatePayload() {
+      return {
         gameId: state.gameId,
         available: state.available,
         called: state.called,
         pattern: state.pattern,
         logoDataUrl: state.logoDataUrl || ""
       };
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      try {
-        await fetch(cloudUrl("state"), {
-          method: "PUT",
-          body: JSON.stringify(payload)
-        });
-        setConnStatus(true);
-      } catch {
-        setConnStatus(false);
-      }
     }
 
-    async function pushAssignments() {
+    function saveLocal() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      try {
-        await fetch(cloudUrl("assignments"), {
-          method: "PUT",
-          body: JSON.stringify(state.assignments || {})
-        });
-      } catch {}
-    }
-
-    async function pollCloudUpdates() {
-      if (isSyncing) return;
-      isSyncing = true;
-      try {
-        const [assignRes, claimRes] = await Promise.all([
-          fetch(cloudUrl("assignments"), { cache: "no-store" }),
-          fetch(cloudUrl("claim"), { cache: "no-store" })
-        ]);
-
-        let changed = false;
-        if (assignRes.ok) {
-          const remoteAssign = await assignRes.json();
-          if (remoteAssign && typeof remoteAssign === "object") {
-            if (JSON.stringify(remoteAssign) !== JSON.stringify(state.assignments)) {
-              state.assignments = remoteAssign;
-              changed = true;
-            }
-          }
-          setConnStatus(true);
-        }
-
-        if (claimRes.ok) {
-          const remoteClaim = await claimRes.json();
-          if (remoteClaim && remoteClaim.claimedAt) {
-            if (!state.lastClaim || remoteClaim.claimedAt !== state.lastClaim.claimedAt) {
-              state.lastClaim = remoteClaim;
-              changed = true;
-            }
-          }
-        }
-
-        if (changed) {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-          renderAll(false);
-        }
-      } catch {
-        setConnStatus(false);
-      } finally {
-        isSyncing = false;
-      }
     }
 
     function setConnStatus(online) {
       const pill = document.getElementById("connStatusPill");
       if (online) {
         pill.className = "conn-pill conn-online";
-        pill.textContent = "● En Línea (Sincronizado)";
+        pill.textContent = "● En Línea";
       } else {
         pill.className = "conn-pill conn-syncing";
-        pill.textContent = "● Reconectando...";
+        pill.textContent = "● Sincronizando...";
+      }
+    }
+
+    async function postScript(payload) {
+      const res = await fetch(APPS_SCRIPT_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ sala: roomId, ...payload })
+      });
+      return await res.json();
+    }
+
+    async function pushHostState() {
+      saveLocal();
+      try {
+        await postScript({ action: "setState", state: publicStatePayload() });
+        setConnStatus(true);
+      } catch {
+        setConnStatus(false);
+      }
+    }
+
+    async function pollFromScript() {
+      if (isPolling) return;
+      isPolling = true;
+      try {
+        const url = `${APPS_SCRIPT_URL}?sala=${encodeURIComponent(roomId)}&_t=${Date.now()}`;
+        const res = await fetch(url, { cache: "no-store" });
+        if (!res.ok) throw new Error("HTTP");
+        const data = await res.json();
+        setConnStatus(true);
+
+        let changed = false;
+        if (data.assignments && typeof data.assignments === "object") {
+          if (JSON.stringify(data.assignments) !== JSON.stringify(state.assignments)) {
+            state.assignments = data.assignments;
+            changed = true;
+          }
+        }
+        if (data.claim && data.claim.claimedAt) {
+          if (!state.lastClaim || data.claim.claimedAt !== state.lastClaim.claimedAt) {
+            state.lastClaim = data.claim;
+            changed = true;
+          }
+        } else if (data.claim === null && state.lastClaim !== null) {
+          state.lastClaim = null;
+          changed = true;
+        }
+
+        if (changed) {
+          saveLocal();
+          renderAll(false);
+        }
+      } catch {
+        setConnStatus(false);
+      } finally {
+        isPolling = false;
       }
     }
 
@@ -614,7 +607,7 @@
           }
         }
       } catch {}
-      state = freshState(false);
+      state = freshState();
     }
 
     function speakBall(n) {
@@ -713,7 +706,7 @@
 
       const assignedKeys = Object.keys(state.assignments || {});
       calledCountEl.textContent = `Balotas: ${state.called.length} / 75`;
-      playersCountEl.textContent = `Cartones asignados: ${assignedKeys.length}`;
+      playersCountEl.textContent = `Cartones en línea: ${assignedKeys.length}`;
 
       drawBtn.disabled = state.available.length === 0;
       drawBtn.textContent = state.available.length === 0 ? "🏁 TODAS LAS BALOTAS SALIERON" : "🎲 SACAR BALOTA (ESPACIO)";
@@ -882,7 +875,6 @@
       renderValidator();
     }
 
-    // Eventos UI
     document.querySelectorAll(".tab-btn").forEach(btn => {
       btn.addEventListener("click", () => {
         document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
@@ -912,7 +904,7 @@
     }
     voiceBtn.addEventListener("click", () => {
       state.voice = !state.voice;
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      saveLocal();
       updateVoiceLabel();
     });
 
@@ -924,17 +916,18 @@
 
     document.getElementById("resetBtn").addEventListener("click", async () => {
       if (confirm("¿Deseas iniciar una NUEVA PARTIDA? Esto reinicia las balotas y libera los cartones para repartir desde el #001.")) {
-        state = freshState(false);
-        await Promise.all([
-          pushHostState(),
-          pushAssignments(),
-          fetch(cloudUrl("claim"), { method: "PUT", body: JSON.stringify(null) }).catch(() => {})
-        ]);
+        state = freshState();
+        saveLocal();
         renderAll(false);
+        try {
+          await postScript({ action: "resetAll", state: publicStatePayload() });
+          setConnStatus(true);
+        } catch {
+          setConnStatus(false);
+        }
       }
     });
 
-    // Logo de la empresa
     const logoInput = document.getElementById("companyLogoInput");
     document.getElementById("uploadLogoBtn").addEventListener("click", () => logoInput.click());
     logoInput.addEventListener("change", (e) => {
@@ -957,7 +950,6 @@
       renderCompanyLogo("");
     });
 
-    // Alerta Bingo
     document.getElementById("inspectClaimBtn").addEventListener("click", () => {
       if (!state.lastClaim) return;
       document.getElementById("cardNumberInput").value = state.lastClaim.cardNum;
@@ -965,12 +957,11 @@
     });
     document.getElementById("dismissClaimBtn").addEventListener("click", async () => {
       state.lastClaim = null;
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      try { await fetch(cloudUrl("claim"), { method: "PUT", body: JSON.stringify(null) }); } catch {}
+      saveLocal();
       renderClaimAlert();
+      try { await postScript({ action: "setClaim", claim: null }); } catch {}
     });
 
-    // Validador stepper
     document.getElementById("cardNumberInput").addEventListener("input", renderValidator);
     document.getElementById("prevCardBtn").addEventListener("click", () => {
       const inp = document.getElementById("cardNumberInput");
@@ -983,7 +974,6 @@
       renderValidator();
     });
 
-    // Enlace directo hacia index.html (Jugadores)
     document.getElementById("sharePlayerLinkBtn").addEventListener("click", () => {
       const url = new URL("index.html", window.location.href);
       if (roomId && roomId !== "sala_principal") url.searchParams.set("sala", roomId);
@@ -1002,8 +992,8 @@
     updateVoiceLabel();
     renderAll(false);
     pushHostState();
-    pollCloudUpdates();
-    setInterval(pollCloudUpdates, 2200);
+    pollFromScript();
+    setInterval(pollFromScript, 2000);
   </script>
 </body>
 </html>
