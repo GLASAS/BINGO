@@ -19,6 +19,7 @@
       --g-col: #16a34a;
       --o-col: #f59e0b;
       --success: #10b981;
+      --danger: #ef4444;
       --accent: #6366f1;
     }
 
@@ -56,6 +57,40 @@
     }
 
     .wrap { max-width: 480px; margin: 0 auto; padding: 16px; }
+
+    /* MODAL / TARJETA OBLIGATORIA DE CÉDULA Y NOMBRE */
+    .reg-modal-overlay {
+      position: fixed; inset: 0; background: rgba(6, 10, 19, 0.92);
+      backdrop-filter: blur(8px); z-index: 60; display: none;
+      align-items: center; justify-content: center; padding: 18px;
+    }
+    .reg-modal-overlay.show { display: flex; }
+    .reg-modal-card {
+      width: 100%; max-width: 400px; background: var(--bg-800);
+      border: 1.5px solid var(--accent); border-radius: 20px; padding: 22px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+    }
+    .reg-field { margin-top: 14px; }
+    .reg-field label {
+      display: block; font-size: 0.75rem; font-weight: 800;
+      color: var(--muted); letter-spacing: 0.6px; margin-bottom: 6px;
+    }
+    .reg-field input {
+      width: 100%; padding: 12px; border-radius: 11px;
+      border: 1px solid var(--border); background: var(--bg-950);
+      color: var(--text); font-size: 1rem; font-weight: 800;
+    }
+    .reg-error {
+      margin-top: 10px; padding: 10px; border-radius: 10px;
+      background: rgba(239, 68, 68, 0.18); border: 1px solid #ef4444;
+      color: #fca5a5; font-size: 0.82rem; font-weight: 800; display: none;
+    }
+    .reg-error.show { display: block; }
+    .reg-submit-btn {
+      width: 100%; margin-top: 16px; padding: 13px; border: none;
+      border-radius: 12px; background: linear-gradient(135deg, #6366f1, #4f46e5);
+      color: #fff; font-size: 0.96rem; font-weight: 900; cursor: pointer;
+    }
 
     .winner-banner {
       display: none;
@@ -139,6 +174,29 @@
   </style>
 </head>
 <body>
+  <div id="regModal" class="reg-modal-overlay">
+    <div class="reg-modal-card">
+      <div style="font-size: 0.72rem; font-weight: 900; color: #818cf8; letter-spacing: 0.8px;">VALIDACIÓN ÚNICA POR CÉDULA</div>
+      <h2 style="font-size: 1.3rem; font-weight: 950; margin-top: 4px;">Ingresa tus datos para jugar</h2>
+      <p style="font-size: 0.82rem; color: var(--muted); margin-top: 4px;">
+        Cada cédula recibe un cartón único sin repetir. Evita homonimias y garantiza que tu cartón sea válido.
+      </p>
+
+      <div class="reg-field">
+        <label for="regCedulaInput">NÚMERO DE CÉDULA (SOLO NÚMEROS)</label>
+        <input type="text" id="regCedulaInput" inputmode="numeric" placeholder="Ej: 79854123" autocomplete="off" />
+      </div>
+
+      <div class="reg-field">
+        <label for="regNameInput">NOMBRE COMPLETO</label>
+        <input type="text" id="regNameInput" placeholder="Ej: Carlos Corredor" autocomplete="off" />
+      </div>
+
+      <div id="regErrorBox" class="reg-error"></div>
+      <button type="button" id="regSubmitBtn" class="reg-submit-btn">🎫 Validar Cédula y Recibir Cartón</button>
+    </div>
+  </div>
+
   <header class="topbar">
     <div class="brand-left">
       <div class="bingo-badges">
@@ -150,6 +208,7 @@
       </div>
       <div>
         <div id="playerNameHeader" style="font-weight: 900; font-size: 0.9rem;">Jugador</div>
+        <div id="playerCedulaSub" style="font-size: 0.68rem; color: #94a3b8; font-weight: 700;">CC: --</div>
         <div id="connBadge" style="font-size: 0.7rem; color: #fcd34d; font-weight: 700;">● Conectando...</div>
       </div>
     </div>
@@ -194,7 +253,7 @@
     <section class="card">
       <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
         <div>
-          <span id="activeCardTitle" style="font-weight: 950; color: #818cf8; font-size: 1.05rem;">CARTÓN #001</span>
+          <span id="activeCardTitle" style="font-weight: 950; color: #818cf8; font-size: 1.05rem;">CARTÓN #---</span>
           <span id="activeCardSerial" style="font-size: 0.75rem; color: var(--muted); margin-left: 6px;"></span>
         </div>
         <span style="font-size: 0.74rem; color: var(--muted); font-weight: 700;">👆 Toca para marcar</span>
@@ -205,14 +264,14 @@
       <button class="bingo-shout-btn" id="shoutBingoBtn">📣 ¡GRITAR BINGO!</button>
       <div id="feedbackMsgEl" class="feedback-msg"></div>
       <p style="font-size: 0.72rem; color: var(--muted); text-align: center; margin-top: 10px;">
-        Regla oficial: marca tus números manualmente y presiona "¡GRITAR BINGO!" exactamente con la última balota que complete la figura.
+        Regla oficial: cédula única sin repetir, marca tus números manualmente y presiona "¡GRITAR BINGO!" con la última balota.
       </p>
     </section>
   </main>
 
   <script>
     const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyPNVO7-bfSwRFz04gDXG82jk5IZMKpOSJ31hS2OSdAjsc7fb4N67f6IT1r1X85VKvk9A/exec";
-    const PLAYER_KEY = "bingo_glasas_player_gs_v3";
+    const PLAYER_KEY = "bingo_glasas_player_gs_v4";
 
     const urlParams = new URLSearchParams(window.location.search);
     const roomId = (urlParams.get("sala") || "sala_principal").trim();
@@ -220,6 +279,7 @@
     let player = {
       id: "p_" + Math.random().toString(36).slice(2, 10) + "_" + Date.now().toString(36),
       name: "",
+      cedula: "",
       gameId: null,
       cardNum: null,
       manualMarks: []
@@ -234,7 +294,9 @@
       logoDataUrl: ""
     };
 
-    let claimingCard = false;
+    let roomAssignments = {};
+    let roomRegistry = {};
+    let registeringNow = false;
 
     const PATTERN_NAMES = {
       line: "Línea",
@@ -299,12 +361,27 @@
           player = { ...player, ...parsed };
         }
       } catch {}
+    }
 
-      if (!player.name) {
-        const asked = prompt("¡Bienvenido al Bingo! Escribe tu nombre para recibir tu cartón:", "Jugador");
-        player.name = (asked && asked.trim()) ? asked.trim() : "Jugador";
-        savePlayerProfile();
+    function openRegModal(prefillError = "") {
+      const modal = document.getElementById("regModal");
+      const cedInp = document.getElementById("regCedulaInput");
+      const nameInp = document.getElementById("regNameInput");
+      const errBox = document.getElementById("regErrorBox");
+
+      cedInp.value = player.cedula || "";
+      nameInp.value = player.name || "";
+      if (prefillError) {
+        errBox.textContent = prefillError;
+        errBox.classList.add("show");
+      } else {
+        errBox.classList.remove("show");
       }
+      modal.classList.add("show");
+    }
+
+    function closeRegModal() {
+      document.getElementById("regModal").classList.remove("show");
     }
 
     async function postScript(payload) {
@@ -316,23 +393,55 @@
       return await res.json();
     }
 
-    async function requestCardFromServer() {
-      if (claimingCard) return;
-      claimingCard = true;
+    async function submitCedulaRegistration() {
+      if (registeringNow) return;
+      const cedInp = document.getElementById("regCedulaInput");
+      const nameInp = document.getElementById("regNameInput");
+      const errBox = document.getElementById("regErrorBox");
+
+      const ced = String(cedInp.value || "").replace(/[^0-9]/g, "").trim();
+      const nm = String(nameInp.value || "").trim();
+
+      if (!ced || ced.length < 5) {
+        errBox.textContent = "Ingresa un número de cédula válido (mínimo 5 dígitos numéricos).";
+        errBox.classList.add("show");
+        return;
+      }
+      if (!nm) {
+        errBox.textContent = "Escribe tu nombre completo para evitar homonimias.";
+        errBox.classList.add("show");
+        return;
+      }
+
+      registeringNow = true;
+      errBox.classList.remove("show");
+
       try {
         const res = await postScript({
-          action: "claimCard",
-          name: player.name,
+          action: "registerPlayer",
+          cedula: ced,
+          name: nm,
           playerId: player.id
         });
-        if (res && res.assignedCard) {
-          player.cardNum = Number(res.assignedCard);
-          savePlayerProfile();
-        } else if (res && res.assignedCard === null) {
-          alert("Ya se asignaron todos los 200 cartones de esta sala.");
+
+        if (!res || !res.ok) {
+          errBox.textContent = (res && res.message) ? res.message : "No se pudo validar la cédula en línea.";
+          errBox.classList.add("show");
+          return;
         }
+
+        player.cedula = ced;
+        player.name = nm;
+        player.cardNum = Number(res.assignedCard);
+        if (roomState.gameId) player.gameId = roomState.gameId;
+        savePlayerProfile();
+        closeRegModal();
+        await syncRoom();
+      } catch {
+        errBox.textContent = "Sin conexión en línea para validar cédula y cartón. Revisa tu internet e inténtalo de nuevo.";
+        errBox.classList.add("show");
       } finally {
-        claimingCard = false;
+        registeringNow = false;
       }
     }
 
@@ -346,16 +455,15 @@
         document.getElementById("connBadge").style.color = "#34d399";
         document.getElementById("connBadge").textContent = "● En Línea";
 
-        const assignments = data.assignments || {};
-        const myCardEntry = Object.entries(assignments)
-          .find(([, info]) => info && info.id === player.id);
+        roomAssignments = data.assignments || {};
+        roomRegistry = data.registry || {};
 
         if (data.state && typeof data.state === "object") {
           if (
             data.state.gameId &&
             player.gameId &&
             data.state.gameId !== player.gameId &&
-            Object.keys(assignments).length === 0
+            Object.keys(roomAssignments).length === 0
           ) {
             player.cardNum = null;
             player.manualMarks = [];
@@ -374,18 +482,24 @@
           };
         }
 
-        if (myCardEntry) {
-          player.cardNum = Number(myCardEntry[0]);
+        // Verifica en línea si el jugador tiene su cédula registrada y su cartón único asignado
+        const regEntry = player.cedula ? roomRegistry[String(player.cedula)] : null;
+        if (regEntry && regEntry.id === player.id && regEntry.cardNum) {
+          player.cardNum = Number(regEntry.cardNum);
           savePlayerProfile();
-        } else if (!player.cardNum) {
-          await requestCardFromServer();
+          closeRegModal();
+        } else {
+          player.cardNum = null;
+          savePlayerProfile();
+          if (!registeringNow) {
+            openRegModal();
+          }
         }
       } catch {
         document.getElementById("connBadge").style.color = "#fcd34d";
         document.getElementById("connBadge").textContent = "● Reconectando...";
-        if (!player.cardNum) {
-          player.cardNum = 1;
-          savePlayerProfile();
+        if (!player.cedula || !player.cardNum) {
+          openRegModal("Esperando conexión en línea para validar cédula y cartón...");
         }
       }
 
@@ -465,12 +579,34 @@
       return { status: "NO_WIN" };
     }
 
+    function isPlayerAuthorizedToWin() {
+      if (!player.cedula || !player.cardNum) return false;
+      const ced = String(player.cedula).replace(/[^0-9]/g, "").trim();
+      const reg = roomRegistry && roomRegistry[ced];
+      const assign = roomAssignments && roomAssignments[String(player.cardNum)];
+      if (!reg || !assign) return false;
+      return (
+        reg.id === player.id &&
+        Number(reg.cardNum) === Number(player.cardNum) &&
+        assign.id === player.id &&
+        String(assign.cedula) === ced
+      );
+    }
+
     async function shoutBingo() {
       if (roomState.gamePausedByWinner) return;
-      const cardNum = player.cardNum;
-      if (!cardNum) return;
-      const card = generateCard(cardNum);
       const fb = document.getElementById("feedbackMsgEl");
+      fb.classList.add("show");
+
+      if (!isPlayerAuthorizedToWin()) {
+        fb.className = "feedback-msg show fb-err";
+        fb.textContent = "🚫 NO PUEDES GANAR: Tu cédula o cartón no están validados en línea en la base de la partida. Completa tu registro con cédula.";
+        openRegModal("Valida tu cédula en línea antes de gritar ¡BINGO!");
+        return;
+      }
+
+      const cardNum = player.cardNum;
+      const card = generateCard(cardNum);
 
       const manualSet = new Set(player.manualMarks || []);
       const patterns = getPatternLines(roomState.pattern);
@@ -478,7 +614,6 @@
         coords.every(([r, c]) => card.grid[r][c] === "FREE" || manualSet.has(card.grid[r][c]))
       );
 
-      fb.classList.add("show");
       if (!hasMarkedPattern) {
         fb.className = "feedback-msg show fb-err";
         fb.textContent = `⚠️ Primero debes marcar en tu cartón todos los números de la figura "${PATTERN_NAMES[roomState.pattern] || "Línea"}" antes de gritar ¡BINGO!`;
@@ -493,6 +628,7 @@
           claim: {
             cardNum,
             playerName: player.name,
+            cedula: player.cedula,
             claimedAt: Date.now()
           }
         });
@@ -501,6 +637,7 @@
       if (res.status === "VALID_LAST_BALL") {
         roomState.gamePausedByWinner = {
           playerName: player.name,
+          cedula: player.cedula,
           cardNum,
           winningBall: res.winningBall,
           turn: res.completedAtTurn
@@ -532,6 +669,7 @@
 
     function renderAll() {
       document.getElementById("playerNameHeader").textContent = player.name || "Jugador";
+      document.getElementById("playerCedulaSub").textContent = player.cedula ? `CC: ${player.cedula}` : "CC: sin validar";
 
       const isGameStopped = Boolean(roomState.gamePausedByWinner);
       const winnerBanner = document.getElementById("winnerStopBanner");
@@ -546,8 +684,8 @@
         shoutBtn.textContent = `🏆 JUEGO DETENIDO — GANÓ ${w.playerName.toUpperCase()}`;
       } else {
         winnerBanner.classList.remove("show");
-        shoutBtn.disabled = false;
-        shoutBtn.textContent = "📣 ¡GRITAR BINGO!";
+        shoutBtn.disabled = !isPlayerAuthorizedToWin();
+        shoutBtn.textContent = isPlayerAuthorizedToWin() ? "📣 ¡GRITAR BINGO!" : "🔒 VALIDA TU CÉDULA PARA JUGAR";
       }
 
       const logoBox = document.getElementById("playerLogoBox");
@@ -589,7 +727,14 @@
 
       document.getElementById("patternLabelEl").textContent = PATTERN_NAMES[roomState.pattern] || "Línea";
 
-      const cardNum = player.cardNum || 1;
+      if (!player.cardNum) {
+        document.getElementById("activeCardTitle").textContent = "CARTÓN PENDIENTE";
+        document.getElementById("activeCardSerial").textContent = "Valida tu cédula";
+        document.getElementById("playerGridEl").innerHTML = "";
+        return;
+      }
+
+      const cardNum = player.cardNum;
       const card = generateCard(cardNum);
       document.getElementById("activeCardTitle").textContent = `CARTÓN #${String(cardNum).padStart(3, "0")}`;
       document.getElementById("activeCardSerial").textContent = card.serial;
@@ -622,8 +767,16 @@
       });
     }
 
+    document.getElementById("regSubmitBtn").addEventListener("click", submitCedulaRegistration);
+    document.getElementById("regCedulaInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") submitCedulaRegistration();
+    });
+    document.getElementById("regNameInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") submitCedulaRegistration();
+    });
+
     document.getElementById("changeNameBtn").addEventListener("click", async () => {
-      const n = prompt("Escribe tu nombre:", player.name);
+      const n = prompt("Escribe tu nombre completo:", player.name);
       if (n && n.trim()) {
         player.name = n.trim();
         savePlayerProfile();
@@ -637,6 +790,9 @@
     document.getElementById("shoutBingoBtn").addEventListener("click", shoutBingo);
 
     loadPlayerProfile();
+    if (!player.cedula || !player.name) {
+      openRegModal();
+    }
     syncRoom();
     setInterval(syncRoom, 2000);
   </script>
