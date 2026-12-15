@@ -1,343 +1,18 @@
-<!DOCTYPE html>
-<html lang="es">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Bingo Maestro 75 — Panel del Animador</title>
-  <style>
-    :root {
-      --bg-950: #060a13;
-      --bg-900: #0b1120;
-      --bg-800: #111b30;
-      --border: #243454;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --b-col: #2563eb;
-      --i-col: #e11d48;
-      --n-col: #e2e8f0;
-      --n-txt: #0f172a;
-      --g-col: #16a34a;
-      --o-col: #f59e0b;
-      --success: #10b981;
-      --danger: #ef4444;
-      --accent: #6366f1;
-    }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-
-    body {
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: radial-gradient(circle at top, #111c36 0%, var(--bg-950) 70%);
-      color: var(--text);
-      min-height: 100vh;
-      padding-bottom: 48px;
-    }
-
-    .topbar {
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
-      padding: 12px 18px; background: rgba(11, 17, 32, 0.95);
-      border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 40; backdrop-filter: blur(10px);
-    }
-
-    .brand-left { display: flex; align-items: center; gap: 10px; }
-    .bingo-badges { display: flex; gap: 3px; }
-    .bingo-badges span {
-      width: 22px; height: 22px; border-radius: 5px;
-      display: grid; place-items: center; font-size: 0.74rem; font-weight: 900;
-    }
-    .b-b { background: var(--b-col); color: #fff; }
-    .b-i { background: var(--i-col); color: #fff; }
-    .b-n { background: var(--n-col); color: var(--n-txt); }
-    .b-g { background: var(--g-col); color: #fff; }
-    .b-o { background: var(--o-col); color: #0f172a; }
-
-    .nav-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-    .btn {
-      border: 1px solid var(--border); background: var(--bg-800); color: var(--text);
-      padding: 8px 12px; border-radius: 10px; font-weight: 800; font-size: 0.78rem; cursor: pointer;
-    }
-    .btn:hover { border-color: #475569; }
-    .btn-danger {
-      background: rgba(239, 68, 68, 0.16); border-color: rgba(239, 68, 68, 0.5); color: #fca5a5;
-    }
-    .btn-primary {
-      background: linear-gradient(135deg, #6366f1, #4f46e5); border-color: #818cf8; color: #fff;
-    }
-
-    .wrap { max-width: 1120px; margin: 0 auto; padding: 18px; }
-
-    .logo-card {
-      background: rgba(17, 27, 48, 0.92); border: 1px solid var(--border);
-      border-radius: 16px; padding: 14px 18px; margin-bottom: 16px;
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
-    }
-    .logo-preview { display: flex; align-items: center; gap: 12px; }
-    .logo-preview img { max-height: 52px; max-width: 190px; object-fit: contain; border-radius: 8px; display: none; }
-    .logo-preview img.show { display: block; }
-
-    .claim-alert {
-      display: none;
-      background: rgba(245, 158, 11, 0.14);
-      border: 1.5px solid #f59e0b;
-      border-radius: 16px;
-      padding: 14px 18px;
-      margin-bottom: 16px;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
-    .claim-alert.show { display: flex; }
-
-    .tombola-card {
-      background: rgba(17, 27, 48, 0.94); border: 1px solid var(--border);
-      border-radius: 20px; padding: 20px; margin-bottom: 18px;
-      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
-    }
-
-    .tombola-top {
-      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
-      margin-bottom: 16px; font-size: 0.85rem; font-weight: 800; color: var(--muted);
-    }
-
-    .tombola-center {
-      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
-      padding: 12px 0;
-    }
-
-    .big-ball {
-      width: 128px; height: 128px; border-radius: 50%;
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
-      font-weight: 950; background: radial-gradient(circle at 30% 25%, #334155, #0f172a);
-      border: 3px solid #334155;
-      box-shadow: inset -10px -10px 22px rgba(0,0,0,0.55), inset 8px 8px 18px rgba(255,255,255,0.25), 0 14px 30px rgba(0,0,0,0.45);
-    }
-    .big-ball.col-B { background: radial-gradient(circle at 30% 25%, #60a5fa, #1d4ed8); border-color: #93c5fd; color: #fff; }
-    .big-ball.col-I { background: radial-gradient(circle at 30% 25%, #fb7185, #e11d48); border-color: #fda4af; color: #fff; }
-    .big-ball.col-N { background: radial-gradient(circle at 30% 25%, #ffffff, #cbd5e1); border-color: #f8fafc; color: #0f172a; }
-    .big-ball.col-G { background: radial-gradient(circle at 30% 25%, #4ade80, #16a34a); border-color: #86efac; color: #fff; }
-    .big-ball.col-O { background: radial-gradient(circle at 30% 25%, #fcd34d, #d97706); border-color: #fde68a; color: #0f172a; }
-
-    .draw-btn {
-      width: 100%; max-width: 680px; padding: 15px 20px; border: none; border-radius: 14px;
-      background: linear-gradient(135deg, #22c55e, #16a34a); color: #fff;
-      font-size: 1rem; font-weight: 950; letter-spacing: 0.4px; cursor: pointer;
-      box-shadow: 0 10px 24px rgba(22, 163, 74, 0.35);
-    }
-    .draw-btn:disabled { background: #334155; color: #94a3b8; cursor: not-allowed; box-shadow: none; }
-
-    .recent-box { text-align: center; }
-    .recent-list { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 6px; }
-    .recent-pill {
-      padding: 4px 10px; border-radius: 999px; font-size: 0.75rem; font-weight: 900;
-      background: var(--bg-950); border: 1px solid var(--border);
-    }
-
-    .board-card {
-      background: rgba(17, 27, 48, 0.94); border: 1px solid var(--border);
-      border-radius: 20px; padding: 18px;
-    }
-
-    .board-header {
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
-      margin-bottom: 14px;
-    }
-
-    .pattern-select {
-      padding: 9px 12px; border-radius: 10px; border: 1px solid var(--border);
-      background: var(--bg-950); color: var(--text); font-weight: 800; font-size: 0.85rem;
-    }
-
-    .master-row {
-      display: grid; grid-template-columns: 44px repeat(15, minmax(0, 1fr));
-      gap: 5px; margin-bottom: 6px; align-items: center;
-    }
-
-    .row-letter {
-      height: 34px; border-radius: 8px; display: grid; place-items: center;
-      font-weight: 950; font-size: 0.9rem;
-    }
-
-    .master-ball {
-      height: 34px; border-radius: 8px; background: var(--bg-950); border: 1px solid var(--border);
-      display: grid; place-items: center; font-size: 0.78rem; font-weight: 800; color: var(--muted);
-    }
-    .master-ball.called {
-      background: linear-gradient(135deg, #10b981, #059669); border-color: #6ee7b7;
-      color: #fff; font-weight: 950; box-shadow: 0 3px 10px rgba(16, 185, 129, 0.3);
-    }
-
-    .modal-backdrop {
-      position: fixed; inset: 0; background: rgba(6, 10, 19, 0.85);
-      backdrop-filter: blur(6px); z-index: 70; display: none;
-      align-items: center; justify-content: center; padding: 16px;
-    }
-    .modal-backdrop.show { display: flex; }
-    .modal-box {
-      width: 100%; max-width: 520px; background: var(--bg-800);
-      border: 1.5px solid var(--border); border-radius: 18px; padding: 20px;
-      max-height: 88vh; overflow-y: auto;
-    }
-    .modal-input {
-      width: 100%; padding: 11px; border-radius: 10px; border: 1px solid var(--border);
-      background: var(--bg-950); color: var(--text); font-weight: 800; margin-top: 8px;
-    }
-    .audit-grid {
-      display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 12px;
-    }
-    .audit-cell {
-      padding: 8px 4px; border-radius: 8px; text-align: center; font-weight: 900; font-size: 0.85rem;
-      background: var(--bg-950); border: 1px solid var(--border);
-    }
-    .audit-cell.hit { background: #10b981; color: #022c22; border-color: #6ee7b7; }
-    .audit-cell.free { background: rgba(245, 158, 11, 0.25); color: #fcd34d; border-color: #f59e0b; }
-  </style>
-</head>
-<body>
-  <header class="topbar">
-    <div class="brand-left">
-      <div class="bingo-badges">
-        <span class="b-b">B</span>
-        <span class="b-i">I</span>
-        <span class="b-n">N</span>
-        <span class="b-g">G</span>
-        <span class="b-o">O</span>
-      </div>
-      <div>
-        <div style="font-weight: 950; font-size: 0.95rem;">PANEL DEL ANIMADOR</div>
-        <div id="panelConnBadge" style="font-size: 0.72rem; color: #34d399; font-weight: 700;">● En Línea</div>
-      </div>
-    </div>
-
-    <div class="nav-actions">
-      <button type="button" class="btn" id="openTombolaBtn">🎱 Tómbola en Vivo</button>
-      <button type="button" class="btn" id="openAuditBtn">✅ Validar Cartón (#001-200)</button>
-      <button type="button" class="btn" id="openCardsInfoBtn">🎫 200 Cartones PDF</button>
-      <button type="button" class="btn" id="copyPlayerLinkBtn">🔗 Enlace Jugadores</button>
-      <button type="button" class="btn" id="toggleVoiceBtn">🔊 Voz: ON</button>
-      <button type="button" class="btn btn-danger" id="newGameBtn">🔄 Nueva Partida</button>
-    </div>
-  </header>
-
-  <main class="wrap">
-    <section class="logo-card">
-      <div class="logo-preview">
-        <img id="panelLogoImg" src="" alt="Logo Empresa" />
-        <span id="panelLogoPlaceholder" style="font-size: 0.82rem; color: var(--muted); font-weight: 700;">
-          ■ Espacio para el Logo de la Empresa — Haz clic en "Colocar Logo"
-        </span>
-      </div>
-      <div style="display: flex; gap: 8px;">
-        <input type="file" id="logoFileInput" accept="image/*" style="display: none;" />
-        <button type="button" class="btn" id="uploadLogoBtn">🖼️ Colocar Logo / Imagen</button>
-        <button type="button" class="btn btn-danger" id="clearLogoBtn" style="display: none;">Quitar Logo</button>
-      </div>
-    </section>
-
-    <div id="claimAlertBox" class="claim-alert">
-      <div>
-        <div style="font-size: 0.75rem; font-weight: 950; color: #fbbf24;">📣 ¡GRITO DE BINGO EN VIVO!</div>
-        <div id="claimAlertTitle" style="font-size: 1rem; font-weight: 950; margin-top: 2px;"></div>
-        <div id="claimAlertStatus" style="font-size: 0.82rem; font-weight: 800; margin-top: 3px;"></div>
-      </div>
-      <div style="display: flex; gap: 8px;">
-        <button type="button" class="btn btn-primary" id="claimAuditBtn">🔍 Auditar Cartón</button>
-        <button type="button" class="btn" id="claimDismissBtn">Cerrar Aviso</button>
-      </div>
-    </div>
-
-    <section class="tombola-card">
-      <div class="tombola-top">
-        <span id="ballsCountLabel">Balotas: 0 / 75</span>
-        <span id="playersCountLabel">Jugadores registrados: 0</span>
-      </div>
-
-      <div class="tombola-center">
-        <div class="big-ball" id="bigBallEl">
-          <span id="bigBallLetter" style="font-size: 1rem;">--</span>
-          <span id="bigBallNum" style="font-size: 2.8rem; line-height: 1;">--</span>
-        </div>
-
-        <button type="button" class="draw-btn" id="drawBallBtn">🎱 SACAR BALOTA (ESPACIO)</button>
-
-        <div class="recent-box">
-          <div style="font-size: 0.72rem; font-weight: 800; color: var(--muted); letter-spacing: 0.6px;">ÚLTIMAS 5 BALOTAS</div>
-          <div id="recentBallsList" class="recent-list">
-            <span style="font-size: 0.78rem; color: var(--muted);">Aún no han salido balotas</span>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="board-card">
-      <div class="board-header">
-        <div>
-          <h2 style="font-size: 1.05rem; font-weight: 950;">Tablero Maestro (1 - 75)</h2>
-          <p style="font-size: 0.78rem; color: var(--muted);">Selecciona la figura de juego antes de iniciar — Gana quien cante con la última balota</p>
-        </div>
-        <div>
-          <label for="patternSelect" style="display: block; font-size: 0.68rem; font-weight: 800; color: #818cf8; margin-bottom: 4px;">FIGURA EN JUEGO:</label>
-          <select id="patternSelect" class="pattern-select">
-            <option value="line">Línea (Horizontal, Vertical o Diagonal)</option>
-            <option value="four_corners">4 Esquinas</option>
-            <option value="x_pattern">Letra X</option>
-            <option value="full_card">Cartón Lleno (Apagón)</option>
-          </select>
-        </div>
-      </div>
-
-      <div id="masterBoardGrid"></div>
-    </section>
-  </main>
-
-  <div id="auditModal" class="modal-backdrop">
-    <div class="modal-box">
-      <div style="display: flex; justify-content: space-between; align-items: center;">
-        <h3 style="font-size: 1.05rem; font-weight: 950;">Auditoría Oficial de Cartón (#001 - #200)</h3>
-        <button type="button" class="btn" id="closeAuditBtn">✕</button>
-      </div>
-      <div style="display: flex; gap: 8px; margin-top: 10px;">
-        <input type="number" id="auditCardInput" class="modal-input" min="1" max="200" placeholder="Número de cartón (1 al 200)" style="margin-top: 0;" />
-        <button type="button" class="btn btn-primary" id="runAuditBtn">Verificar</button>
-      </div>
-      <div id="auditResultBox" style="margin-top: 12px; font-size: 0.85rem; font-weight: 800;"></div>
-      <div id="auditGridBox" class="audit-grid"></div>
-    </div>
-  </div>
-
-  <div id="infoModal" class="modal-backdrop">
-    <div class="modal-box">
-      <div style="display: flex; justify-content: space-between; align-items: center;">
-        <h3 id="infoModalTitle" style="font-size: 1.05rem; font-weight: 950;">Información</h3>
-        <button type="button" class="btn" id="closeInfoBtn">✕</button>
-      </div>
-      <div id="infoModalBody" style="margin-top: 12px; font-size: 0.86rem; line-height: 1.5; color: var(--muted);"></div>
-    </div>
-  </div>
-
-  <script>
-    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbz86_AXbY52nOuUTSTKiPD_4YrRAjXjys4fj4h_sEoGEQVxJQoBGC_VdDZ8RhLjN7EUOw/exec";
-    const urlParams = new URLSearchParams(window.location.search);
-    const roomId = (urlParams.get("sala") || "sala_principal").trim();
-
-    let voiceEnabled = true;
-    let isDrawingBall = false;
-    let isResettingGame = false;
-    let lastClaimKey = "";
-    let dismissedClaimKey = "";
-
     let state = {
       gameId: "game_" + Date.now(),
-      available: Array.from({ length: 75 }, (_, i) => i + 1),
+      version: 0,
       called: [],
+      remainingCount: 75,
       pattern: "line",
       gamePausedByWinner: null,
-      logoDataUrl: ""
+      logoDataUrl: "",
+      logoVersion: 0
     };
 
     let assignments = {};
     let registry = {};
     let currentClaim = null;
+    let lastRenderedHash = "";
 
     const PATTERN_NAMES = {
       line: "Línea",
@@ -361,7 +36,7 @@
         const letter = getLetterForNumber(n);
         const utter = new SpeechSynthesisUtterance(`${letter}, ${n}`);
         utter.lang = "es-ES";
-        utter.rate = 1.0;
+        utter.rate = 1.05;
         window.speechSynthesis.speak(utter);
       } catch {}
     }
@@ -410,10 +85,28 @@
       return await res.json();
     }
 
+    function applyServerState(incoming) {
+      if (!incoming || typeof incoming !== "object") return;
+      const incomingVer = Number(incoming.version || 0);
+      const sameGame = !state.gameId || !incoming.gameId || state.gameId === incoming.gameId;
+      if (sameGame && incomingVer < Number(state.version || 0)) return;
+
+      state.gameId = incoming.gameId || state.gameId;
+      state.version = incomingVer;
+      if (Array.isArray(incoming.called)) state.called = incoming.called;
+      if (typeof incoming.remainingCount === "number") state.remainingCount = incoming.remainingCount;
+      if (incoming.pattern) state.pattern = incoming.pattern;
+      if (incoming.gamePausedByWinner !== undefined) state.gamePausedByWinner = incoming.gamePausedByWinner;
+      if (typeof incoming.logoVersion === "number") state.logoVersion = incoming.logoVersion;
+      if (incoming.logoDataUrl !== null && incoming.logoDataUrl !== undefined) {
+        state.logoDataUrl = incoming.logoDataUrl;
+      }
+    }
+
     async function syncPanel() {
       if (isDrawingBall || isResettingGame) return;
       try {
-        const url = `${APPS_SCRIPT_URL}?sala=${encodeURIComponent(roomId)}&_t=${Date.now()}`;
+        const url = `${APPS_SCRIPT_URL}?sala=${encodeURIComponent(roomId)}&logoVer=${state.logoVersion || 0}&_t=${Date.now()}`;
         const res = await fetch(url, { cache: "no-store" });
         if (!res.ok) throw new Error("HTTP");
         const data = await res.json();
@@ -424,17 +117,7 @@
         assignments = data.assignments || {};
         registry = data.registry || {};
         currentClaim = data.claim || null;
-
-        if (data.state && typeof data.state === "object") {
-          state = {
-            gameId: data.state.gameId || state.gameId,
-            available: Array.isArray(data.state.available) ? data.state.available : state.available,
-            called: Array.isArray(data.state.called) ? data.state.called : state.called,
-            pattern: data.state.pattern || state.pattern || "line",
-            gamePausedByWinner: data.state.gamePausedByWinner || null,
-            logoDataUrl: data.state.logoDataUrl || ""
-          };
-        }
+        applyServerState(data.state);
       } catch {
         document.getElementById("panelConnBadge").style.color = "#fcd34d";
         document.getElementById("panelConnBadge").textContent = "● Reconectando...";
@@ -443,42 +126,37 @@
       renderPanel();
     }
 
+    async function pollLoopPanel() {
+      await syncPanel();
+      setTimeout(pollLoopPanel, 1100);
+    }
+
     async function drawBall() {
       if (isDrawingBall || isResettingGame) return;
       if (state.gamePausedByWinner) {
         alert("El juego está detenido porque hay un ganador. Presiona 'Nueva Partida' para continuar.");
         return;
       }
-      const avail = Array.isArray(state.available) ? [...state.available] : [];
-      if (avail.length === 0) {
+      if ((state.called || []).length >= 75) {
         alert("Ya salieron las 75 balotas.");
         return;
       }
 
       isDrawingBall = true;
+      const btn = document.getElementById("drawBallBtn");
+      btn.disabled = true;
       try {
-        const idx = Math.floor(Math.random() * avail.length);
-        const picked = avail.splice(idx, 1)[0];
-        const nextCalled = [...(state.called || []), picked];
-
-        state.available = avail;
-        state.called = nextCalled;
-        renderPanel();
-        speakBall(picked);
-
-        await postScript({
-          action: "setState",
-          state: {
-            gameId: state.gameId,
-            available: state.available,
-            called: state.called,
-            pattern: state.pattern,
-            gamePausedByWinner: state.gamePausedByWinner,
-            logoDataUrl: state.logoDataUrl || ""
-          }
-        });
+        const res = await postScript({ action: "drawBall" });
+        if (res && res.ok && res.picked) {
+          applyServerState(res.state);
+          renderPanel(true);
+          speakBall(res.picked);
+        } else if (res && res.message) {
+          alert(res.message);
+        }
       } finally {
         isDrawingBall = false;
+        btn.disabled = false;
       }
     }
 
@@ -489,35 +167,24 @@
       isResettingGame = true;
       try {
         const nextGameId = "game_" + Date.now() + "_" + Math.floor(Math.random() * 100000);
-        const fullPool = Array.from({ length: 75 }, (_, i) => i + 1);
-
-        state = {
-          gameId: nextGameId,
-          available: fullPool,
-          called: [],
-          pattern: document.getElementById("patternSelect").value || state.pattern || "line",
-          gamePausedByWinner: null,
-          logoDataUrl: state.logoDataUrl || ""
-        };
-        assignments = {};
-        registry = {};
-        currentClaim = null;
-        lastClaimKey = "";
-        dismissedClaimKey = "";
-
-        renderPanel();
-
         const res = await postScript({
           action: "newGame",
           gameId: nextGameId,
-          state: state
+          state: { pattern: document.getElementById("patternSelect").value || "line" }
         });
 
         if (res && res.ok) {
           assignments = res.assignments || {};
           registry = res.registry || {};
-          if (res.state) state = { ...state, ...res.state };
-          renderPanel();
+          currentClaim = null;
+          lastClaimKey = "";
+          dismissedClaimKey = "";
+          state.gameId = nextGameId;
+          state.version = (res.state && res.state.version) || (state.version + 1);
+          state.called = [];
+          state.remainingCount = 75;
+          state.gamePausedByWinner = null;
+          renderPanel(true);
         }
       } finally {
         isResettingGame = false;
@@ -527,9 +194,7 @@
     function openAuditModal(cardNumToFill = null) {
       const modal = document.getElementById("auditModal");
       const inp = document.getElementById("auditCardInput");
-      if (cardNumToFill) {
-        inp.value = cardNumToFill;
-      }
+      if (cardNumToFill) inp.value = cardNumToFill;
       modal.classList.add("show");
       if (inp.value) runAudit();
     }
@@ -562,9 +227,12 @@
       }).join("");
     }
 
-    function renderPanel() {
+    function renderPanel(force = false) {
       const called = state.called || [];
       const regCount = Object.keys(registry || {}).length;
+      const hash = `${state.gameId}|${state.version}|${called.length}|${regCount}|${state.pattern}|${state.logoVersion}|${currentClaim ? currentClaim.claimedAt : 0}|${dismissedClaimKey}`;
+      if (!force && hash === lastRenderedHash) return;
+      lastRenderedHash = hash;
 
       document.getElementById("ballsCountLabel").textContent = `Balotas: ${called.length} / 75`;
       document.getElementById("playersCountLabel").textContent = `Jugadores registrados: ${regCount}`;
@@ -574,7 +242,7 @@
       const logoPh = document.getElementById("panelLogoPlaceholder");
       const clearLogoBtn = document.getElementById("clearLogoBtn");
       if (state.logoDataUrl) {
-        logoImg.src = state.logoDataUrl;
+        if (logoImg.src !== state.logoDataUrl) logoImg.src = state.logoDataUrl;
         logoImg.classList.add("show");
         logoPh.style.display = "none";
         clearLogoBtn.style.display = "inline-block";
@@ -646,19 +314,10 @@
 
     document.getElementById("patternSelect").addEventListener("change", async (e) => {
       state.pattern = e.target.value;
-      renderPanel();
+      renderPanel(true);
       try {
-        await postScript({
-          action: "setState",
-          state: {
-            gameId: state.gameId,
-            available: state.available,
-            called: state.called,
-            pattern: state.pattern,
-            gamePausedByWinner: state.gamePausedByWinner,
-            logoDataUrl: state.logoDataUrl || ""
-          }
-        });
+        const res = await postScript({ action: "setPattern", pattern: state.pattern });
+        if (res && res.ok) applyServerState(res.state);
       } catch {}
     });
 
@@ -688,19 +347,11 @@
       const reader = new FileReader();
       reader.onload = async () => {
         state.logoDataUrl = String(reader.result || "");
-        renderPanel();
+        state.logoVersion += 1;
+        renderPanel(true);
         try {
-          await postScript({
-            action: "setState",
-            state: {
-              gameId: state.gameId,
-              available: state.available,
-              called: state.called,
-              pattern: state.pattern,
-              gamePausedByWinner: state.gamePausedByWinner,
-              logoDataUrl: state.logoDataUrl
-            }
-          });
+          const res = await postScript({ action: "setLogo", logoDataUrl: state.logoDataUrl });
+          if (res && res.ok) applyServerState(res.state);
         } catch {}
       };
       reader.readAsDataURL(file);
@@ -708,20 +359,12 @@
 
     document.getElementById("clearLogoBtn").addEventListener("click", async () => {
       state.logoDataUrl = "";
+      state.logoVersion += 1;
       document.getElementById("logoFileInput").value = "";
-      renderPanel();
+      renderPanel(true);
       try {
-        await postScript({
-          action: "setState",
-          state: {
-            gameId: state.gameId,
-            available: state.available,
-            called: state.called,
-            pattern: state.pattern,
-            gamePausedByWinner: state.gamePausedByWinner,
-            logoDataUrl: ""
-          }
-        });
+        const res = await postScript({ action: "setLogo", logoDataUrl: "" });
+        if (res && res.ok) applyServerState(res.state);
       } catch {}
     });
 
@@ -732,15 +375,13 @@
     document.getElementById("runAuditBtn").addEventListener("click", runAudit);
 
     document.getElementById("claimAuditBtn").addEventListener("click", () => {
-      if (currentClaim && currentClaim.cardNum) {
-        openAuditModal(currentClaim.cardNum);
-      }
+      if (currentClaim && currentClaim.cardNum) openAuditModal(currentClaim.cardNum);
     });
 
     document.getElementById("claimDismissBtn").addEventListener("click", async () => {
       dismissedClaimKey = lastClaimKey;
       currentClaim = null;
-      renderPanel();
+      renderPanel(true);
       try {
         await postScript({ action: "clearClaim" });
       } catch {}
@@ -764,9 +405,5 @@
       }
     });
 
-    renderPanel();
-    syncPanel();
-    setInterval(syncPanel, 2000);
-  </script>
-</body>
-</html>
+    renderPanel(true);
+    pollLoopPanel();
