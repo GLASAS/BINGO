@@ -270,7 +270,7 @@
 
   <script>
     const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyPNVO7-bfSwRFz04gDXG82jk5IZMKpOSJ31hS2OSdAjsc7fb4N67f6IT1r1X85VKvk9A/exec";
-    const PLAYER_KEY = "bingo_glasas_player_gs_v4";
+    const PLAYER_KEY = "bingo_glasas_player_gs_v5";
 
     const urlParams = new URLSearchParams(window.location.search);
     const roomId = (urlParams.get("sala") || "sala_principal").trim();
@@ -297,6 +297,7 @@
     let roomRegistry = {};
     let registeringNow = false;
     let isUserTypingReg = false;
+    let lastRegError = "";
 
     const PATTERN_NAMES = {
       line: "Línea",
@@ -375,8 +376,9 @@
         nameInp.value = player.name || "";
       }
 
-      if (prefillError) {
-        errBox.textContent = prefillError;
+      const msg = prefillError || lastRegError;
+      if (msg) {
+        errBox.textContent = msg;
         errBox.classList.add("show");
       } else {
         errBox.classList.remove("show");
@@ -385,6 +387,7 @@
     }
 
     function closeRegModal() {
+      lastRegError = "";
       document.getElementById("regModal").classList.remove("show");
     }
 
@@ -418,6 +421,7 @@
       }
 
       registeringNow = true;
+      lastRegError = "";
       errBox.classList.remove("show");
 
       try {
@@ -428,8 +432,9 @@
           playerId: player.id
         });
 
-        if (!res || !res.ok) {
-          errBox.textContent = (res && res.message) ? res.message : "No se pudo validar la cédula en línea.";
+        if (!res || !res.ok || !res.assignedCard) {
+          lastRegError = (res && res.message) ? res.message : "No se pudo asignar cartón en línea.";
+          errBox.textContent = lastRegError;
           errBox.classList.add("show");
           return;
         }
@@ -442,9 +447,11 @@
         savePlayerProfile();
         isUserTypingReg = false;
         closeRegModal();
+        renderAll();
         await syncRoom();
       } catch {
-        errBox.textContent = "Sin conexión en línea para validar cédula y cartón. Revisa tu internet e inténtalo de nuevo.";
+        lastRegError = "Sin conexión en línea para validar cédula y cartón. Revisa tu internet e inténtalo de nuevo.";
+        errBox.textContent = lastRegError;
         errBox.classList.add("show");
       } finally {
         registeringNow = false;
@@ -495,7 +502,10 @@
           };
         }
 
-        const regEntry = player.cedula ? roomRegistry[String(player.cedula)] : null;
+        const cedKey = player.cedula ? String(player.cedula) : "";
+        const regEntry = cedKey ? roomRegistry[cedKey] : null;
+        const assignEntry = player.cardNum ? roomAssignments[String(player.cardNum)] : null;
+
         if (regEntry && regEntry.id === player.id && regEntry.cardNum) {
           if (player.cardNum !== Number(regEntry.cardNum)) {
             player.manualMarks = [];
@@ -503,12 +513,19 @@
           player.cardNum = Number(regEntry.cardNum);
           savePlayerProfile();
           closeRegModal();
+        } else if (player.cedula && player.cardNum && assignEntry && assignEntry.id === player.id) {
+          closeRegModal();
         } else {
           player.cardNum = null;
           player.manualMarks = [];
           savePlayerProfile();
           if (!registeringNow) {
-            openRegModal();
+            if (player.cedula && !regEntry) {
+              lastRegError = "La cédula no quedó registrada en la sala o la partida se reinició. Valida de nuevo.";
+            } else if (player.cedula && regEntry && regEntry.id !== player.id) {
+              lastRegError = "Esta cédula ya fue registrada por otro dispositivo/sesión en la partida.";
+            }
+            openRegModal(lastRegError);
           }
         }
       } catch {
