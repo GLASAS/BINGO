@@ -58,7 +58,6 @@
 
     .wrap { max-width: 480px; margin: 0 auto; padding: 16px; }
 
-    /* MODAL / TARJETA OBLIGATORIA DE CÉDULA Y NOMBRE */
     .reg-modal-overlay {
       position: fixed; inset: 0; background: rgba(6, 10, 19, 0.92);
       backdrop-filter: blur(8px); z-index: 60; display: none;
@@ -433,6 +432,7 @@
         player.cedula = ced;
         player.name = nm;
         player.cardNum = Number(res.assignedCard);
+        player.manualMarks = [];
         if (roomState.gameId) player.gameId = roomState.gameId;
         savePlayerProfile();
         closeRegModal();
@@ -459,21 +459,28 @@
         roomRegistry = data.registry || {};
 
         if (data.state && typeof data.state === "object") {
-          if (
-            data.state.gameId &&
-            player.gameId &&
-            data.state.gameId !== player.gameId &&
-            Object.keys(roomAssignments).length === 0
-          ) {
-            player.cardNum = null;
+          const prevGameId = player.gameId || roomState.gameId;
+          const nextGameId = data.state.gameId || null;
+          const isNewGame = Boolean(nextGameId && prevGameId && nextGameId !== prevGameId);
+          const isFreshBoard = Array.isArray(data.state.called) && data.state.called.length === 0 && (roomState.called && roomState.called.length > 0);
+
+          if (isNewGame || isFreshBoard) {
             player.manualMarks = [];
-            document.getElementById("feedbackMsgEl").classList.remove("show");
+            if (Object.keys(roomAssignments).length === 0) {
+              player.cardNum = null;
+            }
+            const fbEl = document.getElementById("feedbackMsgEl");
+            if (fbEl) fbEl.classList.remove("show");
+            savePlayerProfile();
           }
-          if (data.state.gameId) {
-            player.gameId = data.state.gameId;
+
+          if (nextGameId) {
+            player.gameId = nextGameId;
+            savePlayerProfile();
           }
+
           roomState = {
-            gameId: data.state.gameId || null,
+            gameId: nextGameId,
             available: data.state.available || [],
             called: data.state.called || [],
             pattern: data.state.pattern || "line",
@@ -482,14 +489,17 @@
           };
         }
 
-        // Verifica en línea si el jugador tiene su cédula registrada y su cartón único asignado
         const regEntry = player.cedula ? roomRegistry[String(player.cedula)] : null;
         if (regEntry && regEntry.id === player.id && regEntry.cardNum) {
+          if (player.cardNum !== Number(regEntry.cardNum)) {
+            player.manualMarks = [];
+          }
           player.cardNum = Number(regEntry.cardNum);
           savePlayerProfile();
           closeRegModal();
         } else {
           player.cardNum = null;
+          player.manualMarks = [];
           savePlayerProfile();
           if (!registeringNow) {
             openRegModal();
