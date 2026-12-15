@@ -57,6 +57,18 @@
 
     .wrap { max-width: 480px; margin: 0 auto; padding: 16px; }
 
+    .winner-banner {
+      display: none;
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: #022c22;
+      border: 2px solid #6ee7b7;
+      border-radius: 18px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 14px 30px rgba(16, 185, 129, 0.35);
+    }
+    .winner-banner.show { display: block; }
+
     .company-logo-box {
       display: none; justify-content: center; align-items: center;
       background: rgba(17, 27, 48, 0.85); border: 1px solid var(--border);
@@ -91,21 +103,6 @@
 
     .pill-ball { padding: 3px 9px; border-radius: 999px; font-size: 0.74rem; font-weight: 900; }
 
-    .urgent-banner {
-      display: none; background: linear-gradient(135deg, #f59e0b, #d97706); color: #0f172a;
-      padding: 12px 14px; border-radius: 14px; font-weight: 900; font-size: 0.88rem;
-      text-align: center; margin-bottom: 14px; animation: pulse 1s infinite alternate;
-    }
-    .urgent-banner.show { display: block; }
-    @keyframes pulse { from { transform: scale(1); } to { transform: scale(1.02); } }
-
-    .card-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
-    .card-tab {
-      padding: 6px 11px; border-radius: 9px; border: 1px solid var(--border);
-      background: var(--bg-950); color: var(--muted); font-weight: 800; font-size: 0.78rem; cursor: pointer;
-    }
-    .card-tab.active { background: var(--accent); color: #fff; border-color: transparent; }
-
     .grid-5x5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; margin-top: 12px; }
     .hdr-cell { height: 36px; border-radius: 9px; display: grid; place-items: center; font-weight: 900; font-size: 1rem; }
 
@@ -116,6 +113,7 @@
       transition: transform 0.12s, background 0.2s;
     }
     .num-cell:active { transform: scale(0.94); }
+    .num-cell.locked { cursor: not-allowed; opacity: 0.85; }
     .num-cell.marked {
       background: linear-gradient(135deg, #10b981, #059669); border-color: #6ee7b7; color: #fff;
       box-shadow: 0 4px 12px rgba(16, 185, 129, 0.35);
@@ -126,6 +124,9 @@
       width: 100%; margin-top: 16px; padding: 15px; border: none; border-radius: 14px;
       background: linear-gradient(135deg, #f59e0b, #d97706); color: #0f172a;
       font-size: 1.1rem; font-weight: 950; cursor: pointer; box-shadow: 0 10px 24px rgba(245, 158, 11, 0.35);
+    }
+    .bingo-shout-btn:disabled {
+      background: #334155; color: #94a3b8; cursor: not-allowed; box-shadow: none;
     }
 
     .feedback-msg {
@@ -156,12 +157,14 @@
   </header>
 
   <main class="wrap">
-    <div id="playerLogoBox" class="company-logo-box">
-      <img id="playerLogoImg" src="" alt="Logo Empresa" />
+    <div id="winnerStopBanner" class="winner-banner">
+      <div style="font-size: 0.75rem; font-weight: 950; letter-spacing: 0.8px;">🏆 ¡JUEGO DETENIDO — HAY GANADOR!</div>
+      <div id="winnerBannerText" style="font-size: 1.05rem; font-weight: 950; margin-top: 4px;"></div>
+      <div style="font-size: 0.78rem; font-weight: 700; margin-top: 4px;">No se sacarán más balotas hasta que el animador inicie una Nueva Partida.</div>
     </div>
 
-    <div id="urgentBingoBanner" class="urgent-banner">
-      ⚡ ¡COMPLETASTE LA FIGURA CON ESTA BALOTA! PRESIONA "¡GRITAR BINGO!" AHORA ANTES DE QUE SALGA OTRA.
+    <div id="playerLogoBox" class="company-logo-box">
+      <img id="playerLogoImg" src="" alt="Logo Empresa" />
     </div>
 
     <section class="card">
@@ -191,17 +194,10 @@
     <section class="card">
       <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
         <div>
-          <span id="activeCardTitle" style="font-weight: 950; color: #818cf8; font-size: 1rem;">CARTÓN #001</span>
+          <span id="activeCardTitle" style="font-weight: 950; color: #818cf8; font-size: 1.05rem;">CARTÓN #001</span>
           <span id="activeCardSerial" style="font-size: 0.75rem; color: var(--muted); margin-left: 6px;"></span>
         </div>
-        <button class="btn" id="addCardBtn">+ Otro Cartón</button>
-      </div>
-
-      <div class="card-tabs" id="myCardTabsEl" style="margin-top: 10px;"></div>
-
-      <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.8rem; color: var(--muted); margin-top: 6px;">
-        <span>Auto-marcar balotas cantadas</span>
-        <input type="checkbox" id="autoMarkToggle" checked style="width: 18px; height: 18px; accent-color: #10b981;" />
+        <span style="font-size: 0.74rem; color: var(--muted); font-weight: 700;">👆 Toca para marcar</span>
       </div>
 
       <div class="grid-5x5" id="playerGridEl"></div>
@@ -209,14 +205,14 @@
       <button class="bingo-shout-btn" id="shoutBingoBtn">📣 ¡GRITAR BINGO!</button>
       <div id="feedbackMsgEl" class="feedback-msg"></div>
       <p style="font-size: 0.72rem; color: var(--muted); text-align: center; margin-top: 10px;">
-        Regla oficial: debes gritar ¡BINGO! exactamente con la última balota que completó tu figura.
+        Regla oficial: marca tus números manualmente y presiona "¡GRITAR BINGO!" exactamente con la última balota que complete la figura.
       </p>
     </section>
   </main>
 
   <script>
     const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyPNVO7-bfSwRFz04gDXG82jk5IZMKpOSJ31hS2OSdAjsc7fb4N67f6IT1r1X85VKvk9A/exec";
-    const PLAYER_KEY = "bingo_glasas_player_gs_v1";
+    const PLAYER_KEY = "bingo_glasas_player_gs_v3";
 
     const urlParams = new URLSearchParams(window.location.search);
     const roomId = (urlParams.get("sala") || "sala_principal").trim();
@@ -225,9 +221,8 @@
       id: "p_" + Math.random().toString(36).slice(2, 10) + "_" + Date.now().toString(36),
       name: "",
       gameId: null,
-      cards: [],
-      activeCard: null,
-      manualMarks: {}
+      cardNum: null,
+      manualMarks: []
     };
 
     let roomState = {
@@ -235,6 +230,7 @@
       available: [],
       called: [],
       pattern: "line",
+      gamePausedByWinner: null,
       logoDataUrl: ""
     };
 
@@ -320,7 +316,7 @@
       return await res.json();
     }
 
-    async function requestNewCardFromServer() {
+    async function requestCardFromServer() {
       if (claimingCard) return;
       claimingCard = true;
       try {
@@ -330,9 +326,7 @@
           playerId: player.id
         });
         if (res && res.assignedCard) {
-          const num = Number(res.assignedCard);
-          if (!player.cards.includes(num)) player.cards.push(num);
-          player.activeCard = num;
+          player.cardNum = Number(res.assignedCard);
           savePlayerProfile();
         } else if (res && res.assignedCard === null) {
           alert("Ya se asignaron todos los 200 cartones de esta sala.");
@@ -353,10 +347,8 @@
         document.getElementById("connBadge").textContent = "● En Línea";
 
         const assignments = data.assignments || {};
-        const myCardsOnServer = Object.entries(assignments)
-          .filter(([, info]) => info && info.id === player.id)
-          .map(([num]) => Number(num))
-          .sort((a, b) => a - b);
+        const myCardEntry = Object.entries(assignments)
+          .find(([, info]) => info && info.id === player.id);
 
         if (data.state && typeof data.state === "object") {
           if (
@@ -365,9 +357,9 @@
             data.state.gameId !== player.gameId &&
             Object.keys(assignments).length === 0
           ) {
-            player.cards = [];
-            player.activeCard = null;
-            player.manualMarks = {};
+            player.cardNum = null;
+            player.manualMarks = [];
+            document.getElementById("feedbackMsgEl").classList.remove("show");
           }
           if (data.state.gameId) {
             player.gameId = data.state.gameId;
@@ -377,25 +369,22 @@
             available: data.state.available || [],
             called: data.state.called || [],
             pattern: data.state.pattern || "line",
+            gamePausedByWinner: data.state.gamePausedByWinner || null,
             logoDataUrl: data.state.logoDataUrl || ""
           };
         }
 
-        if (myCardsOnServer.length > 0) {
-          player.cards = myCardsOnServer;
-          if (!player.activeCard || !player.cards.includes(player.activeCard)) {
-            player.activeCard = myCardsOnServer[0];
-          }
+        if (myCardEntry) {
+          player.cardNum = Number(myCardEntry[0]);
           savePlayerProfile();
-        } else if (player.cards.length === 0) {
-          await requestNewCardFromServer();
+        } else if (!player.cardNum) {
+          await requestCardFromServer();
         }
       } catch {
         document.getElementById("connBadge").style.color = "#fcd34d";
         document.getElementById("connBadge").textContent = "● Reconectando...";
-        if (player.cards.length === 0) {
-          player.cards = [1];
-          player.activeCard = 1;
+        if (!player.cardNum) {
+          player.cardNum = 1;
           savePlayerProfile();
         }
       }
@@ -403,48 +392,100 @@
       renderAll();
     }
 
-    function checkCardWins(grid, calledSet, pattern) {
-      const isHit = (r, c) => grid[r][c] === "FREE" || calledSet.has(grid[r][c]);
-      if (pattern === "four_corners") return isHit(0, 0) && isHit(0, 4) && isHit(4, 0) && isHit(4, 4);
+    function getPatternLines(pattern) {
+      if (pattern === "four_corners") {
+        return [[[0,0],[0,4],[4,0],[4,4]]];
+      }
       if (pattern === "x_pattern") {
-        for (let i = 0; i < 5; i++) if (!isHit(i, i) || !isHit(i, 4 - i)) return false;
-        return true;
+        return [[[0,0],[1,1],[2,2],[3,3],[4,4],[0,4],[1,3],[3,1],[4,0]]];
       }
       if (pattern === "full_card") {
-        for (let r = 0; r < 5; r++) for (let c = 0; c < 5; c++) if (!isHit(r, c)) return false;
-        return true;
+        const all = [];
+        for (let r = 0; r < 5; r++) for (let c = 0; c < 5; c++) all.push([r, c]);
+        return [all];
       }
-      for (let r = 0; r < 5; r++) if ([0, 1, 2, 3, 4].every(c => isHit(r, c))) return true;
-      for (let c = 0; c < 5; c++) if ([0, 1, 2, 3, 4].every(r => isHit(r, c))) return true;
-      if ([0, 1, 2, 3, 4].every(i => isHit(i, i))) return true;
-      if ([0, 1, 2, 3, 4].every(i => isHit(i, 4 - i))) return true;
-      return false;
+      const lines = [];
+      for (let r = 0; r < 5; r++) lines.push([[r,0],[r,1],[r,2],[r,3],[r,4]]);
+      for (let c = 0; c < 5; c++) lines.push([[0,c],[1,c],[2,c],[3,c],[4,c]]);
+      lines.push([[0,0],[1,1],[2,2],[3,3],[4,4]]);
+      lines.push([[0,4],[1,3],[2,2],[3,1],[4,0]]);
+      return lines;
     }
 
     function evaluateStrictBingo(grid, calledList, pattern) {
       if (!calledList || calledList.length === 0) return { status: "NO_WIN" };
-      let completedTurn = null;
-      const progressiveSet = new Set();
-      for (let i = 0; i < calledList.length; i++) {
-        progressiveSet.add(calledList[i]);
-        if (checkCardWins(grid, progressiveSet, pattern)) {
-          completedTurn = i + 1;
+      const calledSet = new Set(calledList);
+      const lastBall = calledList[calledList.length - 1];
+      const patterns = getPatternLines(pattern);
+
+      let completedWithLastBall = false;
+      let earliestCompletedTurn = null;
+
+      for (const coords of patterns) {
+        const numsInPattern = coords
+          .map(([r, c]) => grid[r][c])
+          .filter(v => v !== "FREE");
+
+        const allCalled = numsInPattern.every(v => calledSet.has(v));
+        if (!allCalled) continue;
+
+        let maxTurn = 0;
+        for (const v of numsInPattern) {
+          const turnIdx = calledList.indexOf(v) + 1;
+          if (turnIdx > maxTurn) maxTurn = turnIdx;
+        }
+
+        if (maxTurn === calledList.length && numsInPattern.includes(lastBall)) {
+          completedWithLastBall = true;
           break;
         }
+
+        if (earliestCompletedTurn === null || maxTurn < earliestCompletedTurn) {
+          earliestCompletedTurn = maxTurn;
+        }
       }
-      if (completedTurn === null) return { status: "NO_WIN" };
-      if (completedTurn === calledList.length) {
-        return { status: "VALID_LAST_BALL", completedAtTurn: completedTurn, winningBall: calledList[completedTurn - 1] };
+
+      if (completedWithLastBall) {
+        return {
+          status: "VALID_LAST_BALL",
+          completedAtTurn: calledList.length,
+          winningBall: lastBall
+        };
       }
-      return { status: "LATE_BINGO", completedAtTurn: completedTurn, currentTurn: calledList.length };
+
+      if (earliestCompletedTurn !== null) {
+        return {
+          status: "LATE_BINGO",
+          completedAtTurn: earliestCompletedTurn,
+          winningBall: calledList[earliestCompletedTurn - 1],
+          currentTurn: calledList.length
+        };
+      }
+
+      return { status: "NO_WIN" };
     }
 
     async function shoutBingo() {
-      const cardNum = player.activeCard;
+      if (roomState.gamePausedByWinner) return;
+      const cardNum = player.cardNum;
       if (!cardNum) return;
       const card = generateCard(cardNum);
-      const res = evaluateStrictBingo(card.grid, roomState.called, roomState.pattern);
       const fb = document.getElementById("feedbackMsgEl");
+
+      const manualSet = new Set(player.manualMarks || []);
+      const patterns = getPatternLines(roomState.pattern);
+      const hasMarkedPattern = patterns.some(coords =>
+        coords.every(([r, c]) => card.grid[r][c] === "FREE" || manualSet.has(card.grid[r][c]))
+      );
+
+      fb.classList.add("show");
+      if (!hasMarkedPattern) {
+        fb.className = "feedback-msg show fb-err";
+        fb.textContent = `⚠️ Primero debes marcar en tu cartón todos los números de la figura "${PATTERN_NAMES[roomState.pattern] || "Línea"}" antes de gritar ¡BINGO!`;
+        return;
+      }
+
+      const res = evaluateStrictBingo(card.grid, roomState.called, roomState.pattern);
 
       try {
         await postScript({
@@ -457,21 +498,57 @@
         });
       } catch {}
 
-      fb.classList.add("show");
       if (res.status === "VALID_LAST_BALL") {
+        roomState.gamePausedByWinner = {
+          playerName: player.name,
+          cardNum,
+          winningBall: res.winningBall,
+          turn: res.completedAtTurn
+        };
+        try {
+          await postScript({
+            action: "setState",
+            state: {
+              gameId: roomState.gameId,
+              available: roomState.available,
+              called: roomState.called,
+              pattern: roomState.pattern,
+              gamePausedByWinner: roomState.gamePausedByWinner,
+              logoDataUrl: roomState.logoDataUrl || ""
+            }
+          });
+        } catch {}
         fb.className = "feedback-msg show fb-ok";
-        fb.textContent = `🎉 ¡BINGO ENVIADO AL ANIMADOR! Cartón #${String(cardNum).padStart(3, "0")} ganó con la última balota (${getLetterForNumber(res.winningBall)}-${res.winningBall}).`;
+        fb.textContent = `🎉 ¡FELICITACIONES! Ganaste con el Cartón #${String(cardNum).padStart(3, "0")} (${getLetterForNumber(res.winningBall)}-${res.winningBall}). El juego se ha detenido.`;
+        renderAll();
       } else if (res.status === "LATE_BINGO") {
         fb.className = "feedback-msg show fb-err";
-        fb.textContent = `❌ ¡BINGO PASADO! Tu cartón completó en el turno #${res.completedAtTurn}, pero ya vamos en el turno #${res.currentTurn}.`;
+        fb.textContent = `❌ ¡BINGO PASADO! Tu figura se completó en el turno #${res.completedAtTurn} (${getLetterForNumber(res.winningBall)}-${res.winningBall}), pero ya vamos en el turno #${res.currentTurn}.`;
       } else {
         fb.className = "feedback-msg show fb-err";
-        fb.textContent = `❌ Aún te faltan números para completar "${PATTERN_NAMES[roomState.pattern] || "Línea"}".`;
+        fb.textContent = `❌ Algún número marcado aún no ha salido en la tómbola.`;
       }
     }
 
     function renderAll() {
       document.getElementById("playerNameHeader").textContent = player.name || "Jugador";
+
+      const isGameStopped = Boolean(roomState.gamePausedByWinner);
+      const winnerBanner = document.getElementById("winnerStopBanner");
+      const winnerBannerText = document.getElementById("winnerBannerText");
+      const shoutBtn = document.getElementById("shoutBingoBtn");
+
+      if (isGameStopped) {
+        const w = roomState.gamePausedByWinner;
+        winnerBanner.classList.add("show");
+        winnerBannerText.textContent = `¡${w.playerName} GANÓ con el Cartón #${String(w.cardNum).padStart(3, "0")} (Balota ${getLetterForNumber(w.winningBall)}-${w.winningBall})!`;
+        shoutBtn.disabled = true;
+        shoutBtn.textContent = `🏆 JUEGO DETENIDO — GANÓ ${w.playerName.toUpperCase()}`;
+      } else {
+        winnerBanner.classList.remove("show");
+        shoutBtn.disabled = false;
+        shoutBtn.textContent = "📣 ¡GRITAR BINGO!";
+      }
 
       const logoBox = document.getElementById("playerLogoBox");
       const logoImg = document.getElementById("playerLogoImg");
@@ -512,30 +589,12 @@
 
       document.getElementById("patternLabelEl").textContent = PATTERN_NAMES[roomState.pattern] || "Línea";
 
-      const tabsEl = document.getElementById("myCardTabsEl");
-      tabsEl.innerHTML = player.cards.map(c =>
-        `<button class="card-tab ${c === player.activeCard ? "active" : ""}" data-card="${c}">Cartón #${String(c).padStart(3, "0")}</button>`
-      ).join("");
-      tabsEl.querySelectorAll(".card-tab").forEach(btn => {
-        btn.addEventListener("click", () => {
-          player.activeCard = Number(btn.dataset.card);
-          savePlayerProfile();
-          renderAll();
-        });
-      });
-
-      const cardNum = player.activeCard || 1;
+      const cardNum = player.cardNum || 1;
       const card = generateCard(cardNum);
       document.getElementById("activeCardTitle").textContent = `CARTÓN #${String(cardNum).padStart(3, "0")}`;
       document.getElementById("activeCardSerial").textContent = card.serial;
 
-      const evalRes = evaluateStrictBingo(card.grid, called, roomState.pattern);
-      document.getElementById("urgentBingoBanner").classList.toggle("show", evalRes.status === "VALID_LAST_BALL");
-
-      const autoMark = document.getElementById("autoMarkToggle").checked;
-      const calledSet = new Set(called);
-      const manualSet = new Set(player.manualMarks[String(cardNum)] || []);
-
+      const manualSet = new Set(player.manualMarks || []);
       const gridEl = document.getElementById("playerGridEl");
       const headers = ["B", "I", "N", "G", "O"].map(h =>
         `<div class="hdr-cell b-${h.toLowerCase()}">${h}</div>`
@@ -543,21 +602,20 @@
 
       const cells = card.grid.flat().map(val => {
         if (val === "FREE") return `<div class="num-cell free">★<br/>LIBRE</div>`;
-        const isMarked = autoMark ? calledSet.has(val) : manualSet.has(val);
-        return `<div class="num-cell ${isMarked ? "marked" : ""}" data-val="${val}">${val}</div>`;
+        const isMarked = manualSet.has(val);
+        return `<div class="num-cell ${isMarked ? "marked" : ""} ${isGameStopped ? "locked" : ""}" data-val="${val}">${val}</div>`;
       }).join("");
 
       gridEl.innerHTML = headers + cells;
 
       gridEl.querySelectorAll(".num-cell[data-val]").forEach(cell => {
         cell.addEventListener("click", () => {
-          if (document.getElementById("autoMarkToggle").checked) return;
+          if (roomState.gamePausedByWinner) return;
           const v = Number(cell.dataset.val);
-          const key = String(cardNum);
-          const arr = new Set(player.manualMarks[key] || []);
+          const arr = new Set(player.manualMarks || []);
           if (arr.has(v)) arr.delete(v);
           else arr.add(v);
-          player.manualMarks[key] = Array.from(arr);
+          player.manualMarks = Array.from(arr);
           savePlayerProfile();
           renderAll();
         });
@@ -576,12 +634,6 @@
       }
     });
 
-    document.getElementById("addCardBtn").addEventListener("click", async () => {
-      await requestNewCardFromServer();
-      renderAll();
-    });
-
-    document.getElementById("autoMarkToggle").addEventListener("change", renderAll);
     document.getElementById("shoutBingoBtn").addEventListener("click", shoutBingo);
 
     loadPlayerProfile();
