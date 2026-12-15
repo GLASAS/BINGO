@@ -149,7 +149,7 @@
       </div>
       <div>
         <div id="playerNameHeader" style="font-weight: 900; font-size: 0.9rem;">Jugador</div>
-        <div id="connBadge" style="font-size: 0.7rem; color: #fcd34d; font-weight: 700;">● Asignando cartón...</div>
+        <div id="connBadge" style="font-size: 0.7rem; color: #fcd34d; font-weight: 700;">● Conectando...</div>
       </div>
     </div>
     <button class="btn" id="changeNameBtn">Cambiar Nombre</button>
@@ -173,7 +173,7 @@
           </div>
           <div>
             <div style="font-size: 0.7rem; font-weight: 800; color: var(--muted); letter-spacing: 0.6px;">ÚLTIMA BALOTA EN JUEGO</div>
-            <div id="liveBallDesc" style="font-weight: 900; font-size: 1rem;">Conectando sala...</div>
+            <div id="liveBallDesc" style="font-weight: 900; font-size: 1rem;">Esperando partida...</div>
             <div id="liveTurnInfo" style="font-size: 0.76rem; color: var(--muted);">Han salido 0 de 75 balotas</div>
           </div>
         </div>
@@ -191,7 +191,7 @@
     <section class="card">
       <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
         <div>
-          <span id="activeCardTitle" style="font-weight: 950; color: #818cf8; font-size: 1rem;">ASIGNANDO...</span>
+          <span id="activeCardTitle" style="font-weight: 950; color: #818cf8; font-size: 1rem;">CARTÓN #001</span>
           <span id="activeCardSerial" style="font-size: 0.75rem; color: var(--muted); margin-left: 6px;"></span>
         </div>
         <button class="btn" id="addCardBtn">+ Otro Cartón</button>
@@ -215,8 +215,8 @@
   </main>
 
   <script>
-    const CLOUD_API_BASE = "https://kvdb.io/A2x9BingoGlasas2026Live";
-    const PLAYER_KEY = "bingo_glasas_player_v3";
+    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyPNVO7-bfSwRFz04gDXG82jk5IZMKpOSJ31hS2OSdAjsc7fb4N67f6IT1r1X85VKvk9A/exec";
+    const PLAYER_KEY = "bingo_glasas_player_gs_v1";
 
     const urlParams = new URLSearchParams(window.location.search);
     const roomId = (urlParams.get("sala") || "sala_principal").trim();
@@ -238,8 +238,7 @@
       logoDataUrl: ""
     };
 
-    let remoteAssignments = {};
-    let claimingLock = false;
+    let claimingCard = false;
 
     const PATTERN_NAMES = {
       line: "Línea",
@@ -292,10 +291,6 @@
       return { cardNum, serial, grid };
     }
 
-    function cloudUrl(suffix) {
-      return `${CLOUD_API_BASE}/${encodeURIComponent(roomId)}_${suffix}`;
-    }
-
     function savePlayerProfile() {
       localStorage.setItem(PLAYER_KEY, JSON.stringify(player));
     }
@@ -316,128 +311,93 @@
       }
     }
 
-    async function fetchRemoteAssignments() {
-      try {
-        const res = await fetch(cloudUrl("assignments"), { cache: "no-store" });
-        if (res.ok) {
-          const data = await res.json();
-          if (data && typeof data === "object") {
-            remoteAssignments = data;
-          } else {
-            remoteAssignments = {};
-          }
-        }
-      } catch {}
-      return remoteAssignments;
+    async function postScript(payload) {
+      const res = await fetch(APPS_SCRIPT_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ sala: roomId, ...payload })
+      });
+      return await res.json();
     }
 
-    async function claimNextAvailableCard() {
-      if (claimingLock) return;
-      claimingLock = true;
+    async function requestNewCardFromServer() {
+      if (claimingCard) return;
+      claimingCard = true;
       try {
-        // 1. Leer asignaciones reales actuales desde la nube antes de elegir
-        await fetchRemoteAssignments();
+        const res = await postScript({
+          action: "claimCard",
+          name: player.name,
+          playerId: player.id
+        });
+        if (res && res.assignedCard) {
+          const num = Number(res.assignedCard);
+          if (!player.cards.includes(num)) player.cards.push(num);
+          player.activeCard = num;
+          savePlayerProfile();
+        } else if (res && res.assignedCard === null) {
+          alert("Ya se asignaron todos los 200 cartones de esta sala.");
+        }
+      } finally {
+        claimingCard = false;
+      }
+    }
 
-        // Recuperar si este mismo player.id ya tiene cartones registrados en la nube
-        const myServerCards = Object.entries(remoteAssignments)
+    async function syncRoom() {
+      try {
+        const url = `${APPS_SCRIPT_URL}?sala=${encodeURIComponent(roomId)}&_t=${Date.now()}`;
+        const res = await fetch(url, { cache: "no-store" });
+        if (!res.ok) throw new Error("HTTP");
+        const data = await res.json();
+
+        document.getElementById("connBadge").style.color = "#34d399";
+        document.getElementById("connBadge").textContent = "● En Línea";
+
+        const assignments = data.assignments || {};
+        const myCardsOnServer = Object.entries(assignments)
           .filter(([, info]) => info && info.id === player.id)
           .map(([num]) => Number(num))
           .sort((a, b) => a - b);
 
-        if (player.cards.length === 0 && myServerCards.length > 0) {
-          player.cards = myServerCards;
-          player.activeCard = myServerCards[0];
+        if (data.state && typeof data.state === "object") {
+          if (
+            data.state.gameId &&
+            player.gameId &&
+            data.state.gameId !== player.gameId &&
+            Object.keys(assignments).length === 0
+          ) {
+            player.cards = [];
+            player.activeCard = null;
+            player.manualMarks = {};
+          }
+          if (data.state.gameId) {
+            player.gameId = data.state.gameId;
+          }
+          roomState = {
+            gameId: data.state.gameId || null,
+            available: data.state.available || [],
+            called: data.state.called || [],
+            pattern: data.state.pattern || "line",
+            logoDataUrl: data.state.logoDataUrl || ""
+          };
+        }
+
+        if (myCardsOnServer.length > 0) {
+          player.cards = myCardsOnServer;
+          if (!player.activeCard || !player.cards.includes(player.activeCard)) {
+            player.activeCard = myCardsOnServer[0];
+          }
           savePlayerProfile();
-          return;
-        }
-
-        // 2. Buscar el siguiente número libre del 1 al 200
-        const taken = new Set(Object.keys(remoteAssignments).map(Number));
-        let chosen = null;
-        for (let i = 1; i <= 200; i++) {
-          if (!taken.has(i)) {
-            chosen = i;
-            break;
-          }
-        }
-
-        if (!chosen) {
-          alert("Ya se asignaron los 200 cartones disponibles en esta sala.");
-          return;
-        }
-
-        // 3. Registrar inmediatamente en la nube y verificar que quedó a nuestro nombre
-        remoteAssignments[String(chosen)] = { name: player.name, id: player.id };
-        await fetch(cloudUrl("assignments"), {
-          method: "PUT",
-          body: JSON.stringify(remoteAssignments)
-        });
-
-        // Pequeña pausa y re-verificación para evitar colisiones si dos celulares entran en el mismo milisegundo
-        await new Promise(r => setTimeout(r, 350));
-        await fetchRemoteAssignments();
-        if (remoteAssignments[String(chosen)] && remoteAssignments[String(chosen)].id !== player.id) {
-          // Otro celular tomó ese número al mismo instante; intentar el siguiente
-          claimingLock = false;
-          return await claimNextAvailableCard();
-        }
-
-        if (!player.cards.includes(chosen)) {
-          player.cards.push(chosen);
-        }
-        player.activeCard = chosen;
-        savePlayerProfile();
-      } finally {
-        claimingLock = false;
-      }
-    }
-
-    async function syncLiveRoom() {
-      try {
-        const [stateRes] = await Promise.all([
-          fetch(cloudUrl("state"), { cache: "no-store" }),
-          fetchRemoteAssignments()
-        ]);
-
-        if (stateRes.ok) {
-          const remoteState = await stateRes.json();
-          if (remoteState && typeof remoteState === "object") {
-            // Si el animador inició una nueva partida (nuevo gameId) y liberó cartones, limpiar cartones viejos
-            if (
-              remoteState.gameId &&
-              player.gameId &&
-              remoteState.gameId !== player.gameId &&
-              Object.keys(remoteAssignments).length === 0
-            ) {
-              player.cards = [];
-              player.activeCard = null;
-              player.manualMarks = {};
-            }
-            if (remoteState.gameId) {
-              player.gameId = remoteState.gameId;
-              savePlayerProfile();
-            }
-
-            roomState = {
-              gameId: remoteState.gameId || null,
-              available: remoteState.available || [],
-              called: remoteState.called || [],
-              pattern: remoteState.pattern || "line",
-              logoDataUrl: remoteState.logoDataUrl || ""
-            };
-          }
-          document.getElementById("connBadge").style.color = "#34d399";
-          document.getElementById("connBadge").textContent = "● En Línea (Sincronizado)";
+        } else if (player.cards.length === 0) {
+          await requestNewCardFromServer();
         }
       } catch {
         document.getElementById("connBadge").style.color = "#fcd34d";
         document.getElementById("connBadge").textContent = "● Reconectando...";
-      }
-
-      if (player.cards.length === 0) {
-        await claimNextAvailableCard();
-      } else if (!player.activeCard) {
-        player.activeCard = player.cards[0];
+        if (player.cards.length === 0) {
+          player.cards = [1];
+          player.activeCard = 1;
+          savePlayerProfile();
+        }
       }
 
       renderAll();
@@ -474,7 +434,7 @@
       }
       if (completedTurn === null) return { status: "NO_WIN" };
       if (completedTurn === calledList.length) {
-        return { status: "VALID_LAST_BALL", winningBall: calledList[completedTurn - 1] };
+        return { status: "VALID_LAST_BALL", completedAtTurn: completedTurn, winningBall: calledList[completedTurn - 1] };
       }
       return { status: "LATE_BINGO", completedAtTurn: completedTurn, currentTurn: calledList.length };
     }
@@ -486,16 +446,14 @@
       const res = evaluateStrictBingo(card.grid, roomState.called, roomState.pattern);
       const fb = document.getElementById("feedbackMsgEl");
 
-      const claimPayload = {
-        cardNum,
-        playerName: player.name,
-        claimedAt: Date.now()
-      };
-
       try {
-        await fetch(cloudUrl("claim"), {
-          method: "PUT",
-          body: JSON.stringify(claimPayload)
+        await postScript({
+          action: "setClaim",
+          claim: {
+            cardNum,
+            playerName: player.name,
+            claimedAt: Date.now()
+          }
         });
       } catch {}
 
@@ -566,9 +524,7 @@
         });
       });
 
-      const cardNum = player.activeCard;
-      if (!cardNum) return;
-
+      const cardNum = player.activeCard || 1;
       const card = generateCard(cardNum);
       document.getElementById("activeCardTitle").textContent = `CARTÓN #${String(cardNum).padStart(3, "0")}`;
       document.getElementById("activeCardSerial").textContent = card.serial;
@@ -613,20 +569,15 @@
       if (n && n.trim()) {
         player.name = n.trim();
         savePlayerProfile();
-        await fetchRemoteAssignments();
-        player.cards.forEach(c => {
-          remoteAssignments[String(c)] = { name: player.name, id: player.id };
-        });
-        await fetch(cloudUrl("assignments"), {
-          method: "PUT",
-          body: JSON.stringify(remoteAssignments)
-        }).catch(() => {});
         renderAll();
+        try {
+          await postScript({ action: "updateName", name: player.name, playerId: player.id });
+        } catch {}
       }
     });
 
     document.getElementById("addCardBtn").addEventListener("click", async () => {
-      await claimNextAvailableCard();
+      await requestNewCardFromServer();
       renderAll();
     });
 
@@ -634,8 +585,8 @@
     document.getElementById("shoutBingoBtn").addEventListener("click", shoutBingo);
 
     loadPlayerProfile();
-    syncLiveRoom();
-    setInterval(syncLiveRoom, 2200);
+    syncRoom();
+    setInterval(syncRoom, 2000);
   </script>
 </body>
 </html>
