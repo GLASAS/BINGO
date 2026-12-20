@@ -2,7 +2,7 @@
   "name": "Bingo Maestro 75",
   "short_name": "Bingo 75",
   "description": "Sistema de Bingo 75 en línea con 10 salas",
-  "start_url": "./index.html",
+  "start_url": "./panel.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
