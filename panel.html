@@ -4,6 +4,13 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>V34 Bingo Maestro 75 — Panel del Animador (10 Salas)</title>
+  <meta name="theme-color" content="#0b1120" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Bingo Panel" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/jpeg" href="./bingo.jpeg" />
+  <link rel="apple-touch-icon" href="./bingo.jpeg" />
   <style>
     :root {
       --bg-950: #060a13; --bg-900: #0b1120; --bg-800: #111b30; --border: #243454;
@@ -403,24 +410,48 @@
       var grid = document.getElementById("roomsGrid");
       var map = {};
       (roomsSummary || []).forEach(function(r) { map[r.sala] = r; });
+
       grid.innerHTML = ROOMS.map(function(rId) {
         var info = map[rId] || { occupied: false, hostName: "", players: 0 };
         var isActive = rId === roomId;
         var isBusy = info.occupied && !isActive;
-        var statusTxt = isActive ? "🟢 TU SALA ACTIVA" : (info.occupied ? "🔴 Ocupada (" + (info.hostName || "Admin") + ")" : "⚪ Libre");
-        return '<button type="button" class="room-chip ' + (isActive ? "active" : "") + ' ' + (isBusy ? "busy" : "") + '" data-sala="' + rId + '">' +
+        var statusTxt = isActive
+          ? "🟢 TU SALA ACTIVA"
+          : (info.occupied ? "🔒 Bloqueada (" + (info.hostName || "Admin") + ")" : "⚪ Libre (requiere Admin)");
+
+        return '<button type="button" class="room-chip ' + (isActive ? "active" : "") + ' ' + (isBusy ? "busy" : "") + '" ' +
+          (isBusy ? 'disabled style="opacity:0.65;cursor:not-allowed;" ' : '') +
+          'data-sala="' + rId + '">' +
           '<div style="font-weight:950;">' + rId.toUpperCase() + '</div>' +
           '<div style="font-size:0.7rem;color:#cbd5e1;margin-top:2px;">' + statusTxt + ' · ' + info.players + ' jug.</div>' +
         '</button>';
       }).join("");
+
       grid.querySelectorAll(".room-chip").forEach(function(btn) {
-        btn.addEventListener("click", function() {
+        btn.addEventListener("click", async function() {
           var target = btn.getAttribute("data-sala");
           if (target === roomId) return;
+
           var info = map[target];
           if (info && info.occupied) {
-            alert("La " + target + " está ocupada por " + (info.hostName || "otro animador") + ". Te llevaremos a una sala libre.");
+            alert("🚫 Acceso denegado: la " + target.toUpperCase() + " ya está administrada por " + (info.hostName || "otro animador") + ".");
+            return;
           }
+
+          var adminName = prompt("Para ingresar a " + target.toUpperCase() + ", ingresa el nombre del Administrador:", hostName || "");
+          if (!adminName || !adminName.trim()) {
+            alert("Debes ingresar un nombre de administrador para cambiar de sala.");
+            return;
+          }
+
+          adminName = adminName.trim();
+          localStorage.setItem("bingo_glasas_host_name_v1", adminName);
+
+          if (hostClaimed) {
+            try { await postScript({ action: "releaseHost" }); } catch (e) {}
+            hostClaimed = false;
+          }
+
           goToRoom(target);
         });
       });
