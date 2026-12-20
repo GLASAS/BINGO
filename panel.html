@@ -42,6 +42,7 @@
     .wrap { max-width: 1120px; margin: 0 auto; padding: 18px; }
     .rooms-bar { background: rgba(17, 27, 48, 0.94); border: 1px solid var(--border); border-radius: 16px; padding: 14px 18px; margin-bottom: 16px; }
     .rooms-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 8px; margin-top: 10px; }
+    .rooms-grid.hidden { display: none; }
     .room-chip {
       border: 1px solid var(--border); background: var(--bg-950); border-radius: 12px;
       padding: 9px 11px; text-align: left; color: var(--text); cursor: pointer; font-size: 0.78rem;
@@ -77,13 +78,16 @@
     .master-ball.called { background: linear-gradient(135deg, #10b981, #059669); border-color: #6ee7b7; color: #fff; font-weight: 950; }
     .modal-backdrop, .winner-center-modal { position: fixed; inset: 0; background: rgba(6, 10, 19, 0.86); backdrop-filter: blur(6px); z-index: 80; display: none; align-items: center; justify-content: center; padding: 16px; }
     .modal-backdrop.show, .winner-center-modal.show { display: flex; }
-    .modal-box { width: 100%; max-width: 520px; background: var(--bg-800); border: 1.5px solid var(--border); border-radius: 18px; padding: 20px; max-height: 88vh; overflow-y: auto; }
+    .modal-box { width: 100%; max-width: 620px; background: var(--bg-800); border: 1.5px solid var(--border); border-radius: 18px; padding: 20px; max-height: 88vh; overflow-y: auto; }
     .modal-input { width: 100%; padding: 11px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg-950); color: var(--text); font-weight: 800; margin-top: 8px; }
     .audit-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 12px; }
     .audit-cell { padding: 8px 4px; border-radius: 8px; text-align: center; font-weight: 900; font-size: 0.85rem; background: var(--bg-950); border: 1px solid var(--border); }
     .audit-cell.hit { background: #10b981; color: #022c22; border-color: #6ee7b7; }
     .audit-cell.free { background: rgba(245, 158, 11, 0.25); color: #fcd34d; border-color: #f59e0b; }
     .winner-center-card { width: 100%; max-width: 440px; background: linear-gradient(160deg, #065f46, #064e3b 55%, #0f172a); border: 2.5px solid #6ee7b7; border-radius: 24px; padding: 28px 22px; text-align: center; }
+    .players-table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 0.82rem; }
+    .players-table th, .players-table td { padding: 9px 10px; border-bottom: 1px solid var(--border); text-align: left; }
+    .players-table th { color: var(--muted); font-size: 0.72rem; text-transform: uppercase; }
   </style>
 </head>
 <body>
@@ -110,6 +114,7 @@
     </div>
     <div class="nav-actions">
       <button type="button" class="btn" id="openTombolaBtn">🎱 Tómbola</button>
+      <button type="button" class="btn" id="openPlayersBtn">👥 Jugadores</button>
       <button type="button" class="btn" id="openAuditBtn">✅ Validar Cartón</button>
       <button type="button" class="btn" id="copyPlayerLinkBtn">🔗 Enlace Sala</button>
       <button type="button" class="btn" id="toggleVoiceBtn">🔊 Voz: ON</button>
@@ -125,8 +130,12 @@
           <div style="font-size:0.7rem;font-weight:900;color:#818cf8;letter-spacing:0.6px;">10 SALAS — 1 SOLO ADMINISTRADOR POR SALA</div>
           <div id="activeRoomBanner" style="font-size:0.95rem;font-weight:950;margin-top:2px;">Sala activa: sala_1</div>
         </div>
-        <div id="hostLockBadge" style="font-size:0.78rem;font-weight:800;color:#34d399;">🔒 Candado activo</div>
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+          <span id="hostLockBadge" style="font-size:0.78rem;font-weight:800;color:#34d399;">🔒 Candado activo</span>
+          <button type="button" class="btn" id="toggleRoomsGridBtn">👁️ Ver Salas / Quiénes Están</button>
+        </div>
       </div>
+      <div id="roomsNotice" style="font-size:0.76rem;color:var(--muted);margin-top:6px;"></div>
       <div id="roomsGrid" class="rooms-grid"></div>
     </section>
 
@@ -202,6 +211,28 @@
     </section>
   </main>
 
+  <div id="playersModal" class="modal-backdrop">
+    <div class="modal-box">
+      <div style="display: flex; justify-content: space-between; align-items: center;">
+        <h3 style="font-size: 1.05rem; font-weight: 950;">Jugadores y Cartones Asignados</h3>
+        <button type="button" class="btn" id="closePlayersBtn">✕</button>
+      </div>
+      <input type="text" id="playersSearchInput" class="modal-input" placeholder="Buscar por nombre, cédula o # cartón..." />
+      <div id="playersSummaryLine" style="margin-top: 8px; font-size: 0.78rem; color: var(--muted); font-weight: 800;"></div>
+      <table class="players-table">
+        <thead>
+          <tr>
+            <th>Cartón</th>
+            <th>Jugador</th>
+            <th>Cédula</th>
+            <th>Acción</th>
+          </tr>
+        </thead>
+        <tbody id="playersTableBody"></tbody>
+      </table>
+    </div>
+  </div>
+
   <div id="auditModal" class="modal-backdrop">
     <div class="modal-box">
       <div style="display: flex; justify-content: space-between; align-items: center;">
@@ -227,6 +258,7 @@
     var hostId = getOrCreateHostId();
     var hostName = localStorage.getItem("bingo_glasas_host_name_v1") || "";
     var hostClaimed = false;
+    var userExpandedRooms = false;
 
     var voiceEnabled = true, isDrawingBall = false, isResettingGame = false;
     var lastClaimKey = "", dismissedClaimKey = "", shownPanelWinnerKey = "", lastRenderedHash = "";
@@ -290,6 +322,18 @@
       window.location.href = url.toString();
     }
 
+    function getMyOccupiedRoom() {
+      var found = null;
+      (roomsSummary || []).forEach(function(r) {
+        if (r && r.occupied && r.hostId === hostId) found = r.sala;
+      });
+      return found;
+    }
+
+    function isGameStartedInSession() {
+      return (Array.isArray(state.called) && state.called.length > 0) || Object.keys(registry || {}).length > 0;
+    }
+
     async function claimHostLock() {
       if (!hostName) {
         var n = prompt("Nombre del animador para bloquear " + roomId + ":", "Animador");
@@ -297,18 +341,35 @@
         localStorage.setItem("bingo_glasas_host_name_v1", hostName);
       }
       try {
+        var probe = await fetch(APPS_SCRIPT_URL + "?sala=" + encodeURIComponent(roomId) + "&_t=" + Date.now(), { cache: "no-store" });
+        if (probe.ok) {
+          var pData = await probe.json();
+          if (pData && pData.roomsSummary) roomsSummary = pData.roomsSummary;
+          var myRoom = getMyOccupiedRoom();
+          if (myRoom && myRoom !== roomId) {
+            alert("Ya estás administrando " + myRoom.toUpperCase() + ". Libera esa sala antes de entrar a otra.");
+            goToRoom(myRoom);
+            return false;
+          }
+        }
         var res = await postScript({ action: "claimHost", hostId: hostId, hostName: hostName });
         if (res && res.roomsSummary) roomsSummary = res.roomsSummary;
         if (!res || !res.ok) {
-          var nextFree = (res && res.redirectSala) ? res.redirectSala : "sala_1";
-          alert((res && res.message ? res.message : "Sala ocupada.") + "\nTe redirigiremos a " + nextFree + ".");
-          goToRoom(nextFree);
+          var occupiedRoom = getMyOccupiedRoom() || roomId;
+          alert(res && res.message ? res.message : "No se pudo tomar el control de " + roomId + ".");
+          if (res && res.locked && occupiedRoom !== roomId) goToRoom(occupiedRoom);
+          hostClaimed = false;
+          renderRoomsGrid();
           return false;
         }
         hostClaimed = true;
         renderRoomsGrid();
         return true;
-      } catch (e) { return true; }
+      } catch (e) {
+        hostClaimed = false;
+        renderRoomsGrid();
+        return false;
+      }
     }
 
     function applyServerState(incoming) {
@@ -342,6 +403,7 @@
         currentClaim = data.claim || null;
         applyServerState(data.state);
         renderRoomsGrid();
+        if (document.getElementById("playersModal").classList.contains("show")) renderPlayersTable();
       } catch (e) {
         document.getElementById("panelConnBadge").style.color = "#fcd34d";
         document.getElementById("panelConnBadge").textContent = "● Reconectando...";
@@ -408,52 +470,111 @@
 
     function renderRoomsGrid() {
       var grid = document.getElementById("roomsGrid");
+      var notice = document.getElementById("roomsNotice");
+      var toggleBtn = document.getElementById("toggleRoomsGridBtn");
+      var started = isGameStartedInSession();
+
+      if (started && !userExpandedRooms) {
+        grid.classList.add("hidden");
+        toggleBtn.textContent = "👁️ Ver Salas / Quiénes Están";
+        notice.textContent = "Partida en curso en " + roomId.toUpperCase() + ": las demás salas están ocultas para evitar cambios accidentales.";
+      } else {
+        grid.classList.remove("hidden");
+        toggleBtn.textContent = started ? "🙈 Ocultar Salas" : "👁️ Salas Visibles";
+        notice.textContent = "Solo puedes entrar a una sala libre si no administras otra. Las salas ocupadas muestran quién está dentro.";
+      }
+
       var map = {};
       (roomsSummary || []).forEach(function(r) { map[r.sala] = r; });
+      var myActiveRoom = hostClaimed ? roomId : getMyOccupiedRoom();
 
       grid.innerHTML = ROOMS.map(function(rId) {
-        var info = map[rId] || { occupied: false, hostName: "", players: 0 };
-        var isActive = rId === roomId;
-        var isBusy = info.occupied && !isActive;
+        var info = map[rId] || { occupied: false, hostName: "", players: 0, hostId: "" };
+        var isMine = info.occupied && info.hostId === hostId;
+        var isActive = rId === roomId && (hostClaimed || isMine);
+        var isBusyByOther = info.occupied && !isMine;
+        var isBlockedByMyRoom = Boolean(myActiveRoom && rId !== myActiveRoom);
+
         var statusTxt = isActive
           ? "🟢 TU SALA ACTIVA"
-          : (info.occupied ? "🔒 Bloqueada (" + (info.hostName || "Admin") + ")" : "⚪ Libre (requiere Admin)");
+          : (isBusyByOther
+              ? "🔒 Ocupada (" + (info.hostName || "Admin") + ")"
+              : (isBlockedByMyRoom ? "⛔ Bloqueada (ya tienes " + myActiveRoom.toUpperCase() + ")" : "⚪ Libre"));
 
-        return '<button type="button" class="room-chip ' + (isActive ? "active" : "") + ' ' + (isBusy ? "busy" : "") + '" ' +
-          (isBusy ? 'disabled style="opacity:0.65;cursor:not-allowed;" ' : '') +
-          'data-sala="' + rId + '">' +
+        var disabledAttr = (isBusyByOther || isBlockedByMyRoom) ? 'disabled style="opacity:0.6;cursor:not-allowed;" ' : '';
+
+        return '<button type="button" class="room-chip ' + (isActive ? "active" : "") + ' ' + (isBusyByOther ? "busy" : "") + '" ' +
+          disabledAttr + 'data-sala="' + rId + '">' +
           '<div style="font-weight:950;">' + rId.toUpperCase() + '</div>' +
           '<div style="font-size:0.7rem;color:#cbd5e1;margin-top:2px;">' + statusTxt + ' · ' + info.players + ' jug.</div>' +
         '</button>';
       }).join("");
 
       grid.querySelectorAll(".room-chip").forEach(function(btn) {
-        btn.addEventListener("click", async function() {
+        btn.addEventListener("click", function() {
           var target = btn.getAttribute("data-sala");
-          if (target === roomId) return;
+          if (!target || target === roomId) return;
+
+          var activeNow = hostClaimed ? roomId : getMyOccupiedRoom();
+          if (activeNow && activeNow !== target) {
+            alert("Ya estás administrando " + activeNow.toUpperCase() + ". Usa 'Liberar Sala' primero para cambiar.");
+            return;
+          }
 
           var info = map[target];
-          if (info && info.occupied) {
-            alert("🚫 Acceso denegado: la " + target.toUpperCase() + " ya está administrada por " + (info.hostName || "otro animador") + ".");
+          if (info && info.occupied && info.hostId !== hostId) {
+            alert("La " + target.toUpperCase() + " ya está ocupada por " + (info.hostName || "otro animador") + ".");
             return;
           }
 
-          var adminName = prompt("Para ingresar a " + target.toUpperCase() + ", ingresa el nombre del Administrador:", hostName || "");
-          if (!adminName || !adminName.trim()) {
-            alert("Debes ingresar un nombre de administrador para cambiar de sala.");
-            return;
-          }
-
-          adminName = adminName.trim();
-          localStorage.setItem("bingo_glasas_host_name_v1", adminName);
-
-          if (hostClaimed) {
-            try { await postScript({ action: "releaseHost" }); } catch (e) {}
-            hostClaimed = false;
-          }
-
+          var adminName = prompt("Nombre del Administrador para " + target.toUpperCase() + ":", hostName || "");
+          if (!adminName || !adminName.trim()) return;
+          localStorage.setItem("bingo_glasas_host_name_v1", adminName.trim());
           goToRoom(target);
         });
+      });
+    }
+
+    function renderPlayersTable() {
+      var q = String(document.getElementById("playersSearchInput").value || "").trim().toLowerCase();
+      var tbody = document.getElementById("playersTableBody");
+      var summary = document.getElementById("playersSummaryLine");
+
+      var rows = Object.keys(assignments || {}).map(function(cardKey) {
+        var a = assignments[cardKey] || {};
+        return {
+          cardNum: Number(cardKey),
+          name: a.name || "Sin nombre",
+          cedula: a.cedula || "--"
+        };
+      }).filter(function(item) {
+        if (!q) return true;
+        return String(item.cardNum).indexOf(q) !== -1 ||
+          pad4(item.cardNum).indexOf(q) !== -1 ||
+          String(item.name).toLowerCase().indexOf(q) !== -1 ||
+          String(item.cedula).toLowerCase().indexOf(q) !== -1;
+      }).sort(function(a, b) { return a.cardNum - b.cardNum; });
+
+      summary.textContent = "Total asignados en " + roomId.toUpperCase() + ": " + Object.keys(assignments || {}).length + " · Mostrando: " + rows.length;
+
+      if (!rows.length) {
+        tbody.innerHTML = '<tr><td colspan="4" style="color:var(--muted);text-align:center;">No hay jugadores registrados con ese filtro.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = rows.map(function(r) {
+        return '<tr>' +
+          '<td><strong>#' + pad4(r.cardNum) + '</strong></td>' +
+          '<td>' + escapeHtml(r.name) + '</td>' +
+          '<td>' + escapeHtml(r.cedula) + '</td>' +
+          '<td><button type="button" class="btn" onclick="openAuditModal(' + r.cardNum + ')">Auditar</button></td>' +
+        '</tr>';
+      }).join("");
+    }
+
+    function escapeHtml(s) {
+      return String(s || "").replace(/[&<>"']/g, function(m) {
+        return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[m];
       });
     }
 
@@ -470,19 +591,19 @@
       var resBox = document.getElementById("auditResultBox"), gridBox = document.getElementById("auditGridBox");
       if (!num || num < 1 || num > maxC) { resBox.innerHTML = '<span style="color:#fca5a5;">Ingresa un cartón entre 1 y ' + maxC + ".</span>"; gridBox.innerHTML = ""; return; }
       var card = generateCard(num), set = new Set(state.called || []), assign = assignments[String(num)];
-      resBox.innerHTML = "<div>Cartón #" + pad4(num) + " — " + card.serial + "</div><div style='color:#94a3b8;font-size:0.78rem;'>" + (assign ? "Asignado a: " + assign.name + " (CC " + assign.cedula + ")" : "Sin asignar") + "</div>";
+      resBox.innerHTML = "<div>Cartón #" + pad4(num) + " — " + card.serial + "</div><div style='color:#94a3b8;font-size:0.78rem;'>" + (assign ? "Asignado a: " + escapeHtml(assign.name) + " (CC " + escapeHtml(assign.cedula) + ")" : "Sin asignar") + "</div>";
       gridBox.innerHTML = card.grid.flat().map(function(v) { return v === "FREE" ? '<div class="audit-cell free">★ LIBRE</div>' : '<div class="audit-cell ' + (set.has(v) ? "hit" : "") + '">' + v + "</div>"; }).join("");
     }
 
     function renderPanel(force) {
       var called = state.called || [], regCount = Object.keys(registry || {}).length, w = state.gamePausedByWinner;
       var wKey = w ? (w.cedula || "") + "_" + w.cardNum + "_" + (w.turn || "") : "";
-      var hash = [state.gameId, state.version, called.length, regCount, state.pattern, state.maxCards, state.logoVersion, currentClaim ? currentClaim.claimedAt : 0, dismissedClaimKey, wKey].join("|");
+      var hash = [state.gameId, state.version, called.length, regCount, state.pattern, state.maxCards, state.logoVersion, currentClaim ? currentClaim.claimedAt : 0, dismissedClaimKey, wKey, hostClaimed].join("|");
       if (!force && hash === lastRenderedHash) return;
       lastRenderedHash = hash;
 
       document.getElementById("activeRoomBanner").textContent = "Sala activa: " + roomId;
-      document.getElementById("hostLockBadge").textContent = "🔒 Admin: " + (hostName || "Animador");
+      document.getElementById("hostLockBadge").textContent = hostClaimed ? ("🔒 Admin: " + (hostName || "Animador")) : "🔓 Sala libre / sin candado";
       document.getElementById("ballsCountLabel").textContent = "Balotas: " + called.length + " / 75";
       document.getElementById("playersCountLabel").textContent = "Jugadores registrados: " + regCount;
       document.getElementById("poolCapacityLabel").textContent = "Cupo: " + (state.maxCards || 200) + " cartones";
@@ -527,10 +648,27 @@
       }).join("");
     }
 
+    document.getElementById("toggleRoomsGridBtn").addEventListener("click", function() {
+      userExpandedRooms = !userExpandedRooms;
+      renderRoomsGrid();
+    });
+    document.getElementById("openPlayersBtn").addEventListener("click", function() {
+      document.getElementById("playersSearchInput").value = "";
+      renderPlayersTable();
+      document.getElementById("playersModal").classList.add("show");
+    });
+    document.getElementById("closePlayersBtn").addEventListener("click", function() {
+      document.getElementById("playersModal").classList.remove("show");
+    });
+    document.getElementById("playersSearchInput").addEventListener("input", renderPlayersTable);
+
     document.getElementById("releaseHostBtn").addEventListener("click", async function() {
-      if (!confirm("¿Liberar el candado de " + roomId + "?")) return;
+      if (!confirm("¿Liberar y desactivar el candado de " + roomId + "?")) return;
       try { await postScript({ action: "releaseHost" }); } catch (e) {}
-      hostClaimed = false; alert("Sala liberada.");
+      hostClaimed = false;
+      renderPanel(true);
+      await syncPanel();
+      alert("Sala liberada.");
     });
     document.getElementById("closePanelWinnerBtn").addEventListener("click", function() { document.getElementById("panelWinnerModal").classList.remove("show"); });
     document.getElementById("modalNewGameBtn").addEventListener("click", startNewGame);
