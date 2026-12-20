@@ -4,6 +4,13 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>v1300 Mi Cartón de Bingo | Bingo Maestro 75</title>
+  <meta name="theme-color" content="#0b1120" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Bingo 75" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/jpeg" href="./bingo.jpeg" />
+  <link rel="apple-touch-icon" href="./bingo.jpeg" />
   <style>
     :root {
       --bg-950: #060a13;
@@ -264,7 +271,7 @@
 
   <main class="wrap">
     <div class="room-pill-bar">
-      <span>🏟️ Sala en disputa: <span id="roomDisplayName" class="room-pill-name">sala_principal</span></span>
+      <span>🏟️ Sala en disputa: <span id="roomDisplayName" class="room-pill-name">Sala 1</span></span>
       <span id="roomPoolBadge" style="font-size:0.72rem;color:#94a3b8;">Cupo: 200</span>
     </div>
 
@@ -323,8 +330,10 @@
 
   <script>
     const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxjts5a0i8E6t82Fo-Y16_eiX91FHtzPJnKHKDKJJWYxWkVQPqcU65vi4qn8lIrSv8s/exec";
+    const VALID_ROOMS = ["sala_1","sala_2","sala_3","sala_4","sala_5","sala_6","sala_7","sala_8","sala_9","sala_10"];
     const urlParams = new URLSearchParams(window.location.search);
-    const roomId = (urlParams.get("sala") || "sala_principal").trim().replace(/[^a-zA-Z0-9_-]/g, "_") || "sala_principal";
+    const rawSala = (urlParams.get("sala") || "sala_1").trim().toLowerCase().replace(/[^a-z0-9_-]/g, "_");
+    const roomId = VALID_ROOMS.includes(rawSala) ? rawSala : "sala_1";
     const PLAYER_KEY = "bingo_glasas_player_v8_" + roomId;
 
     let player = {
