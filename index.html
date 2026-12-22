@@ -8,7 +8,6 @@
   <meta name="theme-color" content="#0b1120" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/jpeg" href="./bingo.jpeg" />
   <link rel="apple-touch-icon" href="./bingo.jpeg" />
   <style>
@@ -19,7 +18,7 @@
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: radial-gradient(circle at top, #111c36 0%, var(--bg-950) 70%);
       color: var(--text); min-height: 100dvh;
       padding-bottom: calc(40px + env(safe-area-inset-bottom));
@@ -188,6 +187,8 @@
     let myCardNum = null;
     let sessionGameId = "";
     let winnerDismissedKey = "";
+    let isClaiming = false;
+    let isSyncing = false;
     let marked = new Set(["2,2"]);
     let state = { gameId: "", called: [], pattern: "line", maxCards: 200, gamePausedByWinner: null, verifiedWinner: null };
     const PATTERN_NAMES = { line: "Línea", four_corners: "4 Esquinas", x_pattern: "Letra X", g_pattern: "Letra G", full_card: "Cartón Lleno" };
@@ -219,41 +220,39 @@
       return { cardNum, serial: "BM-" + pad4(cardNum) + "-" + (((cardNum * 4391) % 8999) + 1000), grid };
     }
 
-    async function fetchWithTimeout(url, options, timeoutMs) {
-      const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), timeoutMs || 15000);
-      try {
-        return await fetch(url, Object.assign({}, options || {}, { signal: ctrl.signal }));
-      } finally {
-        clearTimeout(timer);
-      }
+    // Petición HTTP limpia SIN AbortSignal (evita "Fetch is aborted" en iOS Safari y WebViews)
+    function xhrRequest(method, url, bodyText, timeoutMs) {
+      return new Promise((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        xhr.open(method, url, true);
+        xhr.timeout = timeoutMs || 25000;
+        if (method === "POST") {
+          xhr.setRequestHeader("Content-Type", "text/plain;charset=utf-8");
+        }
+        xhr.onload = function() {
+          try {
+            const json = JSON.parse(xhr.responseText || "{}");
+            resolve(json);
+          } catch (e) {
+            reject(new Error("Respuesta inválida del servidor."));
+          }
+        };
+        xhr.onerror = function() { reject(new Error("Error de red al conectar con el servidor.")); };
+        xhr.ontimeout = function() { reject(new Error("El servidor tardó demasiado. Intenta de nuevo.")); };
+        xhr.send(bodyText || null);
+      });
     }
 
-    async function postAction(action, extra, timeoutMs = 22000, retries = 0) {
+    async function postAction(action, extra) {
       const payload = JSON.stringify(Object.assign({ action, sala }, extra || {}));
-      let lastErr = null;
-      for (let attempt = 0; attempt <= retries; attempt++) {
-        try {
-          const res = await fetchWithTimeout(APPS_SCRIPT_URL, {
-            method: "POST",
-            headers: { "Content-Type": "text/plain;charset=utf-8" },
-            body: payload
-          }, timeoutMs);
-          return await res.json();
-        } catch (err) {
-          lastErr = err;
-          if (attempt < retries) await new Promise(r => setTimeout(r, 400));
-        }
-      }
-      throw lastErr || new Error("Tiempo de espera agotado al conectar con el servidor.");
+      return await xhrRequest("POST", APPS_SCRIPT_URL, payload, 25000);
     }
 
     async function findAssignedCardByCedula(cedula) {
       const target = normCedula(cedula);
-      for (let i = 0; i < 2; i++) {
+      for (let i = 0; i < 3; i++) {
         try {
-          const res = await fetchWithTimeout(`${APPS_SCRIPT_URL}?sala=${sala}&_t=${Date.now()}`, { cache: "no-store" }, 12000);
-          const data = await res.json();
+          const data = await xhrRequest("GET", `${APPS_SCRIPT_URL}?sala=${encodeURIComponent(sala)}&_t=${Date.now()}`, null, 15000);
           if (data && data.state) state = Object.assign({}, state, data.state);
           const assignments = (data && data.assignments) || {};
           for (const [cardKey, info] of Object.entries(assignments)) {
@@ -262,24 +261,27 @@
             }
           }
         } catch (e) {}
-        if (i === 0) await new Promise(r => setTimeout(r, 900));
+        await new Promise(r => setTimeout(r, 900));
       }
       return null;
     }
 
     async function claimCardOnServer(name, cedula) {
+      // 1) Primero revisamos si esa cédula ya tiene cartón asignado en la partida actual (instantáneo)
+      const existing = await findAssignedCardByCedula(cedula);
+      if (existing && existing.cardNum) return existing;
+
+      // 2) Si no existe, reclamamos cartón por POST XHR (sin AbortController de fetch)
       try {
-        const data = await postAction("claimCard", { name, cedula, playerName: name }, 22000, 0);
-        if (!data || !data.ok || !data.cardNum) {
-          throw new Error((data && data.message) || "No se pudo asignar cartón.");
+        const data = await postAction("claimCard", { name, cedula, playerName: name });
+        if (data && data.ok && data.cardNum) {
+          return { cardNum: Number(data.cardNum), gameId: (data.state && data.state.gameId) || state.gameId || "" };
         }
-        return { cardNum: Number(data.cardNum), gameId: (data.state && data.state.gameId) || state.gameId || "" };
+        throw new Error((data && data.message) || "No se pudo asignar cartón.");
       } catch (err) {
-        const isAbort = err && (err.name === "AbortError" || /abort/i.test(String(err.message || "")));
-        if (isAbort) {
-          const recovered = await findAssignedCardByCedula(cedula);
-          if (recovered && recovered.cardNum) return recovered;
-        }
+        // 3) Si el servidor guardó el registro pero la respuesta se cortó, lo recuperamos por cédula
+        const recovered = await findAssignedCardByCedula(cedula);
+        if (recovered && recovered.cardNum) return recovered;
         throw err;
       }
     }
@@ -391,9 +393,10 @@
     }
 
     async function syncRoom() {
+      if (isSyncing || isClaiming) return;
+      isSyncing = true;
       try {
-        const res = await fetchWithTimeout(`${APPS_SCRIPT_URL}?sala=${sala}&_t=${Date.now()}`, { cache: "no-store" }, 12000);
-        const data = await res.json();
+        const data = await xhrRequest("GET", `${APPS_SCRIPT_URL}?sala=${encodeURIComponent(sala)}&_t=${Date.now()}`, null, 15000);
         if (data && data.state) {
           state = Object.assign({}, state, data.state);
           const serverAssignments = data.assignments || {};
@@ -416,6 +419,8 @@
       } catch (e) {
         document.getElementById("connBadge").textContent = "● Reconectando...";
         document.getElementById("connBadge").style.color = "#fcd34d";
+      } finally {
+        isSyncing = false;
       }
       renderAll();
     }
@@ -427,11 +432,13 @@
     });
 
     document.getElementById("savePlayerBtn").addEventListener("click", async () => {
+      if (isClaiming) return;
       const cedula = normCedula(document.getElementById("inpCedula").value);
       const name = document.getElementById("inpName").value.trim();
       if (!cedula || !name) { setRegError("Ingresa cédula (solo números) y nombre completo."); return; }
       const btn = document.getElementById("savePlayerBtn");
       const prevText = btn.textContent;
+      isClaiming = true;
       btn.disabled = true;
       btn.textContent = "⏳ Asignando cartón...";
       setRegError("");
@@ -444,10 +451,10 @@
         localStorage.setItem(SESSION_KEY, JSON.stringify({ name, cedula, cardNum: myCardNum, gameId: sessionGameId }));
         document.getElementById("regModal").classList.remove("show");
         renderAll();
-        syncRoom();
       } catch (err) {
         setRegError((err && err.message) || "Error al reclamar cartón. Revisa la conexión y reintenta.");
       } finally {
+        isClaiming = false;
         btn.disabled = false;
         btn.textContent = prevText;
       }
@@ -461,7 +468,7 @@
       const res = await postAction("claimBingo", {
         claim: { playerName: player.name, cedula: player.cedula, cardNum: myCardNum, markedCells: Array.from(marked), claimedAt: Date.now() },
         winner: { playerName: player.name, cedula: player.cedula, cardNum: myCardNum, winningBall: lastBall, turn: called.length }
-      }, 15000, 0);
+      });
       if (res && res.state) state = Object.assign({}, state, res.state);
       renderAll();
       alert("¡Grito de BINGO enviado al animador! El juego quedó pausado para todos.");
@@ -481,7 +488,7 @@
       if (!player || !myCardNum || (state.gameId && sessionGameId !== state.gameId)) {
         openRegModal("");
       }
-      setInterval(syncRoom, 3000);
+      setInterval(syncRoom, 4500);
     })();
   </script>
 </body>
