@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>V23 Tómbola — Bingo 75</title>
+  <title>Tómbola — Bingo 75</title>
   <meta name="theme-color" content="#0b1120" />
-  <link rel="manifest" href="./manifest-panel.json" />
+  <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/jpeg" href="./bingo.jpeg" />
   <style>
     :root { --bg-950:#060a13; --bg-800:#111b30; --border:#243454; --text:#f8fafc; --muted:#94a3b8; }
@@ -26,11 +26,6 @@
     .col-O { background:radial-gradient(circle at 30% 25%,#fcd34d,#d97706); color:#0f172a; }
     .draw-btn { width:100%; max-width:560px; padding:16px; border:none; border-radius:14px; background:linear-gradient(135deg,#22c55e,#16a34a); color:#fff; font-size:1.05rem; font-weight:950; cursor:pointer; }
     .draw-btn:disabled { opacity:.65; cursor:not-allowed; }
-    .timer-panel { width:100%; max-width:560px; background:rgba(6,10,19,.75); border:1px solid var(--border); border-radius:14px; padding:12px 14px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; }
-    .timer-controls { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
-    .timer-input { width:72px; padding:7px 9px; border-radius:9px; border:1px solid var(--border); background:var(--bg-800); color:var(--text); font-weight:900; text-align:center; }
-    .timer-bar-wrap { width:100%; max-width:560px; height:8px; border-radius:999px; background:#0f172a; overflow:hidden; border:1px solid var(--border); }
-    .timer-bar { height:100%; width:0%; background:linear-gradient(90deg,#38bdf8,#22c55e); transition:width .25s linear; }
     .recent { display:flex; flex-wrap:wrap; gap:6px; justify-content:center; }
     .pill { padding:4px 10px; border-radius:999px; background:var(--bg-950); border:1px solid var(--border); font-size:.78rem; font-weight:900; }
   </style>
@@ -54,70 +49,47 @@
       <div class="meta">
         <span id="ballsCount">Balotas: 0 / 75</span>
         <span id="playersCount">Jugadores: 0</span>
-        <span id="patternLabel">Figura: Línea</span>
+        <span>Figura: <strong id="patternLabel">Línea</strong> <span id="bgTimerHint" style="color:#38bdf8;margin-left:6px;"></span></span>
       </div>
       <div class="center">
         <div id="ballEl" class="ball">
           <span id="ballLetter" style="font-size:1.1rem;">--</span>
           <span id="ballNum" style="font-size:3.2rem;line-height:1;">--</span>
         </div>
-
         <button type="button" class="draw-btn" id="drawBtn">🎱 SACAR BALOTA (ESPACIO)</button>
-
-        <div class="timer-panel">
-          <div class="timer-controls">
-            <label for="intervalSecInput" style="font-size:.78rem;font-weight:800;color:#cbd5e1;">Intervalo (s):</label>
-            <input type="number" id="intervalSecInput" class="timer-input" min="1" max="120" value="10" />
-            <button type="button" class="btn" id="preset5Btn">5s</button>
-            <button type="button" class="btn" id="preset6Btn">6s</button>
-            <button type="button" class="btn" id="preset10Btn">10s</button>
-          </div>
-          <div class="timer-controls">
-            <span id="countdownLabel" style="font-size:.84rem;font-weight:950;color:#38bdf8;">Listo</span>
-            <button type="button" class="btn" id="autoModeBtn">⏱️ Auto: OFF</button>
-            <button type="button" class="btn btn-danger" id="cancelTimerBtn" style="display:none;">Cancelar</button>
-          </div>
-        </div>
-
-        <div class="timer-bar-wrap">
-          <div id="timerBar" class="timer-bar"></div>
-        </div>
-
         <div id="recentList" class="recent"><span style="color:var(--muted);font-size:.82rem;">Sin balotas aún</span></div>
       </div>
     </section>
   </main>
 
   <script>
-    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxpRlRFNyCwhHyZ0biweEyEw0f7_IcXjFBasFzlhZfuFx-lg4C_of7ulcedIWn4IS2G/exec";
+    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyusj4_8T0C4LhzrMa7eiYBkWkL4pTwUzs8emugNUxUrwvRGdyZKpM3GYOJaiztBICK/exec";
     const HOST_ID_KEY = "bingo_glasas_host_id_v1";
     const TIMER_SEC_KEY = "bingo_glasas_timer_sec_v1";
+    const TIMER_AUTO_KEY = "bingo_glasas_timer_auto_v1";
+    const TIMER_CANCEL_KEY = "bingo_glasas_timer_cancel_v1";
     const ROOMS = ["sala_1","sala_2","sala_3","sala_4","sala_5","sala_6","sala_7","sala_8","sala_9","sala_10"];
-    const sala = ROOMS.includes((new URLSearchParams(location.search).get("sala") || "").toLowerCase())
-      ? new URLSearchParams(location.search).get("sala").toLowerCase() : "sala_1";
+    const paramSala = (new URLSearchParams(location.search).get("sala") || "").toLowerCase();
+    const sala = ROOMS.includes(paramSala) ? paramSala : "sala_1";
     const hostId = localStorage.getItem(HOST_ID_KEY) || "";
-    const PATTERNS = { line:"Línea", four_corners:"4 Esquinas", x_pattern:"Letra X", full_card:"Cartón Lleno" };
+    const PATTERNS = { line:"Línea", four_corners:"4 Esquinas", x_pattern:"Letra X", g_pattern:"Letra G", full_card:"Cartón Lleno" };
 
     document.getElementById("roomTitle").textContent = "🎱 TÓMBOLA — " + sala.toUpperCase();
     document.getElementById("toTableroLink").href = "./tablero.html?sala=" + sala;
     document.getElementById("toRuletaLink").href = "./ruleta.html?sala=" + sala;
 
-    let voiceOn = true, busy = false, autoMode = false;
+    let voiceOn = true, busy = false, hasSyncedOnce = false;
     let remainingSec = 0, totalCooldownSec = 10, countdownInterval = null;
-    let state = { gameId:"game_"+Date.now(), available:Array.from({length:75},(_,i)=>i+1), called:[], pattern:"line", maxCards:200, gamePausedByWinner:null, logoDataUrl:"" };
-
-    const secInput = document.getElementById("intervalSecInput");
-    const savedSec = Number(localStorage.getItem(TIMER_SEC_KEY) || 10);
-    secInput.value = (savedSec >= 1 && savedSec <= 120) ? savedSec : 10;
+    let lastCancelStamp = localStorage.getItem(`${TIMER_CANCEL_KEY}_${sala}`) || "";
+    let state = { gameId:"", available:Array.from({length:75},(_,i)=>i+1), called:[], pattern:"line", maxCards:200, gamePausedByWinner:null };
 
     function getConfiguredSeconds() {
-      const v = Math.round(Number(secInput.value) || 10);
-      const clamped = Math.max(1, Math.min(120, v));
-      secInput.value = String(clamped);
-      localStorage.setItem(TIMER_SEC_KEY, String(clamped));
-      return clamped;
+      const v = Math.round(Number(localStorage.getItem(`${TIMER_SEC_KEY}_${sala}`) || 10));
+      return Math.max(1, Math.min(120, isNaN(v) ? 10 : v));
     }
-
+    function isAutoEnabled() {
+      return localStorage.getItem(`${TIMER_AUTO_KEY}_${sala}`) === "1";
+    }
     function letterOf(n){ return n<=15?"B":n<=30?"I":n<=45?"N":n<=60?"G":"O"; }
     function speak(n){ if(!voiceOn||!("speechSynthesis"in window))return; try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(letterOf(n)+", "+n);u.lang="es-ES";speechSynthesis.speak(u);}catch(e){} }
 
@@ -127,23 +99,17 @@
     }
 
     function updateTimerUI() {
-      const label = document.getElementById("countdownLabel");
-      const bar = document.getElementById("timerBar");
-      const cancelBtn = document.getElementById("cancelTimerBtn");
+      const hint = document.getElementById("bgTimerHint");
       const drawBtn = document.getElementById("drawBtn");
-
+      const auto = isAutoEnabled();
       if (remainingSec > 0) {
-        label.textContent = autoMode ? `Auto en ${remainingSec}s` : `Próxima en ${remainingSec}s`;
-        bar.style.width = `${Math.max(0, Math.min(100, (remainingSec / totalCooldownSec) * 100))}%`;
-        cancelBtn.style.display = "inline-block";
+        hint.textContent = auto ? `⏱️ Auto: ${remainingSec}s` : `⏳ ${remainingSec}s`;
         drawBtn.disabled = true;
         drawBtn.textContent = `⏳ ESPERA ${remainingSec}s PARA ACTUALIZAR CARTONES`;
       } else {
-        label.textContent = autoMode ? "Auto activo" : "Listo";
-        bar.style.width = "0%";
-        cancelBtn.style.display = "none";
-        drawBtn.disabled = busy;
-        drawBtn.textContent = "🎱 SACAR BALOTA (ESPACIO)";
+        hint.textContent = auto ? `⏱️ Auto (${getConfiguredSeconds()}s)` : "";
+        drawBtn.disabled = busy || !hasSyncedOnce;
+        drawBtn.textContent = hasSyncedOnce ? "🎱 SACAR BALOTA (ESPACIO)" : "⏳ SINCRONIZANDO SALA...";
       }
     }
 
@@ -158,17 +124,12 @@
       totalCooldownSec = Math.max(1, seconds);
       remainingSec = totalCooldownSec;
       updateTimerUI();
-
       countdownInterval = setInterval(() => {
         remainingSec -= 1;
         if (remainingSec <= 0) {
-          clearInterval(countdownInterval);
-          countdownInterval = null;
-          remainingSec = 0;
+          clearInterval(countdownInterval); countdownInterval = null; remainingSec = 0;
           updateTimerUI();
-          if (autoMode && !state.gamePausedByWinner && state.available.length > 0) {
-            draw(true);
-          }
+          if (isAutoEnabled() && !state.gamePausedByWinner && state.available.length > 0) draw(true);
           return;
         }
         updateTimerUI();
@@ -180,10 +141,15 @@
       try{
         const r = await fetch(`${APPS_SCRIPT_URL}?sala=${sala}&_t=${Date.now()}`,{cache:"no-store"});
         const d = await r.json();
-        if(d.state){
-          state = {...state,...d.state,called:d.state.called||[]};
-          const set = new Set(state.called);
-          state.available = Array.from({length:75},(_,i)=>i+1).filter(n=>!set.has(n));
+        if(d && d.state){
+          const serverCalled = Array.isArray(d.state.called) ? d.state.called : [];
+          // Nunca aceptar regresión de balotas salvo cambio explícito de gameId
+          if (!state.gameId || d.state.gameId !== state.gameId || serverCalled.length >= (state.called || []).length) {
+            state = {...state,...d.state,called:serverCalled};
+            const set = new Set(state.called);
+            state.available = Array.from({length:75},(_,i)=>i+1).filter(n=>!set.has(n));
+          }
+          hasSyncedOnce = true;
         }
         document.getElementById("playersCount").textContent = "Jugadores: " + Object.keys(d.registry||{}).length;
         render();
@@ -193,7 +159,7 @@
     function render(){
       const c = state.called || [];
       document.getElementById("ballsCount").textContent = `Balotas: ${c.length} / 75`;
-      document.getElementById("patternLabel").textContent = "Figura: " + (PATTERNS[state.pattern]||"Línea");
+      document.getElementById("patternLabel").textContent = PATTERNS[state.pattern]||"Línea";
       const ball = document.getElementById("ballEl");
       ball.className = "ball";
       if(!c.length){
@@ -209,21 +175,35 @@
     }
 
     async function draw(fromAuto = false){
-      if(busy) return;
+      if(busy || !hasSyncedOnce || !state.gameId) return;
       if(!fromAuto && remainingSec > 0) return;
-      if(state.gamePausedByWinner){ autoMode = false; stopCountdown(); alert("Juego detenido por ganador. Inicia Nueva Partida."); return; }
-      if(!state.available.length){ autoMode = false; stopCountdown(); alert("Ya salieron las 75 balotas."); return; }
+      if(state.gamePausedByWinner){ localStorage.setItem(`${TIMER_AUTO_KEY}_${sala}`, "0"); stopCountdown(); alert("Juego detenido por ganador. Inicia Nueva Partida."); return; }
+      if(!state.available.length){ localStorage.setItem(`${TIMER_AUTO_KEY}_${sala}`, "0"); stopCountdown(); alert("Ya salieron las 75 balotas."); return; }
 
       const waitSec = getConfiguredSeconds();
       busy = true;
       updateTimerUI();
       try{
+        const prevCalled = state.called.slice();
+        const prevAvail = state.available.slice();
         const idx = Math.floor(Math.random()*state.available.length);
         const picked = state.available.splice(idx,1)[0];
         state.called.push(picked);
-        render();
-        speak(picked);
-        await postApi({action:"setState",state});
+        render(); speak(picked);
+
+        const res = await postApi({
+          action:"setState",
+          expectedGameId: state.gameId,
+          state: { gameId: state.gameId, available: state.available, called: state.called, pattern: state.pattern, maxCards: state.maxCards, gamePausedByWinner: state.gamePausedByWinner }
+        });
+        if (!res || !res.ok) {
+          state.called = prevCalled; state.available = prevAvail;
+          await sync();
+          return;
+        }
+        if (res.state) {
+          state = {...state, ...res.state};
+        }
         startCountdown(waitSec);
       } finally {
         busy = false;
@@ -231,32 +211,18 @@
       }
     }
 
-    document.getElementById("drawBtn").addEventListener("click", () => draw(false));
-    document.addEventListener("keydown", e => { if(e.code==="Space" && document.activeElement !== secInput){ e.preventDefault(); draw(false); } });
-    secInput.addEventListener("change", () => {
-      const nextVal = getConfiguredSeconds();
-      if (remainingSec > nextVal) { remainingSec = nextVal; updateTimerUI(); }
-    });
-    document.getElementById("preset5Btn").addEventListener("click", () => { secInput.value = "5"; getConfiguredSeconds(); });
-    document.getElementById("preset6Btn").addEventListener("click", () => { secInput.value = "6"; getConfiguredSeconds(); });
-    document.getElementById("preset10Btn").addEventListener("click", () => { secInput.value = "10"; getConfiguredSeconds(); });
-
-    document.getElementById("autoModeBtn").addEventListener("click", e => {
-      autoMode = !autoMode;
-      e.target.textContent = autoMode ? "⏱️ Auto: ON" : "⏱️ Auto: OFF";
-      if (autoMode && remainingSec === 0 && !busy && !state.gamePausedByWinner) {
+    function watchExternalTimerConfig() {
+      const cancelStamp = localStorage.getItem(`${TIMER_CANCEL_KEY}_${sala}`) || "";
+      if (cancelStamp && cancelStamp !== lastCancelStamp) { lastCancelStamp = cancelStamp; stopCountdown(); }
+      if (isAutoEnabled() && hasSyncedOnce && remainingSec === 0 && !busy && !state.gamePausedByWinner && state.available.length > 0) {
         draw(true);
       } else {
         updateTimerUI();
       }
-    });
+    }
 
-    document.getElementById("cancelTimerBtn").addEventListener("click", () => {
-      autoMode = false;
-      document.getElementById("autoModeBtn").textContent = "⏱️ Auto: OFF";
-      stopCountdown();
-    });
-
+    document.getElementById("drawBtn").addEventListener("click", () => draw(false));
+    document.addEventListener("keydown", e => { if(e.code==="Space"){ e.preventDefault(); draw(false); } });
     document.getElementById("voiceBtn").addEventListener("click", e => { voiceOn=!voiceOn; e.target.textContent=voiceOn?"🔊 Voz: ON":"🔇 Voz: OFF"; });
     document.getElementById("copyLinkBtn").addEventListener("click", async () => {
       const u = location.href.replace(/tombola\.html.*$/i,"index.html").split("?")[0]+"?sala="+sala;
@@ -264,22 +230,29 @@
     });
     document.getElementById("releaseBtn").addEventListener("click", async () => {
       if(!confirm("¿Liberar "+sala+"?"))return;
-      autoMode = false; stopCountdown();
+      localStorage.setItem(`${TIMER_AUTO_KEY}_${sala}`, "0"); stopCountdown();
       await postApi({action:"releaseHost"});
       location.href="./panel.html";
     });
     document.getElementById("newGameBtn").addEventListener("click", async () => {
-      if(!confirm("¿Nueva partida en "+sala+"?"))return;
-      autoMode = false;
-      document.getElementById("autoModeBtn").textContent = "⏱️ Auto: OFF";
-      stopCountdown();
-      const gId = "game_"+Date.now();
-      state = {...state,gameId:gId,available:Array.from({length:75},(_,i)=>i+1),called:[],gamePausedByWinner:null};
-      render();
-      await postApi({action:"newGame",gameId:gId,state});
+      const count = (state.called || []).length;
+      if(!confirm(`⚠️ ¿Seguro que deseas REINICIAR ${sala}? Se borrarán ${count} balotas ya cantadas y los cartones.`)) return;
+      if(count > 0 && !confirm(`Confirmación final: borrar ${count} balotas de ${sala}.`)) return;
+      localStorage.setItem(`${TIMER_AUTO_KEY}_${sala}`, "0"); stopCountdown();
+      const gId = "game_" + sala + "_" + Date.now();
+      const res = await postApi({ action:"newGame", confirmReset:true, gameId:gId, state:{ gameId:gId, pattern:state.pattern, maxCards:state.maxCards } });
+      if (res && res.ok && res.state) {
+        state = {...state, ...res.state};
+        const set = new Set(state.called || []);
+        state.available = Array.from({length:75},(_,i)=>i+1).filter(n=>!set.has(n));
+        render();
+      }
     });
 
-    sync(); setInterval(sync, 2500);
+    window.addEventListener("storage", e => { if (e.key && e.key.includes(sala)) watchExternalTimerConfig(); });
+    sync();
+    setInterval(sync, 2500);
+    setInterval(watchExternalTimerConfig, 1200);
   </script>
 </body>
 </html>
