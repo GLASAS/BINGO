@@ -54,9 +54,29 @@
       background: rgba(17, 27, 48, 0.94); border: 1px solid var(--border); border-radius: 18px;
       padding: 16px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 16px;
     }
-    .ball-circle { width: 68px; height: 68px; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 950; background: #1e293b; }
-    .recent { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-    .pill { padding: 3px 9px; border-radius: 999px; font-size: 0.74rem; font-weight: 900; background: var(--bg-950); border: 1px solid var(--border); }
+    .ball-circle {
+      width: 78px; height: 78px; flex-shrink: 0; border-radius: 50%;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      font-weight: 950; background: #1e293b; color: #f8fafc;
+      border: 3px solid rgba(255, 255, 255, 0.25);
+      box-shadow: inset 0 -6px 12px rgba(0, 0, 0, 0.35), 0 8px 20px rgba(0, 0, 0, 0.45);
+    }
+    .ball-circle.b-b { background: radial-gradient(circle at 32% 26%, #60a5fa, #1d4ed8); color: #fff; border-color: #93c5fd; }
+    .ball-circle.b-i { background: radial-gradient(circle at 32% 26%, #fb7185, #be123c); color: #fff; border-color: #fda4af; }
+    .ball-circle.b-n { background: radial-gradient(circle at 32% 26%, #ffffff, #cbd5e1); color: #0f172a; border-color: #f8fafc; }
+    .ball-circle.b-g { background: radial-gradient(circle at 32% 26%, #4ade80, #15803d); color: #fff; border-color: #86efac; }
+    .ball-circle.b-o { background: radial-gradient(circle at 32% 26%, #fde047, #d97706); color: #0f172a; border-color: #fef08a; }
+    .recent { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
+    .mini-ball {
+      width: 44px; height: 44px; border-radius: 50%;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      line-height: 1.05; font-weight: 950;
+      border: 2px solid rgba(255, 255, 255, 0.28);
+      box-shadow: inset 0 -4px 8px rgba(0, 0, 0, 0.32), 0 4px 10px rgba(0, 0, 0, 0.35);
+    }
+    .mini-ball.latest { outline: 2px solid #fbbf24; outline-offset: 2px; }
+    .mini-ball .ml { font-size: 0.56rem; letter-spacing: 0.4px; }
+    .mini-ball .mn { font-size: 0.92rem; }
     .card-box { background: rgba(17, 27, 48, 0.95); border: 1px solid var(--border); border-radius: 20px; padding: 16px; }
     .card-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-size: 0.84rem; font-weight: 900; }
     .grid-head { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-bottom: 6px; }
@@ -114,10 +134,10 @@
     </div>
 
     <section class="ball-card">
-      <div style="display:flex;align-items:center;gap:12px;">
+      <div style="display:flex;align-items:center;gap:14px;flex:1;min-width:240px;">
         <div id="ballCircle" class="ball-circle">
-          <span id="ballLetter" style="font-size:0.75rem;">--</span>
-          <span id="ballNum" style="font-size:1.7rem;line-height:1;">--</span>
+          <span id="ballLetter" style="font-size:0.78rem;letter-spacing:0.6px;">--</span>
+          <span id="ballNum" style="font-size:1.85rem;line-height:1;">--</span>
         </div>
         <div>
           <div style="font-size:0.7rem;font-weight:900;color:var(--muted);">ÚLTIMA BALOTA EN JUEGO</div>
@@ -177,7 +197,7 @@
   </div>
 
   <script>
-    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbz1FCJdy6-zzme55njyhMGlEYQrXPkhqAp20u0AOMdeA6kPuuKp0RqsCGaYHG7YTq8k/exec";
+    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyuo3q-OzACqB2vsK_62lP8UpKxIoV-e1izi9BJ1uZ_l3taY9DifdkyCchWCpe4jERM/exec";
     const ROOMS = ["sala_1","sala_2","sala_3","sala_4","sala_5","sala_6","sala_7","sala_8","sala_9","sala_10"];
     const paramSala = (new URLSearchParams(location.search).get("sala") || "sala_1").toLowerCase();
     const sala = ROOMS.includes(paramSala) ? paramSala : "sala_1";
@@ -220,7 +240,6 @@
       return { cardNum, serial: "BM-" + pad4(cardNum) + "-" + (((cardNum * 4391) % 8999) + 1000), grid };
     }
 
-    // Petición HTTP limpia SIN AbortSignal (evita "Fetch is aborted" en iOS Safari y WebViews)
     function xhrRequest(method, url, bodyText, timeoutMs) {
       return new Promise((resolve, reject) => {
         const xhr = new XMLHttpRequest();
@@ -267,11 +286,9 @@
     }
 
     async function claimCardOnServer(name, cedula) {
-      // 1) Primero revisamos si esa cédula ya tiene cartón asignado en la partida actual (instantáneo)
       const existing = await findAssignedCardByCedula(cedula);
       if (existing && existing.cardNum) return existing;
 
-      // 2) Si no existe, reclamamos cartón por POST XHR (sin AbortController de fetch)
       try {
         const data = await postAction("claimCard", { name, cedula, playerName: name });
         if (data && data.ok && data.cardNum) {
@@ -279,7 +296,6 @@
         }
         throw new Error((data && data.message) || "No se pudo asignar cartón.");
       } catch (err) {
-        // 3) Si el servidor guardó el registro pero la respuesta se cortó, lo recuperamos por cédula
         const recovered = await findAssignedCardByCedula(cedula);
         if (recovered && recovered.cardNum) return recovered;
         throw err;
@@ -387,7 +403,11 @@
         document.getElementById("ballLetter").textContent = L;
         document.getElementById("ballNum").textContent = last;
         document.getElementById("ballTitle").textContent = `Balota ${L}-${last} (Turno #${called.length})`;
-        document.getElementById("recentList").innerHTML = called.slice(-5).reverse().map(n => `<span class="pill">${letterOf(n)}-${n}</span>`).join("");
+        const recent = called.slice(-5).reverse();
+        document.getElementById("recentList").innerHTML = recent.map((n, idx) => {
+          const lt = letterOf(n);
+          return `<span class="mini-ball b-${lt.toLowerCase()} ${idx === 0 ? "latest" : ""}" title="${lt}-${n}"><span class="ml">${lt}</span><span class="mn">${n}</span></span>`;
+        }).join("");
       }
       renderCard();
     }
