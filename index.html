@@ -210,27 +210,41 @@
       return { cardNum, serial: "BM-" + pad4(cardNum) + "-" + (((cardNum * 4391) % 8999) + 1000), grid };
     }
 
+    async function fetchWithTimeout(url, options, timeoutMs) {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), timeoutMs || 8000);
+      try {
+        return await fetch(url, Object.assign({}, options || {}, { signal: ctrl.signal }));
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
     async function postAction(action, extra) {
-      const res = await fetch(APPS_SCRIPT_URL, {
-        method: "POST",
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify(Object.assign({ action, sala }, extra || {}))
-      });
-      return await res.json();
+      const payload = JSON.stringify(Object.assign({ action, sala }, extra || {}));
+      let lastErr = null;
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          const res = await fetchWithTimeout(APPS_SCRIPT_URL, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: payload
+          }, 8000);
+          return await res.json();
+        } catch (err) {
+          lastErr = err;
+          if (attempt === 0) await new Promise(r => setTimeout(r, 350));
+        }
+      }
+      throw lastErr || new Error("Tiempo de espera agotado al conectar con el servidor.");
     }
 
     async function claimCardOnServer(name, cedula) {
-      let data = await postAction("claimCard", { name, cedula });
-      if (!data || !data.ok) {
-        const msg = String((data && data.message) || "");
-        if (/no soportada|no reconocida|registerPlayer|claimCard/i.test(msg)) {
-          data = await postAction("registerPlayer", { name, cedula, playerName: name });
-        }
-      }
+      const data = await postAction("claimCard", { name, cedula, playerName: name });
       if (!data || !data.ok || !data.cardNum) {
         throw new Error((data && data.message) || "No se pudo asignar cartón.");
       }
-      return Number(data.cardNum);
+      return { cardNum: Number(data.cardNum), gameId: (data.state && data.state.gameId) || state.gameId || "" };
     }
 
     function openRegModal(errMsg) {
@@ -341,7 +355,7 @@
 
     async function syncRoom() {
       try {
-        const res = await fetch(`${APPS_SCRIPT_URL}?sala=${sala}&_t=${Date.now()}`, { cache: "no-store" });
+        const res = await fetchWithTimeout(`${APPS_SCRIPT_URL}?sala=${sala}&_t=${Date.now()}`, { cache: "no-store" }, 6500);
         const data = await res.json();
         if (data && data.state) {
           state = Object.assign({}, state, data.state);
@@ -380,21 +394,25 @@
       const name = document.getElementById("inpName").value.trim();
       if (!cedula || !name) { setRegError("Ingresa cédula (solo números) y nombre completo."); return; }
       const btn = document.getElementById("savePlayerBtn");
+      const prevText = btn.textContent;
       btn.disabled = true;
+      btn.textContent = "⏳ Asignando cartón...";
       setRegError("");
       try {
-        const assignedCard = await claimCardOnServer(name, cedula);
+        const result = await claimCardOnServer(name, cedula);
         player = { name, cedula };
-        myCardNum = assignedCard;
-        sessionGameId = state.gameId || "";
+        myCardNum = result.cardNum;
+        sessionGameId = result.gameId || state.gameId || "";
         marked = new Set(["2,2"]);
         localStorage.setItem(SESSION_KEY, JSON.stringify({ name, cedula, cardNum: myCardNum, gameId: sessionGameId }));
         document.getElementById("regModal").classList.remove("show");
-        await syncRoom();
+        renderAll();
+        syncRoom();
       } catch (err) {
-        setRegError(err.message || "Error al reclamar cartón.");
+        setRegError((err && err.message) || "Error al reclamar cartón. Revisa la conexión y reintenta.");
       } finally {
         btn.disabled = false;
+        btn.textContent = prevText;
       }
     });
 
@@ -419,13 +437,14 @@
           player = { name: saved.name, cedula: normCedula(saved.cedula) };
           myCardNum = Number(saved.cardNum);
           sessionGameId = String(saved.gameId);
+          renderAll();
         }
       } catch (e) {}
       await syncRoom();
       if (!player || !myCardNum || (state.gameId && sessionGameId !== state.gameId)) {
         openRegModal("");
       }
-      setInterval(syncRoom, 2000);
+      setInterval(syncRoom, 2500);
     })();
   </script>
 </body>
