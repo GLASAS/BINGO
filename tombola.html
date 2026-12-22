@@ -63,7 +63,7 @@
   </main>
 
   <script>
-    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyusj4_8T0C4LhzrMa7eiYBkWkL4pTwUzs8emugNUxUrwvRGdyZKpM3GYOJaiztBICK/exec";
+    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxjts5a0i8E6t82Fo-Y16_eiX91FHtzPJnKHKDKJJWYxWkVQPqcU65vi4qn8lIrSv8s/exec";
     const HOST_ID_KEY = "bingo_glasas_host_id_v1";
     const TIMER_SEC_KEY = "bingo_glasas_timer_sec_v1";
     const TIMER_AUTO_KEY = "bingo_glasas_timer_auto_v1";
@@ -143,7 +143,6 @@
         const d = await r.json();
         if(d && d.state){
           const serverCalled = Array.isArray(d.state.called) ? d.state.called : [];
-          // Nunca aceptar regresión de balotas salvo cambio explícito de gameId
           if (!state.gameId || d.state.gameId !== state.gameId || serverCalled.length >= (state.called || []).length) {
             state = {...state,...d.state,called:serverCalled};
             const set = new Set(state.called);
@@ -151,7 +150,7 @@
           }
           hasSyncedOnce = true;
         }
-        document.getElementById("playersCount").textContent = "Jugadores: " + Object.keys(d.registry||{}).length;
+        document.getElementById("playersCount").textContent = "Jugadores: " + Object.keys(d.assignments||d.registry||{}).length;
         render();
       }catch(e){}
     }
@@ -245,6 +244,7 @@
         state = {...state, ...res.state};
         const set = new Set(state.called || []);
         state.available = Array.from({length:75},(_,i)=>i+1).filter(n=>!set.has(n));
+        document.getElementById("playersCount").textContent = "Jugadores: 0";
         render();
       }
     });
