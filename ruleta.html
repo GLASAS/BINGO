@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ruleta de Premios — Bingo 75</title>
+  <meta name="theme-color" content="#d6e6ff" />
+  <link rel="icon" type="image/jpeg" href="./bingo.jpeg" />
+  <style>
+    * { box-sizing:border-box; margin:0; padding:0; }
+    body { font-family:system-ui,-apple-system,sans-serif; background:#dce8fc; color:#0f172a; min-height:100vh; display:flex; flex-direction:column; }
+    .topbar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; padding:12px 18px; background:#0b1120; color:#f8fafc; }
+    .btn { border:1px solid #334155; background:#1e293b; color:#f8fafc; padding:8px 12px; border-radius:10px; font-weight:800; font-size:.8rem; cursor:pointer; text-decoration:none; }
+    .stage { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:24px; gap:18px; }
+    .wheel-wrap { position:relative; width:360px; max-width:90vw; aspect-ratio:1; display:grid; place-items:center; }
+    canvas { width:100%; height:100%; border-radius:50%; background:#fff; box-shadow:0 14px 36px rgba(15,23,42,.18); }
+    .pointer { position:absolute; right:-12px; top:50%; transform:translateY(-50%); width:0; height:0; border-top:16px solid transparent; border-bottom:16px solid transparent; border-right:34px solid #0f172a; filter:drop-shadow(0 4px 8px rgba(0,0,0,.25)); }
+    .spin-btn { padding:14px 30px; border:none; border-radius:999px; background:#0f172a; color:#fff; font-size:1rem; font-weight:950; cursor:pointer; }
+    .modal { position:fixed; inset:0; background:rgba(15,23,42,.65); display:none; align-items:center; justify-content:center; padding:18px; z-index:40; }
+    .modal.show { display:flex; }
+    .modal-card { background:#fff; border-radius:22px; padding:26px; max-width:390px; width:100%; text-align:center; box-shadow:0 24px 60px rgba(0,0,0,.3); }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div id="roomLabel" style="font-weight:950;">🎡 RULETA DE PREMIOS — SALA_1</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <a class="btn" id="toTombola" href="./tombola.html?sala=sala_1">🎱 Tómbola</a>
+      <a class="btn" id="toTablero" href="./tablero.html?sala=sala_1">📋 Tablero</a>
+      <a class="btn" href="./panel.html">🏠 Salas</a>
+    </div>
+  </header>
+
+  <main class="stage">
+    <div style="font-weight:900;color:#1e3a8a;" id="countLabel">Cargando inscritos...</div>
+    <div class="wheel-wrap">
+      <canvas id="wheel" width="520" height="520"></canvas>
+      <div class="pointer"></div>
+    </div>
+    <button type="button" class="spin-btn" id="spinBtn">GIRAR RULETA</button>
+  </main>
+
+  <div id="winnerModal" class="modal">
+    <div class="modal-card">
+      <div style="font-size:2.6rem;">🎁</div>
+      <div style="font-size:.78rem;font-weight:950;color:#16a34a;letter-spacing:1px;">GANADOR DEL PREMIO</div>
+      <div id="winName" style="font-size:1.55rem;font-weight:950;margin-top:8px;">--</div>
+      <div id="winMeta" style="font-size:.95rem;font-weight:800;color:#334155;margin-top:8px;">--</div>
+      <button type="button" class="spin-btn" style="margin-top:18px;width:100%;" id="closeModalBtn">Aceptar</button>
+    </div>
+  </div>
+
+  <script>
+    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxjts5a0i8E6t82Fo-Y16_eiX91FHtzPJnKHKDKJJWYxWkVQPqcU65vi4qn8lIrSv8s/exec";
+    const ROOMS = ["sala_1","sala_2","sala_3","sala_4","sala_5","sala_6","sala_7","sala_8","sala_9","sala_10"];
+    const sala = ROOMS.includes((new URLSearchParams(location.search).get("sala") || "").toLowerCase())
+      ? new URLSearchParams(location.search).get("sala").toLowerCase() : "sala_1";
+    document.getElementById("roomLabel").textContent = "🎡 RULETA DE PREMIOS — " + sala.toUpperCase();
+    document.getElementById("toTombola").href = "./tombola.html?sala=" + sala;
+    document.getElementById("toTablero").href = "./tablero.html?sala=" + sala;
+
+    const COLORS = ["#7886ff","#fff078","#86f2ee","#ff7a78"];
+    let participants = [], angle = 0, spinning = false;
+
+    async function loadParticipants(){
+      try{
+        const r = await fetch(`${APPS_SCRIPT_URL}?sala=${sala}&_t=${Date.now()}`,{cache:"no-store"});
+        const d = await r.json();
+        const map = new Map();
+        Object.keys(d.assignments || {}).forEach(k => {
+          const a = d.assignments[k];
+          if(a && (a.cedula || a.name)) map.set(String(a.cedula || k), { name: a.name || "Jugador", cedula: a.cedula || "--", card: Number(k) });
+        });
+        participants = Array.from(map.values());
+      }catch(e){}
+      document.getElementById("countLabel").textContent = participants.length
+        ? `${participants.length} jugadores inscritos en ${sala.toUpperCase()}`
+        : `No hay jugadores inscritos en ${sala.toUpperCase()}`;
+      drawWheel();
+    }
+
+    function drawWheel(){
+      const canvas = document.getElementById("wheel"), ctx = canvas.getContext("2d");
+      const cx = canvas.width/2, cy = canvas.height/2, R = cx - 12;
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+      if(!participants.length) return;
+      const step = (Math.PI*2)/participants.length;
+      participants.forEach((p,i)=>{
+        const start = angle + i*step, end = start + step;
+        ctx.beginPath(); ctx.moveTo(cx,cy); ctx.arc(cx,cy,R,start,end); ctx.closePath();
+        ctx.fillStyle = COLORS[i % COLORS.length]; ctx.fill();
+        ctx.lineWidth = 4; ctx.strokeStyle = "#ffffff"; ctx.stroke();
+
+        ctx.save();
+        ctx.translate(cx,cy); ctx.rotate(start + step/2);
+        ctx.fillStyle = "#0f172a"; ctx.font = "800 18px system-ui,sans-serif";
+        ctx.textAlign = "right"; ctx.textBaseline = "middle";
+        const label = String(p.name || "Jugador").split(" ").slice(0,2).join(" ");
+        ctx.fillText(label, R - 22, 0);
+        ctx.restore();
+      });
+      ctx.beginPath(); ctx.arc(cx,cy,42,0,Math.PI*2); ctx.fillStyle="#ffffff"; ctx.fill();
+    }
+
+    function spin(){
+      if(spinning || !participants.length) return;
+      spinning = true;
+      const startAngle = angle;
+      const extra = (Math.PI*2)*(6 + Math.random()*4);
+      const duration = 3800, t0 = performance.now();
+      function frame(now){
+        const t = Math.min(1,(now-t0)/duration);
+        const ease = 1 - Math.pow(1-t,3);
+        angle = startAngle + extra*ease;
+        drawWheel();
+        if(t<1) return requestAnimationFrame(frame);
+        spinning = false;
+        const step = (Math.PI*2)/participants.length;
+        const norm = ((0 - angle) % (Math.PI*2) + Math.PI*2) % (Math.PI*2);
+        const win = participants[Math.floor(norm/step) % participants.length];
+        document.getElementById("winName").textContent = win.name;
+        document.getElementById("winMeta").textContent = `Cédula: ${win.cedula} · Cartón #${String(win.card).padStart(4,"0")}`;
+        document.getElementById("winnerModal").classList.add("show");
+      }
+      requestAnimationFrame(frame);
+    }
+
+    document.getElementById("spinBtn").addEventListener("click", spin);
+    document.getElementById("closeModalBtn").addEventListener("click", ()=>document.getElementById("winnerModal").classList.remove("show"));
+    loadParticipants();
+  </script>
+</body>
+</html>
