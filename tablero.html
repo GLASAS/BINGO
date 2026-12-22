@@ -8,163 +8,28 @@
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/jpeg" href="./bingo.jpeg" />
   <style>
-    :root {
-      --bg-950: #060a13;
-      --bg-900: #0b1120;
-      --bg-800: #111b30;
-      --border: #243454;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: radial-gradient(circle at top, #111c36 0%, var(--bg-950) 70%);
-      color: var(--text);
-      min-height: 100vh;
-      padding-bottom: 44px;
-    }
-    .topbar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 12px 18px;
-      background: rgba(11, 17, 32, 0.95);
-      border-bottom: 1px solid var(--border);
-      position: sticky;
-      top: 0;
-      z-index: 30;
-      backdrop-filter: blur(10px);
-    }
-    .btn {
-      border: 1px solid var(--border);
-      background: var(--bg-800);
-      color: var(--text);
-      padding: 8px 12px;
-      border-radius: 10px;
-      font-weight: 800;
-      font-size: 0.78rem;
-      cursor: pointer;
-      text-decoration: none;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .btn:hover { border-color: #6366f1; }
-    .wrap { max-width: 1140px; margin: 0 auto; padding: 18px; }
-    .card {
-      background: rgba(17, 27, 48, 0.94);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 18px;
-      margin-bottom: 16px;
-    }
-    .controls {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 10px;
-      margin-bottom: 14px;
-    }
-    select, input {
-      padding: 9px 12px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: var(--bg-950);
-      color: var(--text);
-      font-weight: 800;
-      font-size: 0.85rem;
-    }
-    .timer-box {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 10px;
-      padding: 12px 14px;
-      border-radius: 12px;
-      background: #060a13;
-      border: 1px solid var(--border);
-      margin-bottom: 14px;
-    }
-    .pattern-preview-box {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 7px 12px;
-      border-radius: 12px;
-      background: #060a13;
-      border: 1px solid var(--border);
-      margin-left: auto;
-    }
-    .pattern-mini-grid {
-      display: grid;
-      grid-template-columns: repeat(5, 14px);
-      gap: 3px;
-    }
-    .mini-cell {
-      width: 14px;
-      height: 14px;
-      border-radius: 3px;
-      background: #111b30;
-      border: 1px solid #243454;
-    }
-    .mini-cell.on {
-      background: linear-gradient(135deg, #10b981, #059669);
-      border-color: #6ee7b7;
-    }
-    .mini-cell.center-free {
-      background: rgba(245, 158, 11, 0.35);
-      border-color: #f59e0b;
-    }
-    .row {
-      display: grid;
-      grid-template-columns: 40px repeat(15, minmax(0, 1fr));
-      gap: 5px;
-      margin-bottom: 6px;
-    }
-    .hdr {
-      height: 32px;
-      border-radius: 8px;
-      display: grid;
-      place-items: center;
-      font-weight: 950;
-      background: #1e293b;
-      font-size: 0.85rem;
-    }
-    .cell {
-      height: 32px;
-      border-radius: 8px;
-      display: grid;
-      place-items: center;
-      font-size: 0.78rem;
-      font-weight: 800;
-      background: var(--bg-950);
-      border: 1px solid var(--border);
-      color: var(--muted);
-    }
-    .cell.hit {
-      background: linear-gradient(135deg, #10b981, #059669);
-      color: #fff;
-      border-color: #6ee7b7;
-    }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.84rem;
-      margin-top: 10px;
-    }
-    th, td {
-      padding: 9px 10px;
-      border-bottom: 1px solid var(--border);
-      text-align: left;
-    }
-    th {
-      color: var(--muted);
-      font-size: 0.72rem;
-      text-transform: uppercase;
-    }
+    :root { --bg-950:#060a13; --bg-900:#0b1120; --bg-800:#111b30; --border:#243454; --text:#f8fafc; --muted:#94a3b8; }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    body { font-family:system-ui,-apple-system,sans-serif; background:radial-gradient(circle at top,#111c36 0%,var(--bg-950) 70%); color:var(--text); min-height:100vh; padding-bottom:44px; }
+    .topbar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; padding:12px 18px; background:rgba(11,17,32,.95); border-bottom:1px solid var(--border); position:sticky; top:0; z-index:30; }
+    .btn { border:1px solid var(--border); background:var(--bg-800); color:var(--text); padding:8px 12px; border-radius:10px; font-weight:800; font-size:.78rem; cursor:pointer; text-decoration:none; display:inline-flex; align-items:center; gap:6px; }
+    .wrap { max-width:1140px; margin:0 auto; padding:18px; }
+    .card { background:rgba(17,27,48,.94); border:1px solid var(--border); border-radius:18px; padding:18px; margin-bottom:16px; }
+    .controls { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-bottom:14px; }
+    select, input { padding:9px 12px; border-radius:10px; border:1px solid var(--border); background:var(--bg-950); color:var(--text); font-weight:800; font-size:.85rem; }
+    .timer-box { display:flex; flex-wrap:wrap; align-items:center; gap:10px; padding:12px 14px; border-radius:12px; background:#060a13; border:1px solid var(--border); margin-bottom:14px; }
+    .pattern-preview-box { display:flex; align-items:center; gap:10px; padding:7px 12px; border-radius:12px; background:#060a13; border:1px solid var(--border); margin-left:auto; }
+    .pattern-mini-grid { display:grid; grid-template-columns:repeat(5,14px); gap:3px; }
+    .mini-cell { width:14px; height:14px; border-radius:3px; background:#111b30; border:1px solid #243454; }
+    .mini-cell.on { background:linear-gradient(135deg,#10b981,#059669); border-color:#6ee7b7; }
+    .mini-cell.center-free { background:rgba(245,158,11,.35); border-color:#f59e0b; }
+    .row { display:grid; grid-template-columns:40px repeat(15,minmax(0,1fr)); gap:5px; margin-bottom:6px; }
+    .hdr { height:32px; border-radius:8px; display:grid; place-items:center; font-weight:950; background:#1e293b; font-size:.85rem; }
+    .cell { height:32px; border-radius:8px; display:grid; place-items:center; font-size:.78rem; font-weight:800; background:var(--bg-950); border:1px solid var(--border); color:var(--muted); }
+    .cell.hit { background:linear-gradient(135deg,#10b981,#059669); color:#fff; border-color:#6ee7b7; }
+    table { width:100%; border-collapse:collapse; font-size:.84rem; margin-top:10px; }
+    th, td { padding:9px 10px; border-bottom:1px solid var(--border); text-align:left; }
+    th { color:var(--muted); font-size:.72rem; text-transform:uppercase; }
   </style>
 </head>
 <body>
@@ -180,15 +45,15 @@
   <main class="wrap">
     <section class="card">
       <div class="timer-box">
-        <span style="font-size:0.82rem;font-weight:900;color:#93c5fd;">⏱️ Temporizador de Tómbola (2º plano):</span>
-        <label for="cfgIntervalSec" style="font-size:0.78rem;color:#cbd5e1;font-weight:800;">Segundos:</label>
+        <span style="font-size:.82rem;font-weight:900;color:#93c5fd;">⏱️ Temporizador de Tómbola (2º plano):</span>
+        <label for="cfgIntervalSec" style="font-size:.78rem;color:#cbd5e1;font-weight:800;">Segundos:</label>
         <input type="number" id="cfgIntervalSec" min="1" max="120" value="10" style="width:74px;text-align:center;" />
         <button type="button" class="btn" data-preset="5">5s</button>
         <button type="button" class="btn" data-preset="6">6s</button>
         <button type="button" class="btn" data-preset="10">10s</button>
         <button type="button" class="btn" id="cfgAutoBtn">Auto: OFF</button>
         <button type="button" class="btn" id="cfgCancelBtn">Cancelar espera</button>
-        <span id="cfgStatusText" style="font-size:0.78rem;font-weight:800;color:#38bdf8;">--</span>
+        <span id="cfgStatusText" style="font-size:.78rem;font-weight:800;color:#38bdf8;">--</span>
       </div>
 
       <div class="controls">
@@ -196,7 +61,6 @@
           <option value="200">200 Cartones</option>
           <option value="1000">1,000 Cartones</option>
         </select>
-
         <select id="patternSel">
           <option value="line">Línea</option>
           <option value="four_corners">4 Esquinas</option>
@@ -204,17 +68,15 @@
           <option value="g_pattern">Letra G</option>
           <option value="full_card">Cartón Lleno</option>
         </select>
-
-        <div class="pattern-preview-box" id="patternPreviewBox">
+        <div class="pattern-preview-box">
           <div id="patternMiniGrid" class="pattern-mini-grid"></div>
           <div>
-            <div style="font-size:0.65rem;font-weight:900;color:#818cf8;text-transform:uppercase;">Figura activa</div>
-            <div id="patternTitle" style="font-size:0.86rem;font-weight:950;color:#f8fafc;">Línea</div>
-            <div id="patternDesc" style="font-size:0.72rem;color:#94a3b8;">Fila, columna o diagonal completa</div>
+            <div style="font-size:.65rem;font-weight:900;color:#818cf8;text-transform:uppercase;">Figura activa</div>
+            <div id="patternTitle" style="font-size:.86rem;font-weight:950;">Línea</div>
+            <div id="patternDesc" style="font-size:.72rem;color:#94a3b8;">Fila, columna o diagonal completa</div>
           </div>
         </div>
       </div>
-
       <div id="board"></div>
     </section>
 
@@ -222,24 +84,17 @@
       <h2 style="font-size:1rem;font-weight:950;">Jugadores Inscritos y Cartones</h2>
       <input type="text" id="searchInp" placeholder="Buscar por nombre, cédula o cartón..." style="width:100%;margin-top:10px;" />
       <table>
-        <thead>
-          <tr>
-            <th>Cartón</th>
-            <th>Nombre</th>
-            <th>Cédula</th>
-          </tr>
-        </thead>
+        <thead><tr><th>Cartón</th><th>Nombre</th><th>Cédula</th></tr></thead>
         <tbody id="tbody"></tbody>
       </table>
     </section>
   </main>
 
   <script>
-    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxpRlRFNyCwhHyZ0biweEyEw0f7_IcXjFBasFzlhZfuFx-lg4C_of7ulcedIWn4IS2G/exec";
+    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxjts5a0i8E6t82Fo-Y16_eiX91FHtzPJnKHKDKJJWYxWkVQPqcU65vi4qn8lIrSv8s/exec";
     const ROOMS = ["sala_1","sala_2","sala_3","sala_4","sala_5","sala_6","sala_7","sala_8","sala_9","sala_10"];
     const paramSala = (new URLSearchParams(location.search).get("sala") || "").toLowerCase();
     const sala = ROOMS.includes(paramSala) ? paramSala : "sala_1";
-
     document.getElementById("title").textContent = "📋 TABLERO MAESTRO — " + sala.toUpperCase();
     document.getElementById("toTombola").href = "./tombola.html?sala=" + sala;
     document.getElementById("toRuleta").href = "./ruleta.html?sala=" + sala;
@@ -247,154 +102,102 @@
     const TIMER_SEC_KEY = "bingo_glasas_timer_sec_v1";
     const TIMER_AUTO_KEY = "bingo_glasas_timer_auto_v1";
     const TIMER_CANCEL_KEY = "bingo_glasas_timer_cancel_v1";
-
     const PATTERNS_META = {
-      line: {
-        name: "Línea",
-        desc: "Fila, columna o diagonal completa",
-        cells: new Set(["0,0","0,1","0,2","0,3","0,4"])
-      },
-      four_corners: {
-        name: "4 Esquinas",
-        desc: "B1, O1, B5 y O5",
-        cells: new Set(["0,0","0,4","4,0","4,4"])
-      },
-      x_pattern: {
-        name: "Letra X",
-        desc: "Ambas diagonales del cartón",
-        cells: new Set(["0,0","1,1","2,2","3,3","4,4","0,4","1,3","3,1","4,0"])
-      },
-      g_pattern: {
-        name: "Letra G",
-        desc: "Contorno en forma de G",
-        cells: new Set([
-          "0,0","0,1","0,2","0,3","0,4",
-          "1,0","2,0","3,0","4,0",
-          "4,1","4,2","4,3","4,4",
-          "2,2","2,3","2,4","3,4"
-        ])
-      },
-      full_card: {
-        name: "Cartón Lleno",
-        desc: "Todas las casillas (24 + libre)",
-        cells: new Set(Array.from({ length: 25 }, (_, i) => `${Math.floor(i / 5)},${i % 5}`))
-      }
+      line: { name:"Línea", desc:"Fila, columna o diagonal completa", cells:new Set(["0,0","0,1","0,2","0,3","0,4"]) },
+      four_corners: { name:"4 Esquinas", desc:"B1, O1, B5 y O5", cells:new Set(["0,0","0,4","4,0","4,4"]) },
+      x_pattern: { name:"Letra X", desc:"Ambas diagonales del cartón", cells:new Set(["0,0","1,1","2,2","3,3","4,4","0,4","1,3","3,1","4,0"]) },
+      g_pattern: { name:"Letra G", desc:"Contorno en forma de G", cells:new Set(["0,0","0,1","0,2","0,3","0,4","1,0","2,0","3,0","4,0","4,1","4,2","4,3","4,4","2,2","2,3","2,4","3,4"]) },
+      full_card: { name:"Cartón Lleno", desc:"Todas las casillas (24 + libre)", cells:new Set(Array.from({length:25},(_,i)=>`${Math.floor(i/5)},${i%5}`)) }
     };
 
-    let state = { called: [], pattern: "line", maxCards: 200 };
-    let assignments = {};
+    let state = { gameId:"", called:[], pattern:"line", maxCards:200 }, assignments = {};
 
-    function roomTimerKey(base) { return `${base}_${sala}`; }
-
-    function loadTimerConfig() {
-      const sec = Math.max(1, Math.min(120, Number(localStorage.getItem(roomTimerKey(TIMER_SEC_KEY)) || 10)));
-      const auto = localStorage.getItem(roomTimerKey(TIMER_AUTO_KEY)) === "1";
+    function roomTimerKey(base){ return `${base}_${sala}`; }
+    function loadTimerConfig(){
+      const sec = Math.max(1,Math.min(120,Number(localStorage.getItem(roomTimerKey(TIMER_SEC_KEY))||10)));
+      const auto = localStorage.getItem(roomTimerKey(TIMER_AUTO_KEY))==="1";
       document.getElementById("cfgIntervalSec").value = String(sec);
       const btn = document.getElementById("cfgAutoBtn");
-      btn.textContent = auto ? "Auto: ON" : "Auto: OFF";
-      btn.style.borderColor = auto ? "#22c55e" : "#243454";
-      document.getElementById("cfgStatusText").textContent = auto ? `Activo cada ${sec}s` : `Manual (${sec}s)`;
+      btn.textContent = auto?"Auto: ON":"Auto: OFF";
+      btn.style.borderColor = auto?"#22c55e":"#243454";
+      document.getElementById("cfgStatusText").textContent = auto?`Activo cada ${sec}s`:`Manual (${sec}s)`;
     }
-
-    function saveTimerSeconds(val) {
-      const sec = Math.max(1, Math.min(120, Math.round(Number(val) || 10)));
-      localStorage.setItem(roomTimerKey(TIMER_SEC_KEY), String(sec));
+    function saveTimerSeconds(val){
+      const sec = Math.max(1,Math.min(120,Math.round(Number(val)||10)));
+      localStorage.setItem(roomTimerKey(TIMER_SEC_KEY),String(sec));
       loadTimerConfig();
     }
-
-    function renderPatternPreview(patternKey) {
-      const meta = PATTERNS_META[patternKey] || PATTERNS_META.line;
+    function renderPatternPreview(patternKey){
+      const meta = PATTERNS_META[patternKey]||PATTERNS_META.line;
       document.getElementById("patternTitle").textContent = meta.name;
       document.getElementById("patternDesc").textContent = meta.desc;
-
-      const grid = document.getElementById("patternMiniGrid");
       let html = "";
-      for (let r = 0; r < 5; r++) {
-        for (let c = 0; c < 5; c++) {
-          const isCenter = r === 2 && c === 2;
-          const isOn = meta.cells.has(`${r},${c}`) || (isCenter && patternKey === "full_card");
-          const cls = isCenter && patternKey !== "full_card"
-            ? "mini-cell center-free"
-            : (isOn ? "mini-cell on" : "mini-cell");
-          html += `<div class="${cls}"></div>`;
-        }
+      for(let r=0;r<5;r++) for(let c=0;c<5;c++){
+        const isCenter = r===2 && c===2;
+        const isOn = meta.cells.has(`${r},${c}`) || (isCenter && patternKey==="full_card");
+        const cls = isCenter && patternKey!=="full_card" ? "mini-cell center-free" : (isOn?"mini-cell on":"mini-cell");
+        html += `<div class="${cls}"></div>`;
       }
-      grid.innerHTML = html;
+      document.getElementById("patternMiniGrid").innerHTML = html;
     }
 
-    async function pushCfg() {
-      await fetch(APPS_SCRIPT_URL, {
-        method: "POST",
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify({ action: "setState", sala, state })
+    async function pushCfg(){
+      if(!state.gameId) return;
+      await fetch(APPS_SCRIPT_URL,{
+        method:"POST",
+        headers:{"Content-Type":"text/plain;charset=utf-8"},
+        body:JSON.stringify({ action:"setState", sala, expectedGameId:state.gameId, state:{ gameId:state.gameId, pattern:state.pattern, maxCards:state.maxCards } })
       });
     }
 
-    async function sync() {
-      try {
-        const r = await fetch(`${APPS_SCRIPT_URL}?sala=${sala}&_t=${Date.now()}`, { cache: "no-store" });
+    async function sync(){
+      try{
+        const r = await fetch(`${APPS_SCRIPT_URL}?sala=${sala}&_t=${Date.now()}`,{cache:"no-store"});
         const d = await r.json();
-        if (d.state) state = { ...state, ...d.state };
+        if(d.state) state = {...state,...d.state};
         assignments = d.assignments || {};
         render();
-      } catch (e) {}
+      }catch(e){}
     }
 
-    function render() {
+    function render(){
       const activePattern = state.pattern || "line";
       document.getElementById("maxCardsSel").value = String(state.maxCards || 200);
       document.getElementById("patternSel").value = activePattern;
       renderPatternPreview(activePattern);
-
       const hit = new Set(state.called || []);
       const rows = [["B",1,15],["I",16,30],["N",31,45],["G",46,60],["O",61,75]];
-      document.getElementById("board").innerHTML = rows.map(([L, a, b]) => {
-        let cells = "";
-        for (let n = a; n <= b; n++) cells += `<div class="cell ${hit.has(n) ? "hit" : ""}">${n}</div>`;
+      document.getElementById("board").innerHTML = rows.map(([L,a,b])=>{
+        let cells=""; for(let n=a;n<=b;n++) cells+=`<div class="cell ${hit.has(n)?"hit":""}">${n}</div>`;
         return `<div class="row"><div class="hdr">${L}</div>${cells}</div>`;
       }).join("");
-
-      const q = (document.getElementById("searchInp").value || "").trim().toLowerCase();
-      const list = Object.keys(assignments).map(k => ({ card: Number(k), ...assignments[k] }))
-        .filter(x => !q || String(x.card).includes(q) || String(x.name || "").toLowerCase().includes(q) || String(x.cedula || "").includes(q))
-        .sort((a, b) => a.card - b.card);
-
+      const q = (document.getElementById("searchInp").value||"").trim().toLowerCase();
+      const list = Object.keys(assignments).map(k=>({card:Number(k),...assignments[k]}))
+        .filter(x=>!q||String(x.card).includes(q)||String(x.name||"").toLowerCase().includes(q)||String(x.cedula||"").includes(q))
+        .sort((a,b)=>a.card-b.card);
       document.getElementById("tbody").innerHTML = list.length
-        ? list.map(x => `<tr><td><strong>#${String(x.card).padStart(4, "0")}</strong></td><td>${x.name || ""}</td><td>${x.cedula || ""}</td></tr>`).join("")
+        ? list.map(x=>`<tr><td><strong>#${String(x.card).padStart(4,"0")}</strong></td><td>${x.name||""}</td><td>${x.cedula||""}</td></tr>`).join("")
         : `<tr><td colspan="3" style="color:var(--muted);">Sin registros.</td></tr>`;
     }
 
-    document.getElementById("cfgIntervalSec").addEventListener("change", e => saveTimerSeconds(e.target.value));
-    document.querySelectorAll("[data-preset]").forEach(b => b.addEventListener("click", () => saveTimerSeconds(b.getAttribute("data-preset"))));
-    document.getElementById("cfgAutoBtn").addEventListener("click", () => {
-      const next = localStorage.getItem(roomTimerKey(TIMER_AUTO_KEY)) === "1" ? "0" : "1";
-      localStorage.setItem(roomTimerKey(TIMER_AUTO_KEY), next);
-      if (next === "1") localStorage.removeItem(roomTimerKey(TIMER_CANCEL_KEY));
+    document.getElementById("cfgIntervalSec").addEventListener("change",e=>saveTimerSeconds(e.target.value));
+    document.querySelectorAll("[data-preset]").forEach(b=>b.addEventListener("click",()=>saveTimerSeconds(b.getAttribute("data-preset"))));
+    document.getElementById("cfgAutoBtn").addEventListener("click",()=>{
+      const next = localStorage.getItem(roomTimerKey(TIMER_AUTO_KEY))==="1"?"0":"1";
+      localStorage.setItem(roomTimerKey(TIMER_AUTO_KEY),next);
+      if(next==="1") localStorage.removeItem(roomTimerKey(TIMER_CANCEL_KEY));
       loadTimerConfig();
     });
-    document.getElementById("cfgCancelBtn").addEventListener("click", () => {
-      localStorage.setItem(roomTimerKey(TIMER_AUTO_KEY), "0");
-      localStorage.setItem(roomTimerKey(TIMER_CANCEL_KEY), String(Date.now()));
+    document.getElementById("cfgCancelBtn").addEventListener("click",()=>{
+      localStorage.setItem(roomTimerKey(TIMER_AUTO_KEY),"0");
+      localStorage.setItem(roomTimerKey(TIMER_CANCEL_KEY),String(Date.now()));
       loadTimerConfig();
     });
-
-    document.getElementById("maxCardsSel").addEventListener("change", async e => {
-      state.maxCards = Number(e.target.value) === 1000 ? 1000 : 200;
-      render();
-      await pushCfg();
-    });
-    document.getElementById("patternSel").addEventListener("change", async e => {
-      state.pattern = e.target.value;
-      render();
-      await pushCfg();
-    });
-    document.getElementById("searchInp").addEventListener("input", render);
-
-    window.addEventListener("storage", e => { if (e.key && e.key.includes(sala)) loadTimerConfig(); });
-
-    loadTimerConfig();
-    sync();
-    setInterval(sync, 3000);
+    document.getElementById("maxCardsSel").addEventListener("change",async e=>{state.maxCards=Number(e.target.value)===1000?1000:200;render();await pushCfg();});
+    document.getElementById("patternSel").addEventListener("change",async e=>{state.pattern=e.target.value;render();await pushCfg();});
+    document.getElementById("searchInp").addEventListener("input",render);
+    window.addEventListener("storage",e=>{if(e.key&&e.key.includes(sala))loadTimerConfig();});
+    loadTimerConfig(); sync(); setInterval(sync,3000);
   </script>
 </body>
 </html>
