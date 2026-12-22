@@ -2,25 +2,34 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Mi Cartón de Bingo | Bingo Maestro 75</title>
   <meta name="robots" content="noindex, nofollow" />
+  <meta name="theme-color" content="#0b1120" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/jpeg" href="./bingo.jpeg" />
+  <link rel="apple-touch-icon" href="./bingo.jpeg" />
   <style>
     :root {
       --bg-950: #060a13; --bg-900: #0b1120; --bg-800: #111b30; --border: #243454;
       --text: #f8fafc; --muted: #94a3b8; --b-col: #2563eb; --i-col: #e11d48;
       --n-col: #e2e8f0; --n-txt: #0f172a; --g-col: #16a34a; --o-col: #f59e0b;
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-user-select: none; user-select: none; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      font-family: system-ui, -apple-system, sans-serif;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       background: radial-gradient(circle at top, #111c36 0%, var(--bg-950) 70%);
-      color: var(--text); min-height: 100vh; padding-bottom: 40px;
+      color: var(--text); min-height: 100dvh;
+      padding-bottom: calc(40px + env(safe-area-inset-bottom));
+      -webkit-text-size-adjust: 100%;
     }
+    .grid-body, .cell, .badges { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
     .topbar {
       display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
-      padding: 12px 18px; background: rgba(11, 17, 32, 0.95); border-bottom: 1px solid var(--border);
+      padding: calc(12px + env(safe-area-inset-top)) 18px 12px;
+      background: rgba(11, 17, 32, 0.96); border-bottom: 1px solid var(--border);
       position: sticky; top: 0; z-index: 30;
     }
     .brand { display: flex; align-items: center; gap: 10px; }
@@ -29,7 +38,7 @@
     .b-b { background: var(--b-col); color: #fff; } .b-i { background: var(--i-col); color: #fff; }
     .b-n { background: var(--n-col); color: var(--n-txt); } .b-g { background: var(--g-col); color: #fff; }
     .b-o { background: var(--o-col); color: #0f172a; }
-    .btn { border: 1px solid var(--border); background: var(--bg-800); color: var(--text); padding: 8px 12px; border-radius: 10px; font-weight: 800; font-size: 0.78rem; cursor: pointer; }
+    .btn { border: 1px solid var(--border); background: var(--bg-800); color: var(--text); padding: 8px 12px; border-radius: 10px; font-weight: 800; font-size: 0.78rem; cursor: pointer; touch-action: manipulation; }
     .wrap { max-width: 680px; margin: 0 auto; padding: 18px; }
     .pause-box {
       display: none; margin-bottom: 14px; padding: 14px 16px; border-radius: 16px;
@@ -56,13 +65,13 @@
     .grid-body { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
     .cell {
       aspect-ratio: 1; border-radius: 10px; background: var(--bg-950); border: 1px solid var(--border);
-      display: grid; place-items: center; font-size: 1.05rem; font-weight: 950; cursor: pointer;
+      display: grid; place-items: center; font-size: 1.05rem; font-weight: 950; cursor: pointer; touch-action: manipulation;
     }
     .cell.marked { background: linear-gradient(135deg, #10b981, #059669); color: #fff; border-color: #6ee7b7; }
     .cell.free { background: rgba(245, 158, 11, 0.22); color: #fcd34d; border-color: #f59e0b; }
     .bingo-btn {
       width: 100%; margin-top: 14px; padding: 14px; border: none; border-radius: 14px;
-      background: linear-gradient(135deg, #6366f1, #4f46e5); color: #fff; font-size: 1rem; font-weight: 950; cursor: pointer;
+      background: linear-gradient(135deg, #6366f1, #4f46e5); color: #fff; font-size: 1rem; font-weight: 950; cursor: pointer; touch-action: manipulation;
     }
     .bingo-btn.gold { background: linear-gradient(135deg, #f59e0b, #d97706); color: #0f172a; }
     .bingo-btn:disabled { opacity: 0.6; cursor: not-allowed; }
@@ -70,7 +79,7 @@
     .reg-modal.show, .winner-modal.show { display: flex; }
     .reg-box { width: 100%; max-width: 420px; background: var(--bg-800); border: 1.5px solid #6366f1; border-radius: 20px; padding: 24px; }
     .reg-label { display: block; font-size: 0.72rem; font-weight: 900; color: #cbd5e1; text-transform: uppercase; margin-top: 12px; }
-    .reg-input { width: 100%; padding: 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg-950); color: var(--text); font-weight: 800; margin-top: 6px; }
+    .reg-input { width: 100%; padding: 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg-950); color: var(--text); font-weight: 800; margin-top: 6px; font-size: 16px; }
     .reg-error { display: none; background: rgba(239, 68, 68, 0.16); border: 1px solid rgba(239, 68, 68, 0.6); color: #fca5a5; padding: 10px 12px; border-radius: 10px; font-size: 0.8rem; font-weight: 800; margin-top: 12px; }
     .reg-error.show { display: block; }
     .winner-card { width: 100%; max-width: 500px; background: radial-gradient(circle at top, #2e1065, #0f172a 72%); border: 2px solid #f59e0b; border-radius: 24px; padding: 20px; text-align: center; box-shadow: 0 24px 60px rgba(0,0,0,.65); }
@@ -212,7 +221,7 @@
 
     async function fetchWithTimeout(url, options, timeoutMs) {
       const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), timeoutMs || 8000);
+      const timer = setTimeout(() => ctrl.abort(), timeoutMs || 15000);
       try {
         return await fetch(url, Object.assign({}, options || {}, { signal: ctrl.signal }));
       } finally {
@@ -220,31 +229,59 @@
       }
     }
 
-    async function postAction(action, extra) {
+    async function postAction(action, extra, timeoutMs = 22000, retries = 0) {
       const payload = JSON.stringify(Object.assign({ action, sala }, extra || {}));
       let lastErr = null;
-      for (let attempt = 0; attempt < 2; attempt++) {
+      for (let attempt = 0; attempt <= retries; attempt++) {
         try {
           const res = await fetchWithTimeout(APPS_SCRIPT_URL, {
             method: "POST",
             headers: { "Content-Type": "text/plain;charset=utf-8" },
             body: payload
-          }, 8000);
+          }, timeoutMs);
           return await res.json();
         } catch (err) {
           lastErr = err;
-          if (attempt === 0) await new Promise(r => setTimeout(r, 350));
+          if (attempt < retries) await new Promise(r => setTimeout(r, 400));
         }
       }
       throw lastErr || new Error("Tiempo de espera agotado al conectar con el servidor.");
     }
 
-    async function claimCardOnServer(name, cedula) {
-      const data = await postAction("claimCard", { name, cedula, playerName: name });
-      if (!data || !data.ok || !data.cardNum) {
-        throw new Error((data && data.message) || "No se pudo asignar cartón.");
+    async function findAssignedCardByCedula(cedula) {
+      const target = normCedula(cedula);
+      for (let i = 0; i < 2; i++) {
+        try {
+          const res = await fetchWithTimeout(`${APPS_SCRIPT_URL}?sala=${sala}&_t=${Date.now()}`, { cache: "no-store" }, 12000);
+          const data = await res.json();
+          if (data && data.state) state = Object.assign({}, state, data.state);
+          const assignments = (data && data.assignments) || {};
+          for (const [cardKey, info] of Object.entries(assignments)) {
+            if (info && normCedula(info.cedula) === target) {
+              return { cardNum: Number(cardKey), gameId: (data.state && data.state.gameId) || state.gameId || "" };
+            }
+          }
+        } catch (e) {}
+        if (i === 0) await new Promise(r => setTimeout(r, 900));
       }
-      return { cardNum: Number(data.cardNum), gameId: (data.state && data.state.gameId) || state.gameId || "" };
+      return null;
+    }
+
+    async function claimCardOnServer(name, cedula) {
+      try {
+        const data = await postAction("claimCard", { name, cedula, playerName: name }, 22000, 0);
+        if (!data || !data.ok || !data.cardNum) {
+          throw new Error((data && data.message) || "No se pudo asignar cartón.");
+        }
+        return { cardNum: Number(data.cardNum), gameId: (data.state && data.state.gameId) || state.gameId || "" };
+      } catch (err) {
+        const isAbort = err && (err.name === "AbortError" || /abort/i.test(String(err.message || "")));
+        if (isAbort) {
+          const recovered = await findAssignedCardByCedula(cedula);
+          if (recovered && recovered.cardNum) return recovered;
+        }
+        throw err;
+      }
     }
 
     function openRegModal(errMsg) {
@@ -355,7 +392,7 @@
 
     async function syncRoom() {
       try {
-        const res = await fetchWithTimeout(`${APPS_SCRIPT_URL}?sala=${sala}&_t=${Date.now()}`, { cache: "no-store" }, 6500);
+        const res = await fetchWithTimeout(`${APPS_SCRIPT_URL}?sala=${sala}&_t=${Date.now()}`, { cache: "no-store" }, 12000);
         const data = await res.json();
         if (data && data.state) {
           state = Object.assign({}, state, data.state);
@@ -422,9 +459,9 @@
       const called = state.called || [];
       const lastBall = called[called.length - 1] || 0;
       const res = await postAction("claimBingo", {
-        claim: { playerName: player.name, cedula: player.cedula, cardNum: myCardNum, claimedAt: Date.now() },
+        claim: { playerName: player.name, cedula: player.cedula, cardNum: myCardNum, markedCells: Array.from(marked), claimedAt: Date.now() },
         winner: { playerName: player.name, cedula: player.cedula, cardNum: myCardNum, winningBall: lastBall, turn: called.length }
-      });
+      }, 15000, 0);
       if (res && res.state) state = Object.assign({}, state, res.state);
       renderAll();
       alert("¡Grito de BINGO enviado al animador! El juego quedó pausado para todos.");
@@ -444,7 +481,7 @@
       if (!player || !myCardNum || (state.gameId && sessionGameId !== state.gameId)) {
         openRegModal("");
       }
-      setInterval(syncRoom, 2500);
+      setInterval(syncRoom, 3000);
     })();
   </script>
 </body>
