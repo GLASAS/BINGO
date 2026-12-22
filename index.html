@@ -56,12 +56,16 @@
     .cell.free { background: rgba(245, 158, 11, 0.22); color: #fcd34d; border-color: #f59e0b; }
     .bingo-btn {
       width: 100%; margin-top: 14px; padding: 14px; border: none; border-radius: 14px;
-      background: linear-gradient(135deg, #f59e0b, #d97706); color: #0f172a; font-size: 1rem; font-weight: 950; cursor: pointer;
+      background: linear-gradient(135deg, #6366f1, #4f46e5); color: #fff; font-size: 1rem; font-weight: 950; cursor: pointer;
     }
-    .reg-modal { position: fixed; inset: 0; background: rgba(6, 10, 19, 0.9); display: none; align-items: center; justify-content: center; padding: 18px; z-index: 60; }
+    .bingo-btn.gold { background: linear-gradient(135deg, #f59e0b, #d97706); color: #0f172a; }
+    .reg-modal { position: fixed; inset: 0; background: rgba(6, 10, 19, 0.92); display: none; align-items: center; justify-content: center; padding: 18px; z-index: 60; }
     .reg-modal.show { display: flex; }
-    .reg-box { width: 100%; max-width: 400px; background: var(--bg-800); border: 1.5px solid var(--border); border-radius: 18px; padding: 22px; }
-    .reg-input { width: 100%; padding: 11px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg-950); color: var(--text); font-weight: 800; margin-top: 10px; }
+    .reg-box { width: 100%; max-width: 420px; background: var(--bg-800); border: 1.5px solid #6366f1; border-radius: 20px; padding: 24px; }
+    .reg-label { display: block; font-size: 0.72rem; font-weight: 900; color: #cbd5e1; text-transform: uppercase; margin-top: 12px; }
+    .reg-input { width: 100%; padding: 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg-950); color: var(--text); font-weight: 800; margin-top: 6px; }
+    .reg-error { display: none; background: rgba(239, 68, 68, 0.16); border: 1px solid rgba(239, 68, 68, 0.6); color: #fca5a5; padding: 10px 12px; border-radius: 10px; font-size: 0.8rem; font-weight: 800; margin-top: 12px; }
+    .reg-error.show { display: block; }
   </style>
 </head>
 <body>
@@ -111,23 +115,26 @@
         <div class="b-b">B</div><div class="b-i">I</div><div class="b-n">N</div><div class="b-g">G</div><div class="b-o">O</div>
       </div>
       <div id="cardGrid" class="grid-body"></div>
-      <button type="button" class="bingo-btn" id="claimBingoBtn">📣 ¡GRITAR BINGO!</button>
+      <button type="button" class="bingo-btn gold" id="claimBingoBtn">📣 ¡GRITAR BINGO!</button>
     </section>
   </main>
 
   <div id="regModal" class="reg-modal">
     <div class="reg-box">
-      <h2 style="font-size:1.1rem;font-weight:950;">Ingreso a la Sala</h2>
-      <p style="font-size:0.8rem;color:var(--muted);margin-top:4px;">Se te asignará un cartón único vinculado a tu cédula.</p>
-      <input type="text" id="inpName" class="reg-input" placeholder="Nombre completo" />
-      <input type="text" id="inpCedula" class="reg-input" placeholder="Número de cédula" />
-      <div id="regError" style="color:#fca5a5;font-size:0.78rem;font-weight:800;margin-top:8px;"></div>
-      <button type="button" class="bingo-btn" id="savePlayerBtn">Ingresar y Reclamar Cartón</button>
+      <div style="font-size:0.72rem;font-weight:950;color:#818cf8;letter-spacing:0.8px;">VALIDACIÓN ÚNICA POR CÉDULA</div>
+      <h2 style="font-size:1.25rem;font-weight:950;margin-top:4px;">Ingresa tus datos para jugar</h2>
+      <p id="regRoomHint" style="font-size:0.8rem;color:var(--muted);margin-top:4px;">Sala activa: Sala 1. Cada cédula recibe un cartón único sin repetir.</p>
+      <label class="reg-label" for="inpCedula">Número de cédula (solo números)</label>
+      <input type="text" inputmode="numeric" id="inpCedula" class="reg-input" placeholder="Ej: 80092734" />
+      <label class="reg-label" for="inpName">Nombre completo</label>
+      <input type="text" id="inpName" class="reg-input" placeholder="Ej: Carlos Corredor" />
+      <div id="regError" class="reg-error"></div>
+      <button type="button" class="bingo-btn" id="savePlayerBtn">🎟️ Validar Cédula y Recibir Cartón</button>
     </div>
   </div>
 
   <script>
-    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyusj4_8T0C4LhzrMa7eiYBkWkL4pTwUzs8emugNUxUrwvRGdyZKpM3GYOJaiztBICK/exec";
+    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxjts5a0i8E6t82Fo-Y16_eiX91FHtzPJnKHKDKJJWYxWkVQPqcU65vi4qn8lIrSv8s/exec";
     const ROOMS = ["sala_1","sala_2","sala_3","sala_4","sala_5","sala_6","sala_7","sala_8","sala_9","sala_10"];
     const paramSala = (new URLSearchParams(location.search).get("sala") || "sala_1").toLowerCase();
     const sala = ROOMS.includes(paramSala) ? paramSala : "sala_1";
@@ -135,12 +142,21 @@
 
     let player = null;
     let myCardNum = null;
+    let sessionGameId = "";
     let marked = new Set(["2,2"]);
     let state = { gameId: "", called: [], pattern: "line", maxCards: 200, gamePausedByWinner: null };
     const PATTERN_NAMES = { line: "Línea", four_corners: "4 Esquinas", x_pattern: "Letra X", g_pattern: "Letra G", full_card: "Cartón Lleno" };
 
     function pad4(n) { return String(n).padStart(4, "0"); }
     function letterOf(n) { return n <= 15 ? "B" : n <= 30 ? "I" : n <= 45 ? "N" : n <= 60 ? "G" : "O"; }
+    function roomTitle() { return sala.replace("_", " ").replace(/\b\w/g, m => m.toUpperCase()); }
+    function normCedula(v) { return String(v || "").replace(/\D+/g, "").trim() || String(v || "").trim(); }
+    function setRegError(msg) {
+      const el = document.getElementById("regError");
+      if (!msg) { el.textContent = ""; el.classList.remove("show"); return; }
+      el.textContent = msg; el.classList.add("show");
+    }
+
     function mulberry32(seed) {
       let a = seed >>> 0;
       return function() { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -158,26 +174,44 @@
       return { cardNum, serial: "BM-" + pad4(cardNum) + "-" + (((cardNum * 4391) % 8999) + 1000), grid };
     }
 
-    async function claimCardOnServer(name, cedula) {
+    async function postAction(action, extra) {
       const res = await fetch(APPS_SCRIPT_URL, {
         method: "POST",
         headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify({ action: "claimCard", sala, name, cedula })
+        body: JSON.stringify(Object.assign({ action, sala }, extra || {}))
       });
-      const data = await res.json();
-      if (!data || !data.ok || !data.cardNum) throw new Error(data.message || "No se pudo asignar cartón.");
+      return await res.json();
+    }
+
+    async function claimCardOnServer(name, cedula) {
+      let data = await postAction("claimCard", { name, cedula });
+      if (!data || !data.ok) {
+        const msg = String((data && data.message) || "");
+        if (/no soportada|no reconocida|registerPlayer|claimCard/i.test(msg)) {
+          data = await postAction("registerPlayer", { name, cedula, playerName: name });
+        }
+      }
+      if (!data || !data.ok || !data.cardNum) {
+        throw new Error((data && data.message) || "No se pudo asignar cartón.");
+      }
       return Number(data.cardNum);
     }
 
-    function openRegModal() {
+    function openRegModal(errMsg) {
+      document.getElementById("regRoomHint").textContent = "Sala activa: " + roomTitle() + ". Partida nueva: ingresa cédula y nombre para recibir cartón.";
       document.getElementById("inpName").value = player ? player.name : "";
       document.getElementById("inpCedula").value = player ? player.cedula : "";
-      document.getElementById("regError").textContent = "";
+      setRegError(errMsg || "");
       document.getElementById("regModal").classList.add("show");
     }
 
     function renderCard() {
-      if (!myCardNum) return;
+      if (!myCardNum) {
+        document.getElementById("cardNumLabel").textContent = "CARTÓN #----";
+        document.getElementById("cardSerialLabel").textContent = "Esperando ingreso";
+        document.getElementById("cardGrid").innerHTML = "";
+        return;
+      }
       const card = generateCard(myCardNum);
       document.getElementById("cardNumLabel").textContent = "CARTÓN #" + pad4(myCardNum);
       document.getElementById("cardSerialLabel").textContent = card.serial;
@@ -206,12 +240,15 @@
     }
 
     function renderAll() {
-      document.getElementById("roomLabel").textContent = "Sala en disputa: " + sala.replace("_", " ").replace(/\b\w/g, m => m.toUpperCase());
+      document.getElementById("roomLabel").textContent = "Sala en disputa: " + roomTitle();
       document.getElementById("capLabel").textContent = "Cupo: " + (state.maxCards || 200) + " cartones";
       document.getElementById("patternLabel").textContent = PATTERN_NAMES[state.pattern] || "Línea";
-      if (player) {
+      if (player && myCardNum) {
         document.getElementById("playerNameLabel").textContent = player.name;
         document.getElementById("playerCedulaLabel").textContent = "CC: " + player.cedula;
+      } else {
+        document.getElementById("playerNameLabel").textContent = "Invitado";
+        document.getElementById("playerCedulaLabel").textContent = "CC: --";
       }
       const called = state.called || [];
       document.getElementById("ballSub").textContent = "Han salido " + called.length + " de 75 balotas";
@@ -239,17 +276,19 @@
         const res = await fetch(`${APPS_SCRIPT_URL}?sala=${sala}&_t=${Date.now()}`, { cache: "no-store" });
         const data = await res.json();
         if (data && data.state) {
-          const prevGameId = state.gameId;
           state = Object.assign({}, state, data.state);
-          // Si cambió de partida (newGame), pedir reasignación limpia para esta cédula
-          if (prevGameId && state.gameId && prevGameId !== state.gameId && player) {
+          const serverAssignments = data.assignments || {};
+          if (sessionGameId && state.gameId && sessionGameId !== state.gameId) {
+            myCardNum = null;
             marked = new Set(["2,2"]);
-            myCardNum = await claimCardOnServer(player.name, player.cedula);
-            localStorage.setItem(SESSION_KEY, JSON.stringify({ name: player.name, cedula: player.cedula, cardNum: myCardNum, gameId: state.gameId }));
-          } else if (player && data.assignments) {
-            // Reconciliar si el servidor ya tiene otro cartón asignado a esta cédula
-            const found = Object.keys(data.assignments).find(k => String(data.assignments[k].cedula || "").trim() === String(player.cedula).trim());
-            if (found) myCardNum = Number(found);
+            localStorage.removeItem(SESSION_KEY);
+            openRegModal("El animador inició una nueva partida. Valida tu cédula para recibir cartón.");
+          } else if (player && myCardNum) {
+            const assigned = serverAssignments[String(myCardNum)];
+            if (!assigned || normCedula(assigned.cedula) !== normCedula(player.cedula)) {
+              myCardNum = null;
+              openRegModal("Tu cartón anterior ya no está asignado en esta partida.");
+            }
           }
         }
         document.getElementById("connBadge").textContent = "● En Línea";
@@ -262,36 +301,36 @@
     }
 
     document.getElementById("savePlayerBtn").addEventListener("click", async () => {
+      const cedula = normCedula(document.getElementById("inpCedula").value);
       const name = document.getElementById("inpName").value.trim();
-      const cedula = document.getElementById("inpCedula").value.trim();
-      const errEl = document.getElementById("regError");
-      if (!name || !cedula) { errEl.textContent = "Ingresa nombre y cédula."; return; }
+      if (!cedula || !name) { setRegError("Ingresa cédula y nombre completo."); return; }
+      const btn = document.getElementById("savePlayerBtn");
+      btn.disabled = true;
+      setRegError("");
       try {
         const assignedCard = await claimCardOnServer(name, cedula);
         player = { name, cedula };
         myCardNum = assignedCard;
+        sessionGameId = state.gameId || "";
         marked = new Set(["2,2"]);
-        localStorage.setItem(SESSION_KEY, JSON.stringify({ name, cedula, cardNum: myCardNum, gameId: state.gameId }));
+        localStorage.setItem(SESSION_KEY, JSON.stringify({ name, cedula, cardNum: myCardNum, gameId: sessionGameId }));
         document.getElementById("regModal").classList.remove("show");
         await syncRoom();
       } catch (err) {
-        errEl.textContent = err.message || "Error al reclamar cartón.";
+        setRegError(err.message || "Error al reclamar cartón.");
+      } finally {
+        btn.disabled = false;
       }
     });
 
-    document.getElementById("changePlayerBtn").addEventListener("click", openRegModal);
+    document.getElementById("changePlayerBtn").addEventListener("click", () => openRegModal(""));
     document.getElementById("claimBingoBtn").addEventListener("click", async () => {
       if (!player || !myCardNum) return;
       const called = state.called || [];
       const lastBall = called[called.length - 1] || 0;
-      await fetch(APPS_SCRIPT_URL, {
-        method: "POST",
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify({
-          action: "claimBingo", sala,
-          claim: { playerName: player.name, cedula: player.cedula, cardNum: myCardNum, claimedAt: Date.now() },
-          winner: { playerName: player.name, cedula: player.cedula, cardNum: myCardNum, winningBall: lastBall, turn: called.length }
-        })
+      await postAction("claimBingo", {
+        claim: { playerName: player.name, cedula: player.cedula, cardNum: myCardNum, claimedAt: Date.now() },
+        winner: { playerName: player.name, cedula: player.cedula, cardNum: myCardNum, winningBall: lastBall, turn: called.length }
       });
       alert("¡Grito de BINGO enviado al animador!");
     });
@@ -299,19 +338,15 @@
     (async function init() {
       try {
         const saved = JSON.parse(localStorage.getItem(SESSION_KEY) || "null");
-        if (saved && saved.name && saved.cedula) {
-          player = { name: saved.name, cedula: saved.cedula };
-          myCardNum = saved.cardNum || null;
+        if (saved && saved.name && saved.cedula && saved.cardNum && saved.gameId) {
+          player = { name: saved.name, cedula: normCedula(saved.cedula) };
+          myCardNum = Number(saved.cardNum);
+          sessionGameId = String(saved.gameId);
         }
       } catch (e) {}
       await syncRoom();
-      if (!player || !myCardNum) {
-        openRegModal();
-      } else {
-        try {
-          myCardNum = await claimCardOnServer(player.name, player.cedula);
-          renderAll();
-        } catch (e) { openRegModal(); }
+      if (!player || !myCardNum || (state.gameId && sessionGameId !== state.gameId)) {
+        openRegModal("");
       }
       setInterval(syncRoom, 2500);
     })();
