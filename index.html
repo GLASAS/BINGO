@@ -31,6 +31,12 @@
     .b-o { background: var(--o-col); color: #0f172a; }
     .btn { border: 1px solid var(--border); background: var(--bg-800); color: var(--text); padding: 8px 12px; border-radius: 10px; font-weight: 800; font-size: 0.78rem; cursor: pointer; }
     .wrap { max-width: 680px; margin: 0 auto; padding: 18px; }
+    .pause-box {
+      display: none; margin-bottom: 14px; padding: 14px 16px; border-radius: 16px;
+      background: rgba(245, 158, 11, 0.18); border: 1.5px solid #f59e0b; color: #fef3c7;
+      font-weight: 900; font-size: 0.9rem;
+    }
+    .pause-box.show { display: block; }
     .info-bar {
       display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px;
       background: rgba(17, 27, 48, 0.92); border: 1px solid var(--border); border-radius: 14px;
@@ -59,6 +65,7 @@
       background: linear-gradient(135deg, #6366f1, #4f46e5); color: #fff; font-size: 1rem; font-weight: 950; cursor: pointer;
     }
     .bingo-btn.gold { background: linear-gradient(135deg, #f59e0b, #d97706); color: #0f172a; }
+    .bingo-btn:disabled { opacity: 0.6; cursor: not-allowed; }
     .reg-modal { position: fixed; inset: 0; background: rgba(6, 10, 19, 0.92); display: none; align-items: center; justify-content: center; padding: 18px; z-index: 60; }
     .reg-modal.show { display: flex; }
     .reg-box { width: 100%; max-width: 420px; background: var(--bg-800); border: 1.5px solid #6366f1; border-radius: 20px; padding: 24px; }
@@ -82,6 +89,11 @@
   </header>
 
   <main class="wrap">
+    <div id="pauseBox" class="pause-box">
+      <div>⏸️ ¡JUEGO DETENIDO! Se cantó BINGO en la sala.</div>
+      <div id="pauseWinnerText" style="font-size:0.8rem;font-weight:800;margin-top:4px;">--</div>
+    </div>
+
     <div class="info-bar">
       <span id="roomLabel">Sala en disputa: Sala 1</span>
       <span id="capLabel">Cupo: 200 cartones</span>
@@ -134,7 +146,7 @@
   </div>
 
   <script>
-    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycby2JZZ0-DUf7jt2Zg6YNYeR0ll3pR2VMLeuAy1MhMt2UrM92zQSvuvvrB3YwIvczAHa/exec";
+    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxjts5a0i8E6t82Fo-Y16_eiX91FHtzPJnKHKDKJJWYxWkVQPqcU65vi4qn8lIrSv8s/exec";
     const ROOMS = ["sala_1","sala_2","sala_3","sala_4","sala_5","sala_6","sala_7","sala_8","sala_9","sala_10"];
     const paramSala = (new URLSearchParams(location.search).get("sala") || "sala_1").toLowerCase();
     const sala = ROOMS.includes(paramSala) ? paramSala : "sala_1";
@@ -250,6 +262,22 @@
         document.getElementById("playerNameLabel").textContent = "Invitado";
         document.getElementById("playerCedulaLabel").textContent = "CC: --";
       }
+
+      const w = state.gamePausedByWinner;
+      const pauseBox = document.getElementById("pauseBox");
+      const bingoBtn = document.getElementById("claimBingoBtn");
+      if (w) {
+        const cardTxt = w.cardNum ? `#${String(w.cardNum).padStart(4,"0")}` : "";
+        document.getElementById("pauseWinnerText").textContent = `Jugador: ${w.playerName || "Jugador"} ${cardTxt} — Esperando verificación del animador.`;
+        pauseBox.classList.add("show");
+        bingoBtn.disabled = true;
+        bingoBtn.textContent = "⏸️ JUEGO PAUSADO POR BINGO";
+      } else {
+        pauseBox.classList.remove("show");
+        bingoBtn.disabled = !player || !myCardNum;
+        bingoBtn.textContent = "📣 ¡GRITAR BINGO!";
+      }
+
       const called = state.called || [];
       document.getElementById("ballSub").textContent = "Han salido " + called.length + " de 75 balotas";
       const circle = document.getElementById("ballCircle");
@@ -325,14 +353,16 @@
 
     document.getElementById("changePlayerBtn").addEventListener("click", () => openRegModal(""));
     document.getElementById("claimBingoBtn").addEventListener("click", async () => {
-      if (!player || !myCardNum) return;
+      if (!player || !myCardNum || state.gamePausedByWinner) return;
       const called = state.called || [];
       const lastBall = called[called.length - 1] || 0;
-      await postAction("claimBingo", {
+      const res = await postAction("claimBingo", {
         claim: { playerName: player.name, cedula: player.cedula, cardNum: myCardNum, claimedAt: Date.now() },
         winner: { playerName: player.name, cedula: player.cedula, cardNum: myCardNum, winningBall: lastBall, turn: called.length }
       });
-      alert("¡Grito de BINGO enviado al animador!");
+      if (res && res.state) state = Object.assign({}, state, res.state);
+      renderAll();
+      alert("¡Grito de BINGO enviado al animador! El juego quedó pausado para todos.");
     });
 
     (async function init() {
@@ -348,7 +378,7 @@
       if (!player || !myCardNum || (state.gameId && sessionGameId !== state.gameId)) {
         openRegModal("");
       }
-      setInterval(syncRoom, 2500);
+      setInterval(syncRoom, 2000);
     })();
   </script>
 </body>
