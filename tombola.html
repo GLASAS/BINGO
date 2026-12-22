@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>V1553 Tómbola — Bingo 75</title>
+  <title>Tómbola — Bingo 75</title>
   <meta name="theme-color" content="#0b1120" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -198,7 +198,7 @@
 
     async function postApi(payload){
       const ctrl = new AbortController();
-      const t = setTimeout(() => ctrl.abort(), 9000);
+      const t = setTimeout(() => ctrl.abort(), 16000);
       try {
         const r = await fetch(APPS_SCRIPT_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({sala,hostId,...payload}),signal:ctrl.signal});
         return await r.json();
@@ -248,7 +248,7 @@
     async function sync(){
       if(busy) return;
       const ctrl = new AbortController();
-      const t = setTimeout(() => ctrl.abort(), 7000);
+      const t = setTimeout(() => ctrl.abort(), 12000);
       try{
         const r = await fetch(`${APPS_SCRIPT_URL}?sala=${sala}&_t=${Date.now()}`,{cache:"no-store",signal:ctrl.signal});
         const d = await r.json();
@@ -416,7 +416,7 @@
     document.getElementById("newGameBtn").addEventListener("click", triggerNewGame);
 
     window.addEventListener("storage", e => { if (e.key && e.key.includes(sala)) watchExternalTimerConfig(); });
-    sync(); setInterval(sync, 2000); setInterval(watchExternalTimerConfig, 1200);
+    sync(); setInterval(sync, 2500); setInterval(watchExternalTimerConfig, 1200);
   </script>
 </body>
 </html>
