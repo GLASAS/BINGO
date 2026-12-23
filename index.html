@@ -66,6 +66,9 @@
     .bingo-btn { width:100%; margin-top:14px; padding:14px; border:none; border-radius:14px; background:linear-gradient(135deg,#6366f1,#4f46e5); color:#fff; font-size:1rem; font-weight:950; cursor:pointer; touch-action:manipulation; }
     .bingo-btn.gold { background:linear-gradient(135deg,#f59e0b,#d97706); color:#0f172a; }
     .bingo-btn:disabled { opacity:.6; cursor:not-allowed; }
+    .validation-msg { display:none; margin-top:10px; padding:10px 12px; border-radius:12px; font-size:.82rem; font-weight:800; text-align:center; background:rgba(239,68,68,.15); border:1px solid rgba(239,68,68,.55); color:#fca5a5; }
+    .validation-msg.show { display:block; }
+    .validation-msg.ok { background:rgba(16,185,129,.16); border-color:#34d399; color:#a7f3d0; }
     .chat-box { margin-top:16px; background:rgba(17,27,48,.95); border:1px solid var(--border); border-radius:20px; padding:14px 16px; }
     .chat-list { margin-top:10px; max-height:170px; overflow-y:auto; display:flex; flex-direction:column; gap:6px; }
     .chat-row { padding:8px 10px; border-radius:10px; background:var(--bg-950); border:1px solid var(--border); font-size:.8rem; }
@@ -152,6 +155,7 @@
       </div>
       <div id="cardGrid" class="grid-body"></div>
       <button type="button" class="bingo-btn gold" id="claimBingoBtn">📣 ¡GRITAR BINGO!</button>
+      <div id="validationMsg" class="validation-msg"></div>
     </section>
 
     <section class="chat-box">
@@ -226,8 +230,20 @@
     let roomMessages = [];
     let lastNotifiedMsgId = localStorage.getItem("bingo_last_msg_" + sala) || "";
     let lastRouletteRoundId = "";
+
+    const PATTERN_ALIAS = {
+      line:"line", linea:"line",
+      four_corners:"four_corners", corners:"four_corners", cuatro_esquinas:"four_corners",
+      x_pattern:"x_pattern", x:"x_pattern", letra_x:"x_pattern",
+      g_pattern:"g_pattern", g:"g_pattern", letra_g:"g_pattern",
+      full_card:"full_card", full:"full_card", carton_lleno:"full_card"
+    };
     const PATTERN_NAMES = { line:"Línea", four_corners:"4 Esquinas", x_pattern:"Letra X", g_pattern:"Letra G", full_card:"Cartón Lleno" };
 
+    function normalizePattern(p){
+      const k = String(p || "line").trim().toLowerCase().replace(/\s+/g, "_");
+      return PATTERN_ALIAS[k] || "line";
+    }
     function pad4(n){ return String(n).padStart(4,"0"); }
     function letterOf(n){ return n<=15?"B":n<=30?"I":n<=45?"N":n<=60?"G":"O"; }
     function roomTitle(){ return sala.replace("_"," ").replace(/\b\w/g,m=>m.toUpperCase()); }
@@ -302,6 +318,14 @@
     }
     function setConn(txt, color){ const el = document.getElementById("connBadge"); el.textContent=txt; el.style.color=color; }
 
+    function setValidationMsg(msg, isOk){
+      const el = document.getElementById("validationMsg");
+      if(!el) return;
+      if(!msg){ el.textContent=""; el.className="validation-msg"; return; }
+      el.textContent = msg;
+      el.className = "validation-msg show" + (isOk ? " ok" : "");
+    }
+
     function mulberry32(seed){
       let a = seed >>> 0;
       return function(){ a|=0; a=(a+0x6d2b79f5)|0; let t=Math.imul(a^(a>>>15),1|a); t=(t+Math.imul(t^(t>>>7),61|t))^t; return ((t^(t>>>14))>>>0)/4294967296; };
@@ -317,6 +341,62 @@
       const grid=[];
       for(let r=0;r<5;r++){ const row=[]; for(let c=0;c<5;c++) row.push(r===2&&c===2?"FREE":cols[c][r]); grid.push(row); }
       return { cardNum, serial:"BM-"+pad4(cardNum)+"-"+(((cardNum*4391)%8999)+1000), grid };
+    }
+
+    function validatePlayerBingoLocal(){
+      if(!player || !player.cedula || !myCardNum){
+        return { ok:false, reason:"Debes validar tu cédula y tener un cartón asignado." };
+      }
+      if(state.roomOpen === false){
+        return { ok:false, reason:"La sala está cerrada." };
+      }
+      if(state.verifiedWinner){
+        return { ok:false, reason:"La partida ya tiene un ganador validado." };
+      }
+      if(state.gamePausedByWinner){
+        return { ok:false, reason:"Ya hay un reclamo de BINGO en verificación." };
+      }
+
+      const card = generateCard(myCardNum);
+      const calledSet = new Set((state.called || []).map(Number));
+      const uncalledMarked = [];
+      const hit = card.grid.map((row, r) => row.map((val, c) => {
+        if(r===2 && c===2) return true;
+        const n = Number(val);
+        const isMarked = marked.has(r+","+c);
+        if(isMarked && !calledSet.has(n)) uncalledMarked.push(n);
+        return calledSet.has(n);
+      }));
+
+      if(uncalledMarked.length > 0){
+        return { ok:false, reason:"Algún número marcado aún no ha salido en la tómbola (" + uncalledMarked.join(", ") + ")." };
+      }
+
+      const pat = normalizePattern(state.pattern || "line");
+      const allHit = coords => coords.every(([r,c]) => hit[r][c]);
+      let patternOk = false;
+
+      if(pat === "full_card"){
+        patternOk = hit.every(row => row.every(Boolean));
+      } else if(pat === "four_corners"){
+        patternOk = allHit([[0,0],[0,4],[4,0],[4,4]]);
+      } else if(pat === "x_pattern"){
+        patternOk = allHit([[0,0],[1,1],[2,2],[3,3],[4,4],[0,4],[1,3],[3,1],[4,0]]);
+      } else if(pat === "g_pattern"){
+        patternOk = allHit([[0,0],[0,1],[0,2],[0,3],[0,4],[1,0],[2,0],[3,0],[4,0],[4,1],[4,2],[4,3],[4,4],[2,2],[2,3],[2,4],[3,4]]);
+      } else {
+        const rowOk = hit.some(row => row.every(Boolean));
+        const colOk = [0,1,2,3,4].some(c => [0,1,2,3,4].every(r => hit[r][c]));
+        const d1Ok = [0,1,2,3,4].every(i => hit[i][i]);
+        const d2Ok = [0,1,2,3,4].every(i => hit[i][4-i]);
+        patternOk = rowOk || colOk || d1Ok || d2Ok;
+      }
+
+      if(!patternOk){
+        return { ok:false, reason:"Tu cartón aún no completa la figura activa (" + (PATTERN_NAMES[pat] || "Línea") + ") con las balotas salidas." };
+      }
+
+      return { ok:true, pattern:pat };
     }
 
     function xhrRequest(method, url, bodyText, timeoutMs){
@@ -386,6 +466,7 @@
           if(state.roomOpen === false) return;
           const k = el.getAttribute("data-r")+","+el.getAttribute("data-c");
           if(marked.has(k)) marked.delete(k); else marked.add(k);
+          setValidationMsg("");
           saveMarks();
           renderCard();
         });
@@ -497,11 +578,39 @@
       return true;
     }
 
+    function renderBalls(){
+      const called = Array.isArray(state.called) ? state.called.map(Number) : [];
+      const circle = document.getElementById("ballCircle");
+      circle.className = "ball-circle";
+      if(!called.length){
+        document.getElementById("ballLetter").textContent = "--";
+        document.getElementById("ballNum").textContent = "--";
+        document.getElementById("ballTitle").textContent = "Esperando balota...";
+        document.getElementById("ballSub").textContent = "Han salido 0 de 75 balotas";
+        document.getElementById("recentList").innerHTML = "";
+        return;
+      }
+      const last = called[called.length - 1];
+      const L = letterOf(last);
+      circle.classList.add("b-" + L.toLowerCase());
+      document.getElementById("ballLetter").textContent = L;
+      document.getElementById("ballNum").textContent = last;
+      document.getElementById("ballTitle").textContent = `Balota ${L}-${last} (Turno #${called.length})`;
+      document.getElementById("ballSub").textContent = `Han salido ${called.length} de 75 balotas`;
+      const recent = called.slice(-5).reverse();
+      document.getElementById("recentList").innerHTML = recent.map((n, idx)=>{
+        const lt = letterOf(n);
+        return `<div class="mini-ball b-${lt.toLowerCase()} ${idx===0?"latest":""}"><span class="ml">${lt}</span><span class="mn">${n}</span></div>`;
+      }).join("");
+    }
+
     function renderAll(){
+      const pat = normalizePattern(state.pattern || "line");
+      state.pattern = pat;
       const bingoPrize = (state.prizes && state.prizes.bingoPrize) || "Premio de Bingo";
       document.getElementById("roomLabel").textContent = "Sala en disputa: " + roomTitle();
       document.getElementById("capLabel").textContent = "Cupo: " + (state.maxCards || 200) + " cartones";
-      document.getElementById("patternLabel").textContent = PATTERN_NAMES[state.pattern] || "Línea";
+      document.getElementById("patternLabel").textContent = PATTERN_NAMES[pat] || "Línea";
       document.getElementById("bingoPrizeBadge").textContent = "🏆 Premio Bingo: " + bingoPrize;
       if(player && myCardNum){
         document.getElementById("playerNameLabel").textContent = player.name;
@@ -511,6 +620,9 @@
         document.getElementById("playerCedulaLabel").textContent = "CC: --";
       }
 
+      renderBalls();
+      renderCard();
+      renderPlayerMessages();
       renderPlayerRoulette(state.roulette);
       if(applyRoomClosedState()) return;
 
@@ -523,81 +635,83 @@
         document.getElementById("pauseWinnerText").textContent = `Jugador: ${w.playerName||"Jugador"} ${w.cardNum?`#${pad4(w.cardNum)}`:""} — Esperando verificación.`;
         pauseBox.classList.add("show"); bingoBtn.disabled = true; bingoBtn.textContent = "⏸️ JUEGO PAUSADO POR BINGO";
       } else {
-        pauseBox.classList.remove("show"); bingoBtn.disabled = !player || !myCardNum; bingoBtn.textContent = "📣 ¡GRITAR BINGO!";
+        pauseBox.classList.remove("show"); bingoBtn.disabled = isClaiming || !player || !myCardNum; bingoBtn.textContent = isClaiming ? "⏳ VALIDANDO..." : "📣 ¡GRITAR BINGO!";
       }
 
       const vw = state.verifiedWinner;
       const wModal = document.getElementById("winnerModal");
       if(vw){
         const key = `${state.gameId}_${vw.cedula||""}_${vw.cardNum||""}_${vw.verifiedAt||""}`;
-        const wonPrize = vw.prizeText || bingoPrize;
         document.getElementById("winnerName").textContent = `${vw.playerName||"Ganador"} ${vw.cardNum?`#${pad4(vw.cardNum)}`:""}`;
-        document.getElementById("winnerSub").textContent = `CC: ${vw.cedula||"--"} · Turno #${vw.turn||(state.called||[]).length} · Balota ${vw.winningBall||"--"}`;
-        document.getElementById("winnerPrize").textContent = `🏆 Se acaba de ganar: ${wonPrize}`;
+        document.getElementById("winnerSub").textContent = `CC: ${vw.cedula||"--"} · Turno #${vw.turn||state.called.length} · Balota ${vw.winningBall||"--"}`;
+        document.getElementById("winnerPrize").textContent = "🏆 Premio: " + (vw.prize || bingoPrize);
         if(key !== winnerDismissedKey) wModal.classList.add("show");
-      } else wModal.classList.remove("show");
-
-      const called = state.called || [];
-      document.getElementById("ballSub").textContent = `Han salido ${called.length} de 75 balotas`;
-      const circle = document.getElementById("ballCircle");
-      circle.className = "ball-circle";
-      if(!called.length){
-        document.getElementById("ballLetter").textContent="--"; document.getElementById("ballNum").textContent="--";
-        document.getElementById("ballTitle").textContent="Esperando balota..."; document.getElementById("recentList").innerHTML="";
       } else {
-        const last = called[called.length-1], L = letterOf(last);
-        circle.classList.add("b-"+L.toLowerCase());
-        document.getElementById("ballLetter").textContent=L; document.getElementById("ballNum").textContent=last;
-        document.getElementById("ballTitle").textContent=`Balota ${L}-${last} (Turno #${called.length})`;
-        document.getElementById("recentList").innerHTML = called.slice(-5).reverse().map((n,idx)=>{
-          const lt = letterOf(n);
-          return `<span class="mini-ball b-${lt.toLowerCase()} ${idx===0?"latest":""}"><span class="ml">${lt}</span><span class="mn">${n}</span></span>`;
-        }).join("");
+        wModal.classList.remove("show");
       }
-      renderCard();
-      renderPlayerMessages();
     }
 
-    async function syncRoom(){
-      if(isSyncing || isClaiming) return;
+    async function sync(){
+      if(isSyncing) return;
       isSyncing = true;
       try{
-        const data = await xhrRequest("GET", `${APPS_SCRIPT_URL}?sala=${encodeURIComponent(sala)}&summary=0&_t=${Date.now()}`, null, 9000);
-        if(data && data.state){
-          const rouletteData = data.roulette || data.state.roulette || null;
-          const prizesData = data.prizes || data.state.prizes || state.prizes;
-          const serverGameId = String(data.state.gameId || "");
-
-          state = Object.assign({}, state, data.state, {
-            roomOpen: data.roomOpen !== false && data.state.roomOpen !== false,
-            roulette: rouletteData,
-            prizes: prizesData
+        const url = `${APPS_SCRIPT_URL}?sala=${encodeURIComponent(sala)}&summary=0&_t=${Date.now()}&_v=2`;
+        const d = await xhrRequest("GET", url, null, 10000);
+        if(d && d.state){
+          const prevGameId = state.gameId;
+          state = Object.assign({}, state, d.state, {
+            pattern: normalizePattern(d.state.pattern || d.pattern || state.pattern),
+            roomOpen: d.roomOpen !== false && d.state.roomOpen !== false,
+            called: Array.isArray(d.state.called) ? d.state.called.map(Number) : []
           });
-          if(Array.isArray(data.messages)) roomMessages = data.messages;
-
-          if(player && myCardNum){
-            const assigned = (data.assignments||{})[String(myCardNum)];
-            const sameGame = !sessionGameId || !serverGameId || sessionGameId === serverGameId;
-            if(!sameGame){
-              clearLocalSession(true);
-              openRegModal("Se inició un nuevo bingo. Ingresa cédula y nombre para recibir cartón.");
-            } else if(assigned && normCedula(assigned.cedula) === normCedula(player.cedula)){
-              sessionGameId = serverGameId || sessionGameId;
-              player.name = assigned.name || player.name;
-              saveSession();
-              document.getElementById("regModal").classList.remove("show");
-            } else if(assigned && normCedula(assigned.cedula) !== normCedula(player.cedula)){
-              clearLocalSession(false);
-              openRegModal("Tu sesión anterior cambió. Ingresa cédula y nombre.");
-            }
+          if(state.gameId && sessionGameId && state.gameId !== sessionGameId){
+            sessionGameId = state.gameId;
+            marked = new Set(["2,2"]);
+            saveSession();
+          } else if(state.gameId && !sessionGameId && myCardNum){
+            sessionGameId = state.gameId;
+            saveSession();
+          }
+          if(prevGameId && state.gameId && prevGameId !== state.gameId){
+            winnerDismissedKey = "";
           }
         }
+        if(Array.isArray(d && d.messages)) roomMessages = d.messages;
         setConn("● En Línea", "#34d399");
-      } catch(e){ setConn("● " + (e && e.message ? e.message : "Reconectando..."), "#fcd34d"); }
-      finally { isSyncing = false; }
-      renderAll();
+        renderAll();
+      } catch(e){
+        setConn("● Reconectando...", "#fbbf24");
+      } finally {
+        isSyncing = false;
+      }
     }
 
+    document.getElementById("savePlayerBtn").addEventListener("click", async ()=>{
+      if(state.roomOpen === false) return openRegModal("Sala cerrada por el animador.");
+      const cedula = normCedula(document.getElementById("inpCedula").value);
+      const name = String(document.getElementById("inpName").value || "").trim();
+      if(!cedula || cedula.length < 4) return setRegError("Ingresa un número de cédula válido.");
+      if(!name || name.length < 2) return setRegError("Ingresa tu nombre completo.");
+      const btn = document.getElementById("savePlayerBtn");
+      btn.disabled = true; btn.textContent = "⏳ Validando..."; setRegError("");
+      try{
+        const res = await claimCardOnServer(name, cedula);
+        player = { name, cedula };
+        myCardNum = Number(res.cardNum);
+        sessionGameId = String(res.gameId || state.gameId || "");
+        marked = loadSavedMarks(sessionGameId, myCardNum);
+        saveSession();
+        document.getElementById("regModal").classList.remove("show");
+        setValidationMsg("");
+        renderAll();
+      } catch(e){
+        setRegError(e && e.message ? e.message : "Error al validar cédula.");
+      } finally {
+        btn.disabled = false; btn.textContent = "🎟️ Validar Cédula y Recibir Cartón";
+      }
+    });
+
+    document.getElementById("changePlayerBtn").addEventListener("click", ()=>openRegModal(""));
     document.getElementById("dismissToastBtn").addEventListener("click", ()=>document.getElementById("toastBanner").classList.remove("show"));
     document.getElementById("closePlayerWinnerBtn").addEventListener("click", ()=>{
       const vw = state.verifiedWinner;
@@ -605,51 +719,46 @@
       document.getElementById("winnerModal").classList.remove("show");
     });
 
-    document.getElementById("savePlayerBtn").addEventListener("click", async ()=>{
-      if(isClaiming || state.roomOpen === false) return;
-      const cedula = normCedula(document.getElementById("inpCedula").value);
-      const name = document.getElementById("inpName").value.trim();
-      if(!cedula || !name){ setRegError("Ingresa cédula (solo números) y nombre completo."); return; }
-      const btn = document.getElementById("savePlayerBtn");
-      const prevText = btn.textContent;
-      isClaiming = true; btn.disabled = true; btn.textContent = "⏳ Validando..."; setRegError("");
-      try{
-        const result = await claimCardOnServer(name, cedula);
-        const nextGameId = result.gameId || state.gameId || "";
-        const sameCard = myCardNum === result.cardNum && sessionGameId === nextGameId;
-        player = { name, cedula };
-        myCardNum = result.cardNum;
-        sessionGameId = nextGameId;
-        marked = sameCard ? marked : loadSavedMarks(sessionGameId, myCardNum);
-        saveSession();
-        document.getElementById("regModal").classList.remove("show");
-        renderAll();
-      } catch(err){ setRegError((err && err.message) || "Error al validar cédula."); }
-      finally { isClaiming = false; btn.disabled = false; btn.textContent = prevText; }
-    });
-
-    document.getElementById("changePlayerBtn").addEventListener("click", ()=>openRegModal(""));
     document.getElementById("claimBingoBtn").addEventListener("click", async ()=>{
-      if(state.roomOpen === false || !player || !myCardNum || state.gamePausedByWinner || state.verifiedWinner) return;
-      const called = state.called || [];
-      const res = await postAction("claimBingo", {
-        claim:{ playerName:player.name, cedula:player.cedula, cardNum:myCardNum, markedCells:Array.from(marked), claimedAt:Date.now() },
-        winner:{ playerName:player.name, cedula:player.cedula, cardNum:myCardNum, winningBall:called[called.length-1]||0, turn:called.length }
-      });
-      if(res && res.state) state = Object.assign({}, state, res.state);
+      if(isClaiming) return;
+      await sync();
+      const check = validatePlayerBingoLocal();
+      if(!check.ok){
+        setValidationMsg("❌ " + check.reason, false);
+        return;
+      }
+      isClaiming = true;
+      setValidationMsg("⏳ Enviando reclamo de BINGO a la mesa...", true);
       renderAll();
-      alert("¡Grito de BINGO enviado al animador!");
+      try{
+        const called = state.called || [];
+        const res = await postAction("claimBingo", {
+          playerName: player.name,
+          cedula: player.cedula,
+          cardNum: myCardNum,
+          pattern: check.pattern,
+          turn: called.length,
+          winningBall: called.length ? called[called.length - 1] : null
+        });
+        if(res && res.ok){
+          setValidationMsg("✅ Reclamo enviado. Espera la validación del animador.", true);
+          await sync();
+        } else {
+          setValidationMsg("❌ " + ((res && res.message) || "No se pudo registrar el reclamo."), false);
+        }
+      } catch(e){
+        setValidationMsg("❌ Error de conexión al cantar BINGO.", false);
+      } finally {
+        isClaiming = false;
+        renderAll();
+      }
     });
 
-    (async function init(){
-      const hadSession = restoreSessionFromStorage();
-      renderAll();
-      await syncRoom();
-      if(!hadSession || !player || !myCardNum){
-        openRegModal(state.roomOpen === false ? "Sala cerrada por el animador." : "");
-      }
-      setInterval(syncRoom, 3500);
-    })();
+    const restored = restoreSessionFromStorage();
+    renderAll();
+    if(!restored) openRegModal("");
+    sync();
+    setInterval(sync, 3500);
   </script>
 </body>
 </html>
