@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>V1005 Tablero Maestro — Bingo 75</title>
+  <title>V1006 Tablero Maestro — Bingo 75</title>
   <meta name="theme-color" content="#0b1120" />
   <link rel="icon" type="image/jpeg" href="./bingo.jpeg" />
   <style>
@@ -205,6 +205,14 @@
         localStorage.setItem(PREF_KEY, JSON.stringify(Object.assign({}, cur, patch)));
       } catch (e) {}
     }
+    function notifyRoomChannel(payload) {
+      if (typeof BroadcastChannel === "undefined") return;
+      try {
+        const ch = new BroadcastChannel("bingo_room_" + sala);
+        ch.postMessage(Object.assign({ sala, ts: Date.now() }, payload));
+        ch.close();
+      } catch (e) {}
+    }
 
     const savedPref = loadPrefs();
     let state = {
@@ -348,10 +356,8 @@
       const mask = PATTERN_MASKS[pat] || PATTERN_MASKS.line;
       document.getElementById("patternMini").innerHTML = mask.map(v => `<span class="${v ? "on" : ""}"></span>`).join("");
       document.getElementById("patternText").textContent = PATTERN_NAMES[pat] || "Línea";
-      const patSel = document.getElementById("patternSel");
-      patSel.value = pat;
-      const maxSel = document.getElementById("maxCardsSel");
-      maxSel.value = String(state.maxCards || 200);
+      document.getElementById("patternSel").value = pat;
+      document.getElementById("maxCardsSel").value = String(state.maxCards || 200);
       renderTimerUi();
     }
 
@@ -557,7 +563,8 @@
       const nextPat = normalizePattern(ev.target.value);
       state.pattern = nextPat;
       patternLockUntil = Date.now() + 25000;
-      savePrefs({ pattern: nextPat });
+      savePrefs({ pattern: nextPat, patternUpdatedAt: Date.now() });
+      notifyRoomChannel({ type: "pattern", pattern: nextPat });
       renderPatternMini();
       renderPlayersTable();
       renderMiniCard();
@@ -570,7 +577,7 @@
       const nextMax = Number(ev.target.value) || 200;
       state.maxCards = nextMax;
       maxCardsLockUntil = Date.now() + 25000;
-      savePrefs({ maxCards: nextMax });
+      savePrefs({ maxCards: nextMax, maxCardsUpdatedAt: Date.now() });
       renderPatternMini();
       try {
         await postAction({ action: "setMaxCards", maxCards: nextMax, state: { maxCards: nextMax } });
@@ -582,7 +589,8 @@
         const sec = Number(btn.getAttribute("data-sec")) || 1;
         state.timerSec = sec;
         timerLockUntil = Date.now() + 25000;
-        savePrefs({ timerSec: sec });
+        savePrefs({ timerSec: sec, timerUpdatedAt: Date.now() });
+        notifyRoomChannel({ type: "timer", timerSec: sec, cooldownSec: sec, waitSec: sec });
         renderTimerUi();
         try {
           await postAction({
