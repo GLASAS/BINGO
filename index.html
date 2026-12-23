@@ -83,10 +83,10 @@
     .marquee-fallback { width:100%; height:100%; display:flex; align-items:center; justify-content:center; background:radial-gradient(circle,#6d28d9 0%,#1e1b4b 75%); }
     .marquee-sign { padding:12px 26px; border-radius:14px; background:linear-gradient(180deg,#dc2626,#7f1d1d); border:3px solid #fde68a; font-size:2.1rem; font-weight:950; letter-spacing:4px; color:#fef08a; }
     .winner-meta { margin-top:14px; background:rgba(6,10,19,.72); border:1px solid rgba(251,191,36,.35); border-radius:14px; padding:12px; }
-    #rouletteOverlay { position:fixed; inset:0; background:rgba(6,10,19,.92); display:none; align-items:center; justify-content:center; padding:18px; z-index:90; }
+    #rouletteOverlay { position:fixed; inset:0; background:rgba(6,10,19,.92); display:none; align-items:center; justify-content:center; padding:18px; z-index:9999; }
     #rouletteOverlay.show { display:flex; }
     .roulette-panel { width:100%; max-width:420px; background:rgba(17,27,48,.98); border:2px solid #f59e0b; border-radius:22px; padding:20px; text-align:center; position:relative; }
-    .roulette-pointer { width:0; height:0; border-left:12px solid transparent; border-right:12px solid transparent; border-top:24px solid #f59e0b; margin:8px auto -14px; position:relative; z-index:2; }
+    .roulette-pointer { width:0; height:0; border-left:12px solid transparent; border-right:12px solid transparent; border-top:24px solid #f59e0b; margin:4px auto -18px; position:relative; z-index:3; }
   </style>
 </head>
 <body>
@@ -207,12 +207,20 @@
     const paramSala = (new URLSearchParams(location.search).get("sala") || "sala_1").toLowerCase();
     const sala = ROOMS.includes(paramSala) ? paramSala : "sala_1";
     const SESSION_KEY = "bingo_glasas_player_" + sala;
+    const DEVICE_KEY = "bingo_glasas_device_id_v1";
+
+    let deviceId = localStorage.getItem(DEVICE_KEY) || "";
+    if (!deviceId) {
+      deviceId = "dev_" + Math.random().toString(36).slice(2, 12) + "_" + Date.now().toString(36);
+      try { localStorage.setItem(DEVICE_KEY, deviceId); } catch (e) {}
+    }
 
     let player = null, myCardNum = null, sessionGameId = "", winnerDismissedKey = "";
     let isClaiming = false, isSyncing = false, marked = new Set(["2,2"]);
     let state = { gameId:"", roomOpen:true, called:[], pattern:"line", maxCards:200, gamePausedByWinner:null, verifiedWinner:null, roulette:null };
     let roomMessages = [];
     let lastNotifiedMsgId = localStorage.getItem("bingo_last_msg_" + sala) || "";
+    let lastRouletteRoundId = "";
     const PATTERN_NAMES = { line:"Línea", four_corners:"4 Esquinas", x_pattern:"Letra X", g_pattern:"Letra G", full_card:"Cartón Lleno" };
 
     function pad4(n){ return String(n).padStart(4,"0"); }
@@ -265,11 +273,11 @@
     }
 
     async function postAction(action, extra){
-      return await xhrRequest("POST", APPS_SCRIPT_URL, JSON.stringify(Object.assign({action, sala}, extra||{})), 15000);
+      return await xhrRequest("POST", APPS_SCRIPT_URL, JSON.stringify(Object.assign({action, sala, deviceId}, extra||{})), 15000);
     }
 
     async function claimCardOnServer(name, cedula){
-      const data = await postAction("claimCard", { name, cedula, playerName: name });
+      const data = await postAction("claimCard", { name, cedula, playerName: name, deviceId });
       if(data && data.ok && data.cardNum){
         return { cardNum: Number(data.cardNum), gameId: (data.state && data.state.gameId) || state.gameId || "" };
       }
@@ -375,22 +383,36 @@
       const overlay = document.getElementById("rouletteOverlay");
       const winBox = document.getElementById("playerRouletteWinner");
       const statusEl = document.getElementById("rouletteStatusText");
-      if(!overlay) return;
+      const canvas = document.getElementById("playerWheel");
+      if(!overlay || !canvas) return;
       if(!r || r.active !== true){
         overlay.classList.remove("show");
-        winBox.style.display = "none";
+        overlay.style.display = "none";
+        if(winBox) winBox.style.display = "none";
+        lastRouletteRoundId = "";
         return;
       }
+      overlay.style.display = "flex";
       overlay.classList.add("show");
-      drawPlayerWheel(r.participants || [], Number(r.rotation || 0));
+      const roundId = String(r.roundId || "");
+      const isNewRound = roundId && roundId !== lastRouletteRoundId;
+      if(isNewRound) lastRouletteRoundId = roundId;
+      drawPlayerWheel(r.participants || [], null);
+      const dur = Math.max(800, Number(r.durationMs || 4200));
+      canvas.style.transition = isNewRound ? `transform ${dur}ms cubic-bezier(.15,.85,.2,1)` : "none";
+      requestAnimationFrame(()=>{
+        canvas.style.transform = `rotate(${Number(r.rotation || 0)}deg)`;
+      });
       if(r.winner && r.winner.name){
-        statusEl.textContent = "¡Tenemos ganador!";
-        winBox.style.display = "block";
-        document.getElementById("playerRouletteWinnerName").textContent = r.winner.name;
-        document.getElementById("playerRouletteWinnerSub").textContent = `Cédula: ${r.winner.cedula||"--"} · Cartón #${pad4(r.winner.cardNum||0)}`;
+        if(statusEl) statusEl.textContent = "¡Tenemos ganador!";
+        if(winBox){
+          winBox.style.display = "block";
+          document.getElementById("playerRouletteWinnerName").textContent = r.winner.name;
+          document.getElementById("playerRouletteWinnerSub").textContent = `Cédula: ${r.winner.cedula||"--"} · Cartón #${pad4(r.winner.cardNum||0)}`;
+        }
       } else {
-        statusEl.textContent = r.spinning ? "Girando ruleta..." : "Sorteo listo en sala";
-        winBox.style.display = "none";
+        if(statusEl) statusEl.textContent = r.spinning ? "Girando ruleta..." : "Sorteo listo en sala";
+        if(winBox) winBox.style.display = "none";
       }
     }
 
