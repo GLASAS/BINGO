@@ -3,111 +3,54 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>V0645 Tablero Maestro — Bingo 75</title>
+  <title>Tablero Maestro — Bingo 75</title>
   <meta name="theme-color" content="#0b1120" />
   <link rel="icon" type="image/jpeg" href="./bingo.jpeg" />
   <style>
-    :root {
-      --bg-950:#060a13; --bg-900:#0b1120; --bg-800:#111b30; --border:#243454;
-      --text:#f8fafc; --muted:#94a3b8;
-    }
+    :root { --bg-950:#060a13; --bg-900:#0b1120; --bg-800:#111b30; --border:#243454; --text:#f8fafc; --muted:#94a3b8; }
     * { box-sizing:border-box; margin:0; padding:0; }
-    body {
-      font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
-      background:radial-gradient(circle at top,#111c36 0%,var(--bg-950) 72%);
-      color:var(--text); min-height:100dvh;
-      padding-bottom:calc(48px + env(safe-area-inset-bottom));
-    }
-    .topbar {
-      display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px;
-      padding:12px 18px; background:rgba(11,17,32,.96); border-bottom:1px solid var(--border);
-      position:sticky; top:0; z-index:25;
-    }
+    body { font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; background:radial-gradient(circle at top,#111c36 0%,var(--bg-950) 72%); color:var(--text); min-height:100dvh; padding-bottom:calc(48px + env(safe-area-inset-bottom)); }
+    .topbar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; padding:12px 18px; background:rgba(11,17,32,.96); border-bottom:1px solid var(--border); position:sticky; top:0; z-index:25; }
     .status-dot { font-size:.78rem; font-weight:800; color:#34d399; margin-left:8px; }
     .nav-group { display:flex; flex-wrap:wrap; gap:8px; }
-    .btn {
-      border:1px solid var(--border); background:var(--bg-800); color:var(--text);
-      padding:8px 12px; border-radius:10px; font-weight:800; font-size:.78rem;
-      text-decoration:none; cursor:pointer;
-    }
+    .btn { border:1px solid var(--border); background:var(--bg-800); color:var(--text); padding:8px 12px; border-radius:10px; font-weight:800; font-size:.78rem; text-decoration:none; cursor:pointer; }
     .btn-gold { background:linear-gradient(135deg,#f59e0b,#d97706); border-color:#fcd34d; color:#0f172a; }
     .btn-ok { background:rgba(16,185,129,.2); border-color:#34d399; color:#a7f3d0; }
     .wrap { max-width:1180px; margin:0 auto; padding:18px; display:flex; flex-direction:column; gap:16px; }
-    .panel {
-      background:rgba(17,27,48,.94); border:1px solid var(--border);
-      border-radius:18px; padding:16px;
-    }
-    .claim-bar {
-      display:none; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;
-      padding:14px 16px; border-radius:14px;
-      background:rgba(245,158,11,.15); border:1.5px solid #f59e0b; color:#fef3c7;
-    }
+    .panel { background:rgba(17,27,48,.94); border:1px solid var(--border); border-radius:18px; padding:16px; }
+    .claim-bar { display:none; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; padding:14px 16px; border-radius:14px; background:rgba(245,158,11,.15); border:1.5px solid #f59e0b; color:#fef3c7; }
     .claim-bar.show { display:flex; }
-    .controls-row {
-      display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px;
-      margin-bottom:14px;
-    }
+    .controls-row { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; margin-bottom:14px; }
     .controls-left { display:flex; flex-wrap:wrap; align-items:center; gap:8px; font-size:.82rem; font-weight:800; }
-    select, input[type="text"], input[type="number"] {
-      background:var(--bg-950); color:var(--text); border:1px solid var(--border);
-      border-radius:9px; padding:7px 10px; font-weight:800; font-size:.82rem;
-    }
-    .pattern-box {
-      display:flex; align-items:center; gap:10px; background:var(--bg-950);
-      border:1px solid var(--border); border-radius:12px; padding:8px 12px;
-    }
+    select, input[type="text"], input[type="number"] { background:var(--bg-950); color:var(--text); border:1px solid var(--border); border-radius:9px; padding:7px 10px; font-weight:800; font-size:.82rem; }
+    .pattern-box { display:flex; align-items:center; gap:10px; background:var(--bg-950); border:1px solid var(--border); border-radius:12px; padding:8px 12px; }
     .pattern-mini { display:grid; grid-template-columns:repeat(5,10px); gap:2px; }
     .pattern-mini span { width:10px; height:10px; border-radius:2px; background:#1e293b; }
     .pattern-mini span.on { background:#22c55e; }
     .pattern-mini span.free { background:#f59e0b; }
     .board-grid { display:flex; flex-direction:column; gap:6px; }
     .board-row { display:grid; grid-template-columns:42px repeat(15,minmax(0,1fr)); gap:5px; }
-    .letter-cell {
-      border-radius:8px; display:grid; place-items:center; font-weight:950; font-size:.84rem;
-    }
-    .col-B { background:#2563eb; color:#fff; }
-    .col-I { background:#e11d48; color:#fff; }
-    .col-N { background:#e2e8f0; color:#0f172a; }
-    .col-G { background:#16a34a; color:#fff; }
-    .col-O { background:#f59e0b; color:#0f172a; }
-    .num-cell {
-      height:36px; border-radius:8px; background:var(--bg-950); border:1px solid var(--border);
-      display:grid; place-items:center; font-size:.82rem; font-weight:800; color:#94a3b8;
-    }
-    .num-cell.called {
-      background:linear-gradient(135deg,#10b981,#059669); color:#fff; border-color:#6ee7b7;
-    }
+    .letter-cell { border-radius:8px; display:grid; place-items:center; font-weight:950; font-size:.84rem; }
+    .col-B { background:#2563eb; color:#fff; } .col-I { background:#e11d48; color:#fff; } .col-N { background:#e2e8f0; color:#0f172a; } .col-G { background:#16a34a; color:#fff; } .col-O { background:#f59e0b; color:#0f172a; }
+    .num-cell { height:36px; border-radius:8px; background:var(--bg-950); border:1px solid var(--border); display:grid; place-items:center; font-size:.82rem; font-weight:800; color:#94a3b8; }
+    .num-cell.called { background:linear-gradient(135deg,#10b981,#059669); color:#fff; border-color:#6ee7b7; }
     .search-inp { width:100%; margin:10px 0 12px; padding:11px 14px !important; }
     .table-wrap { overflow-x:auto; }
     table { width:100%; border-collapse:collapse; font-size:.85rem; }
     th, td { padding:10px 12px; border-bottom:1px solid rgba(36,52,84,.65); text-align:left; }
     th { color:var(--muted); font-size:.74rem; text-transform:uppercase; letter-spacing:.5px; }
-    tbody tr { cursor:pointer; }
-    tbody tr:hover { background:rgba(99,102,241,.14); }
-
-    .modal {
-      position:fixed; inset:0; background:rgba(6,10,19,.86);
-      display:none; align-items:center; justify-content:center; padding:18px; z-index:70;
-    }
+    tbody tr { cursor:pointer; } tbody tr:hover { background:rgba(99,102,241,.14); }
+    .modal { position:fixed; inset:0; background:rgba(6,10,19,.86); display:none; align-items:center; justify-content:center; padding:18px; z-index:70; }
     .modal.show { display:flex; }
-    .modal-card {
-      width:100%; max-width:520px; background:var(--bg-800); border:1.5px solid #6366f1;
-      border-radius:22px; padding:20px; box-shadow:0 24px 60px rgba(0,0,0,.65);
-    }
+    .modal-card { width:100%; max-width:520px; background:var(--bg-800); border:1.5px solid #6366f1; border-radius:22px; padding:20px; box-shadow:0 24px 60px rgba(0,0,0,.65); }
     .modal-head { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; }
-    .audit-badge {
-      display:inline-block; margin-top:10px; padding:6px 12px; border-radius:999px;
-      font-size:.8rem; font-weight:950;
-    }
+    .audit-badge { display:inline-block; margin-top:10px; padding:6px 12px; border-radius:999px; font-size:.8rem; font-weight:950; }
     .audit-ok { background:rgba(16,185,129,.2); border:1px solid #34d399; color:#a7f3d0; }
     .audit-no { background:rgba(239,68,68,.18); border:1px solid #f87171; color:#fecaca; }
     .card-5x5-head { display:grid; grid-template-columns:repeat(5,1fr); gap:6px; margin-top:14px; }
     .card-5x5-head div { height:32px; border-radius:8px; display:grid; place-items:center; font-weight:950; }
     .card-5x5 { display:grid; grid-template-columns:repeat(5,1fr); gap:6px; margin-top:6px; }
-    .c-cell {
-      aspect-ratio:1; border-radius:10px; display:grid; place-items:center;
-      font-weight:950; font-size:1rem; background:var(--bg-950); border:1px solid var(--border); color:#cbd5e1;
-    }
+    .c-cell { aspect-ratio:1; border-radius:10px; display:grid; place-items:center; font-weight:950; font-size:1rem; background:var(--bg-950); border:1px solid var(--border); color:#cbd5e1; }
     .c-cell.hit { background:linear-gradient(135deg,#10b981,#059669); color:#fff; border-color:#6ee7b7; }
     .c-cell.miss { background:rgba(239,68,68,.16); color:#fca5a5; border-color:rgba(248,113,113,.55); }
     .c-cell.free { background:rgba(245,158,11,.24); color:#fde68a; border-color:#f59e0b; font-size:.78rem; }
@@ -172,7 +115,6 @@
           </div>
         </div>
       </div>
-
       <div id="boardGrid" class="board-grid"></div>
     </section>
 
@@ -184,14 +126,7 @@
       <input type="text" id="searchInput" class="search-inp" placeholder="Buscar por nombre, cédula o cartón..." />
       <div class="table-wrap">
         <table>
-          <thead>
-            <tr>
-              <th>Cartón</th>
-              <th>Nombre</th>
-              <th>Cédula</th>
-              <th>Acción</th>
-            </tr>
-          </thead>
+          <thead><tr><th>Cartón</th><th>Nombre</th><th>Cédula</th><th>Acción</th></tr></thead>
           <tbody id="playersBody"></tbody>
         </table>
       </div>
@@ -208,12 +143,10 @@
         </div>
         <button type="button" class="btn" id="closeModalBtn">✕</button>
       </div>
-
       <div class="card-5x5-head">
         <div class="col-B">B</div><div class="col-I">I</div><div class="col-N">N</div><div class="col-G">G</div><div class="col-O">O</div>
       </div>
       <div id="modalCardGrid" class="card-5x5"></div>
-
       <div class="modal-actions">
         <button type="button" class="btn btn-ok" id="modalResumeBtn">▶️ Falso Bingo / Reanudar</button>
         <button type="button" class="btn btn-gold" id="modalVerifyBtn">🏆 Validar y Celebrar BINGO</button>
@@ -247,16 +180,16 @@
     let state = { gameId: "", called: [], pattern: "line", maxCards: 200, gamePausedByWinner: null, verifiedWinner: null };
     let assignments = {};
     let inspectedCard = null;
+    let syncInFlight = false;
 
+    function setConn(txt, color) {
+      const st = document.getElementById("connStatus");
+      st.textContent = txt; st.style.color = color;
+    }
     function pad4(n) { return String(n).padStart(4, "0"); }
     function mulberry32(seed) {
       let a = seed >>> 0;
-      return function() {
-        a |= 0; a = (a + 0x6d2b79f5) | 0;
-        let t = Math.imul(a ^ (a >>> 15), 1 | a);
-        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-      };
+      return function() { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
     }
     function generateCard(cardNum) {
       const rand = mulberry32(Number(cardNum) * 7919 + 104729);
@@ -267,14 +200,9 @@
         return pool.slice(0, 5);
       });
       const grid = [];
-      for (let r = 0; r < 5; r++) {
-        const row = [];
-        for (let c = 0; c < 5; c++) row.push(r === 2 && c === 2 ? "FREE" : cols[c][r]);
-        grid.push(row);
-      }
+      for (let r = 0; r < 5; r++) { const row = []; for (let c = 0; c < 5; c++) row.push(r === 2 && c === 2 ? "FREE" : cols[c][r]); grid.push(row); }
       return grid;
     }
-
     function evaluateCard(cardNum, calledArr, patternKey) {
       const grid = generateCard(cardNum);
       const calledSet = new Set((calledArr || []).map(Number));
@@ -294,89 +222,60 @@
       }
       return { valid, grid, hit };
     }
-
     function renderPatternMini(patternKey) {
       const p = PATTERNS[patternKey] || PATTERNS.line;
       document.getElementById("patternName").textContent = p.label;
       let html = "";
-      for (let r = 0; r < 5; r++) {
-        for (let c = 0; c < 5; c++) {
-          if (r === 2 && c === 2) html += `<span class="free"></span>`;
-          else if (!p.cells || p.cells.has(r + "," + c)) html += `<span class="on"></span>`;
-          else html += `<span></span>`;
-        }
+      for (let r = 0; r < 5; r++) for (let c = 0; c < 5; c++) {
+        if (r === 2 && c === 2) html += `<span class="free"></span>`;
+        else if (!p.cells || p.cells.has(r + "," + c)) html += `<span class="on"></span>`;
+        else html += `<span></span>`;
       }
       document.getElementById("patternMini").innerHTML = html;
     }
-
     function renderBoard() {
       const calledSet = new Set((state.called || []).map(Number));
       const cols = [["B",1],["I",16],["N",31],["G",46],["O",61]];
       let html = "";
       for (const [L, start] of cols) {
         html += `<div class="board-row"><div class="letter-cell col-${L}">${L}</div>`;
-        for (let i = 0; i < 15; i++) {
-          const n = start + i;
-          html += `<div class="num-cell ${calledSet.has(n) ? "called" : ""}">${n}</div>`;
-        }
+        for (let i = 0; i < 15; i++) { const n = start + i; html += `<div class="num-cell ${calledSet.has(n) ? "called" : ""}">${n}</div>`; }
         html += `</div>`;
       }
       document.getElementById("boardGrid").innerHTML = html;
     }
-
     function renderPlayers() {
       const q = document.getElementById("searchInput").value.trim().toLowerCase();
       const entries = Object.entries(assignments || {})
         .map(([num, info]) => ({ num: Number(num), name: (info && info.name) || "", cedula: (info && info.cedula) || "" }))
         .sort((a, b) => a.num - b.num)
         .filter(item => !q || pad4(item.num).includes(q) || String(item.num).includes(q) || item.name.toLowerCase().includes(q) || item.cedula.toLowerCase().includes(q));
-
       document.getElementById("playersCount").textContent = entries.length;
       const tbody = document.getElementById("playersBody");
-      if (!entries.length) {
-        tbody.innerHTML = `<tr><td colspan="4" style="color:var(--muted);">No hay jugadores inscritos que coincidan.</td></tr>`;
-        return;
-      }
+      if (!entries.length) { tbody.innerHTML = `<tr><td colspan="4" style="color:var(--muted);">No hay jugadores inscritos que coincidan.</td></tr>`; return; }
       tbody.innerHTML = entries.map(item => `
-        <tr data-card="${item.num}">
-          <td><strong>#${pad4(item.num)}</strong></td>
-          <td>${item.name}</td>
-          <td>${item.cedula}</td>
-          <td><button type="button" class="btn" data-open-card="${item.num}">Validar cartón</button></td>
-        </tr>
+        <tr data-card="${item.num}"><td><strong>#${pad4(item.num)}</strong></td><td>${item.name}</td><td>${item.cedula}</td><td><button type="button" class="btn">Validar cartón</button></td></tr>
       `).join("");
-
-      tbody.querySelectorAll("tr[data-card]").forEach(tr => {
-        tr.addEventListener("click", () => openCardModal(Number(tr.getAttribute("data-card"))));
-      });
+      tbody.querySelectorAll("tr[data-card]").forEach(tr => tr.addEventListener("click", () => openCardModal(Number(tr.getAttribute("data-card")))));
     }
-
     function openCardModal(cardNum) {
       const info = (assignments && assignments[String(cardNum)]) || {};
       inspectedCard = { cardNum: Number(cardNum), playerName: info.name || "Jugador", cedula: info.cedula || "--" };
       const res = evaluateCard(cardNum, state.called || [], state.pattern || "line");
-
       document.getElementById("modalTitle").textContent = `Cartón #${pad4(cardNum)}`;
       document.getElementById("modalSub").textContent = `${inspectedCard.playerName} · CC: ${inspectedCard.cedula} · Balotas cantadas: ${(state.called || []).length}`;
-
       const badge = document.getElementById("modalAuditBadge");
       badge.className = "audit-badge " + (res.valid ? "audit-ok" : "audit-no");
-      badge.textContent = res.valid
-        ? `✅ CUMPLE ${PATTERNS[state.pattern]?.label || "Línea"}`
-        : `❌ NO COMPLETA ${PATTERNS[state.pattern]?.label || "Línea"}`;
-
+      badge.textContent = res.valid ? `✅ CUMPLE ${PATTERNS[state.pattern]?.label || "Línea"}` : `❌ NO COMPLETA ${PATTERNS[state.pattern]?.label || "Línea"}`;
       let html = "";
-      for (let r = 0; r < 5; r++) {
-        for (let c = 0; c < 5; c++) {
-          const val = res.grid[r][c];
-          if (val === "FREE") html += `<div class="c-cell free">★ LIBRE</div>`;
-          else html += `<div class="c-cell ${res.hit[r][c] ? "hit" : "miss"}">${val}</div>`;
-        }
+      for (let r = 0; r < 5; r++) for (let c = 0; c < 5; c++) {
+        const val = res.grid[r][c];
+        if (val === "FREE") html += `<div class="c-cell free">★ LIBRE</div>`;
+        else html += `<div class="c-cell ${res.hit[r][c] ? "hit" : "miss"}">${val}</div>`;
       }
       document.getElementById("modalCardGrid").innerHTML = html;
       document.getElementById("cardModal").classList.add("show");
     }
-
     function renderClaimBar() {
       const claim = state.gamePausedByWinner;
       const bar = document.getElementById("claimBar");
@@ -385,101 +284,66 @@
       document.getElementById("claimSummary").textContent = `${claim.playerName || "Jugador"} · Cartón ${cardTxt} · CC ${claim.cedula || "--"}`;
       bar.classList.add("show");
     }
-
     function postApi(payload) {
       return new Promise((resolve, reject) => {
         const xhr = new XMLHttpRequest();
         xhr.open("POST", APPS_SCRIPT_URL, true);
-        xhr.timeout = 20000;
+        xhr.timeout = 15000;
         xhr.setRequestHeader("Content-Type", "text/plain;charset=utf-8");
         xhr.onload = () => { try { resolve(JSON.parse(xhr.responseText || "{}")); } catch (e) { reject(e); } };
-        xhr.onerror = reject;
-        xhr.ontimeout = reject;
+        xhr.onerror = reject; xhr.ontimeout = reject;
         xhr.send(JSON.stringify(Object.assign({ sala, hostId }, payload)));
       });
     }
-
     function sync() {
+      if (syncInFlight) return;
+      syncInFlight = true;
       const xhr = new XMLHttpRequest();
-      xhr.open("GET", `${APPS_SCRIPT_URL}?sala=${encodeURIComponent(sala)}&_t=${Date.now()}`, true);
-      xhr.timeout = 15000;
+      xhr.open("GET", `${APPS_SCRIPT_URL}?sala=${encodeURIComponent(sala)}&summary=0&_t=${Date.now()}`, true);
+      xhr.timeout = 8000;
       xhr.onload = () => {
+        syncInFlight = false;
+        if (xhr.status < 200 || xhr.status >= 300) { setConn("● HTTP " + xhr.status, "#f87171"); return; }
         try {
           const d = JSON.parse(xhr.responseText || "{}");
-          if (d && d.state) {
+          if (!d || d.ok === false) { setConn("● Error API", "#f87171"); return; }
+          if (d.state) {
             state = Object.assign({}, state, d.state);
             document.getElementById("maxCardsSelect").value = String(state.maxCards || 200);
             document.getElementById("patternSelect").value = state.pattern || "line";
             renderPatternMini(state.pattern || "line");
-            renderBoard();
-            renderClaimBar();
+            renderBoard(); renderClaimBar();
           }
           assignments = (d && d.assignments) || {};
           renderPlayers();
-          const st = document.getElementById("connStatus");
-          st.textContent = "● En Línea";
-          st.style.color = "#34d399";
-        } catch (e) {}
+          setConn("● En Línea", "#34d399");
+        } catch (e) { setConn("● Respuesta no-JSON", "#fbbf24"); }
       };
-      xhr.onerror = xhr.ontimeout = () => {
-        const st = document.getElementById("connStatus");
-        st.textContent = "● Reconectando...";
-        st.style.color = "#fcd34d";
-      };
+      xhr.ontimeout = () => { syncInFlight = false; setConn("● Timeout (8s)", "#fcd34d"); };
+      xhr.onerror = () => { syncInFlight = false; setConn("● Error de red", "#f87171"); };
       xhr.send();
     }
 
     document.getElementById("searchInput").addEventListener("input", renderPlayers);
     document.getElementById("closeModalBtn").addEventListener("click", () => document.getElementById("cardModal").classList.remove("show"));
-    document.getElementById("openClaimCardBtn").addEventListener("click", () => {
-      const c = state.gamePausedByWinner;
-      if (c && c.cardNum) openCardModal(Number(c.cardNum));
-    });
-
+    document.getElementById("openClaimCardBtn").addEventListener("click", () => { const c = state.gamePausedByWinner; if (c && c.cardNum) openCardModal(Number(c.cardNum)); });
     document.getElementById("modalVerifyBtn").addEventListener("click", async () => {
       if (!inspectedCard) return;
       const called = state.called || [];
-      const winner = {
-        playerName: inspectedCard.playerName,
-        cedula: inspectedCard.cedula,
-        cardNum: inspectedCard.cardNum,
-        winningBall: called[called.length - 1] || 0,
-        turn: called.length
-      };
-      await postApi({ action: "verifyWinner", winner });
-      document.getElementById("cardModal").classList.remove("show");
-      sync();
+      await postApi({ action: "verifyWinner", winner: { playerName: inspectedCard.playerName, cedula: inspectedCard.cedula, cardNum: inspectedCard.cardNum, winningBall: called[called.length - 1] || 0, turn: called.length } });
+      document.getElementById("cardModal").classList.remove("show"); sync();
     });
-
-    async function resumeRoom() {
-      await postApi({ action: "resumeGame" });
-      document.getElementById("cardModal").classList.remove("show");
-      sync();
-    }
+    async function resumeRoom() { await postApi({ action: "resumeGame" }); document.getElementById("cardModal").classList.remove("show"); sync(); }
     document.getElementById("modalResumeBtn").addEventListener("click", resumeRoom);
     document.getElementById("barResumeBtn").addEventListener("click", resumeRoom);
-
     document.getElementById("patternSelect").addEventListener("change", async (e) => {
-      const pat = e.target.value;
-      state.pattern = pat;
-      renderPatternMini(pat);
-      await postApi({
-        action: "setState",
-        expectedGameId: state.gameId,
-        state: { gameId: state.gameId, available: state.available, called: state.called, pattern: pat, maxCards: state.maxCards }
-      });
+      state.pattern = e.target.value; renderPatternMini(state.pattern);
+      await postApi({ action: "setState", expectedGameId: state.gameId, state: { gameId: state.gameId, available: state.available, called: state.called, pattern: state.pattern, maxCards: state.maxCards } });
     });
-
     document.getElementById("maxCardsSelect").addEventListener("change", async (e) => {
-      const maxCards = Number(e.target.value) === 1000 ? 1000 : 200;
-      state.maxCards = maxCards;
-      await postApi({
-        action: "setState",
-        expectedGameId: state.gameId,
-        state: { gameId: state.gameId, available: state.available, called: state.called, pattern: state.pattern, maxCards }
-      });
+      state.maxCards = Number(e.target.value) === 1000 ? 1000 : 200;
+      await postApi({ action: "setState", expectedGameId: state.gameId, state: { gameId: state.gameId, available: state.available, called: state.called, pattern: state.pattern, maxCards: state.maxCards } });
     });
-
     function syncTimerUI() {
       const sec = Math.max(1, Math.min(120, Number(document.getElementById("timerSecInput").value) || 10));
       const auto = localStorage.getItem(`${TIMER_AUTO_KEY}_${sala}`) === "1";
@@ -487,25 +351,17 @@
       document.getElementById("autoToggleBtn").textContent = auto ? "Auto: ON" : "Auto: OFF";
       document.getElementById("timerModeHint").textContent = auto ? `Auto (${sec}s)` : `Manual (${sec}s)`;
     }
-    document.querySelectorAll("button[data-sec]").forEach(btn => {
-      btn.addEventListener("click", () => { document.getElementById("timerSecInput").value = btn.getAttribute("data-sec"); syncTimerUI(); });
-    });
+    document.querySelectorAll("button[data-sec]").forEach(btn => btn.addEventListener("click", () => { document.getElementById("timerSecInput").value = btn.getAttribute("data-sec"); syncTimerUI(); }));
     document.getElementById("timerSecInput").addEventListener("change", syncTimerUI);
     document.getElementById("autoToggleBtn").addEventListener("click", () => {
       const cur = localStorage.getItem(`${TIMER_AUTO_KEY}_${sala}`) === "1";
-      localStorage.setItem(`${TIMER_AUTO_KEY}_${sala}`, cur ? "0" : "1");
-      syncTimerUI();
+      localStorage.setItem(`${TIMER_AUTO_KEY}_${sala}`, cur ? "0" : "1"); syncTimerUI();
     });
     document.getElementById("cancelTimerBtn").addEventListener("click", () => {
       localStorage.setItem(`${TIMER_AUTO_KEY}_${sala}`, "0");
-      localStorage.setItem(`${TIMER_CANCEL_KEY}_${sala}`, String(Date.now()));
-      syncTimerUI();
+      localStorage.setItem(`${TIMER_CANCEL_KEY}_${sala}`, String(Date.now())); syncTimerUI();
     });
-
-    syncTimerUI();
-    renderPatternMini("line");
-    sync();
-    setInterval(sync, 3500);
+    syncTimerUI(); renderPatternMini("line"); sync(); setInterval(sync, 4000);
   </script>
 </body>
 </html>
