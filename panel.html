@@ -16,17 +16,20 @@
     .wrap { max-width:980px; margin:0 auto; padding:18px; }
     .card { background:rgba(17,27,48,.94); border:1px solid var(--border); border-radius:18px; padding:18px; }
     .head { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-bottom:14px; }
-    .rooms-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:10px; }
+    .rooms-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:10px; }
     .room-card { border:1px solid var(--border); background:var(--bg-950); border-radius:14px; padding:14px; display:flex; flex-direction:column; gap:8px; }
     .room-card.mine { border-color:#10b981; box-shadow:0 0 0 1px #10b981; }
     .room-card.busy { border-color:rgba(239,68,68,.55); background:rgba(239,68,68,.08); }
+    .room-card.closed { border-color:rgba(245,158,11,.6); background:rgba(245,158,11,.08); }
     .room-card.hidden-room { display:none; }
     .pill { font-size:.72rem; font-weight:900; padding:3px 8px; border-radius:999px; width:fit-content; }
     .pill-free { background:rgba(99,102,241,.2); color:#c7d2fe; }
     .pill-mine { background:rgba(16,185,129,.22); color:#6ee7b7; }
     .pill-busy { background:rgba(239,68,68,.22); color:#fca5a5; }
+    .pill-closed { background:rgba(245,158,11,.24); color:#fde68a; }
     .go-btn { width:100%; padding:10px; border:none; border-radius:10px; font-weight:950; cursor:pointer; background:linear-gradient(135deg,#22c55e,#16a34a); color:#fff; }
     .go-btn:disabled { background:#334155; color:#94a3b8; cursor:not-allowed; }
+    .open-btn { width:100%; padding:9px; border:1px solid #f59e0b; border-radius:10px; font-weight:900; cursor:pointer; background:rgba(245,158,11,.18); color:#fde68a; }
   </style>
 </head>
 <body>
@@ -43,8 +46,8 @@
     <section class="card">
       <div class="head">
         <div>
-          <div style="font-size:.72rem;font-weight:900;color:#818cf8;">1 SOLO ADMINISTRADOR POR SALA</div>
-          <h1 style="font-size:1.15rem;font-weight:950;margin-top:2px;">Elige una sala para abrir la Tómbola</h1>
+          <div style="font-size:.72rem;font-weight:900;color:#818cf8;">1 SOLO ADMINISTRADOR POR SALA · CONTROL DE APERTURA</div>
+          <h1 style="font-size:1.15rem;font-weight:950;margin-top:2px;">Elige una sala abierta para abrir la Tómbola</h1>
         </div>
         <div id="adminInfo" style="font-size:.82rem;font-weight:800;color:#34d399;">Admin: --</div>
       </div>
@@ -53,7 +56,7 @@
   </main>
 
   <script>
-    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbySoG-5FhKFcPDmOe6aWt-_ik4U5DlhF1D124Yq9p5uTmhIRQKJ_Cxey8j-4Vq6BibC/exec";
+    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbypdhh4grfjulIGdvBVTEJtXLosRNpxRjj8N0mUFVQ2a5ijtWvjyK3jKeAudNzHSeYF/exec";
     const HOST_ID_KEY = "bingo_glasas_host_id_v1";
     const HOST_NAME_KEY = "bingo_glasas_host_name_v1";
     const ROOMS = ["sala_1","sala_2","sala_3","sala_4","sala_5","sala_6","sala_7","sala_8","sala_9","sala_10"];
@@ -79,6 +82,15 @@
       document.getElementById("adminInfo").textContent = "Admin: " + hostName;
     }
 
+    async function postPanel(body) {
+      const res = await fetch(APPS_SCRIPT_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(Object.assign({ hostId, hostName }, body))
+      });
+      return await res.json();
+    }
+
     async function loadRooms() {
       if (loadingRooms) return;
       loadingRooms = true;
@@ -102,60 +114,78 @@
     function renderRooms() {
       const map = {};
       roomsSummary.forEach(r => { if (r && r.sala) map[r.sala] = r; });
-      const myRoom = roomsSummary.find(r => r && r.occupied && r.hostId === hostId)?.sala || null;
+      const myRoom = roomsSummary.find(r => r && r.roomOpen !== false && r.occupied && r.hostId === hostId)?.sala || null;
 
-      const busyCount = ROOMS.filter(id => map[id]?.occupied && map[id]?.hostId !== hostId).length;
+      const busyCount = ROOMS.filter(id => map[id]?.roomOpen !== false && map[id]?.occupied && map[id]?.hostId !== hostId).length;
       const tBtn = document.getElementById("toggleOccupiedBtn");
       tBtn.textContent = showOccupiedRooms ? `🙈 Ocultar Salas Activas (${busyCount})` : `👁️ Mostrar Salas Activas (${busyCount} ocultas)`;
 
       const grid = document.getElementById("roomsGrid");
       grid.innerHTML = ROOMS.map(rId => {
-        const info = map[rId] || { occupied: false, hostName: "", hostId: "", players: 0 };
-        const isMine = Boolean(info.occupied && info.hostId === hostId);
-        const isBusyByOther = Boolean(info.occupied && !isMine);
-        const isBlockedByMyRoom = Boolean(myRoom && myRoom !== rId);
+        const info = map[rId] || { roomOpen: true, occupied: false, hostName: "", hostId: "", players: 0 };
+        const isClosed = info.roomOpen === false;
+        const isMine = Boolean(!isClosed && info.occupied && info.hostId === hostId);
+        const isBusyByOther = Boolean(!isClosed && info.occupied && !isMine);
+        const isBlockedByMyRoom = Boolean(!isClosed && myRoom && myRoom !== rId);
         const hideClass = (isBusyByOther && !showOccupiedRooms) ? "hidden-room" : "";
 
-        let pill = '<span class="pill pill-free">⚪ LIBRE</span>';
+        let pill = '<span class="pill pill-free">⚪ ABIERTA / LIBRE</span>';
         let detail = `Jugadores: ${info.players || 0}`;
         let btnText = "Entrar a Tómbola";
         let disabled = false;
+        let extraBtn = "";
 
-        if (isMine) {
+        if (isClosed) {
+          pill = '<span class="pill pill-closed">🔒 CERRADA</span>';
+          detail = `Acceso bloqueado · Jugadores: ${info.players || 0}`;
+          btnText = "Sala Cerrada";
+          disabled = true;
+          extraBtn = `<button type="button" class="open-btn" data-open="${rId}">🔓 Abrir Sala</button>`;
+        } else if (isMine) {
           pill = '<span class="pill pill-mine">🟢 TU SALA ACTIVA</span>';
           detail = `Admin: ${info.hostName || hostName} · Jugadores: ${info.players || 0}`;
           btnText = "Abrir Tómbola";
         } else if (isBusyByOther) {
           pill = '<span class="pill pill-busy">🔒 OCUPADA</span>';
           detail = `Admin: ${info.hostName || "Otro"} · Jugadores: ${info.players || 0}`;
-          btnText = "Sala Ocupada"; disabled = true;
+          btnText = "Sala Ocupada";
+          disabled = true;
         } else if (isBlockedByMyRoom) {
           pill = '<span class="pill pill-busy">⛔ BLOQUEADA</span>';
           detail = `Ya administras ${myRoom.toUpperCase()}`;
-          btnText = "Libera tu sala primero"; disabled = true;
+          btnText = "Libera tu sala primero";
+          disabled = true;
         }
 
         return `
-          <div class="room-card ${isMine ? "mine" : ""} ${isBusyByOther ? "busy" : ""} ${hideClass}">
+          <div class="room-card ${isClosed ? "closed" : ""} ${isMine ? "mine" : ""} ${isBusyByOther ? "busy" : ""} ${hideClass}">
             <div style="font-weight:950;font-size:1rem;">${rId.toUpperCase()}</div>
             ${pill}
             <div style="font-size:.78rem;color:var(--muted);">${detail}</div>
             <button type="button" class="go-btn" data-sala="${rId}" ${disabled ? "disabled" : ""}>${btnText}</button>
+            ${extraBtn}
           </div>
         `;
       }).join("");
+
+      grid.querySelectorAll(".open-btn").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          const sala = btn.getAttribute("data-open");
+          btn.disabled = true;
+          try {
+            const data = await postPanel({ action: "openRoom", sala });
+            if (data && data.ok === false) alert(data.message || "No se pudo abrir la sala.");
+          } catch (e) { alert("Error de red al abrir la sala."); }
+          await loadRooms();
+        });
+      });
 
       grid.querySelectorAll(".go-btn:not([disabled])").forEach(btn => {
         btn.addEventListener("click", async () => {
           ensureHostName();
           const sala = btn.getAttribute("data-sala");
           try {
-            const res = await fetch(APPS_SCRIPT_URL, {
-              method: "POST",
-              headers: { "Content-Type": "text/plain;charset=utf-8" },
-              body: JSON.stringify({ action: "claimHost", sala, hostId, hostName })
-            });
-            const data = await res.json();
+            const data = await postPanel({ action: "claimHost", sala });
             if (data && data.ok === false) {
               alert(data.message || "No se pudo tomar la sala.");
               await loadRooms();
