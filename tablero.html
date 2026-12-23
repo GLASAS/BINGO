@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>V0900 Tablero Maestro — Bingo 75</title>
+  <title>Tablero Maestro — Bingo 75</title>
   <meta name="theme-color" content="#0b1120" />
   <link rel="icon" type="image/jpeg" href="./bingo.jpeg" />
   <style>
@@ -25,14 +25,14 @@
     }
     .btn {
       border:1px solid var(--border); background:var(--bg-800); color:var(--text);
-      padding:8px 12px; border-radius:10px; font-weight:800; font-size:.78rem;
+      padding:7px 11px; border-radius:9px; font-weight:800; font-size:.76rem;
       cursor:pointer; text-decoration:none; display:inline-flex; align-items:center; gap:6px;
     }
-    .btn:disabled { opacity:.5; cursor:not-allowed; }
+    .btn:disabled { opacity:.45; cursor:not-allowed; }
     .btn-primary { background:linear-gradient(135deg,#2563eb,#1d4ed8); border-color:#60a5fa; color:#fff; }
     .btn-gold { background:linear-gradient(135deg,#f59e0b,#d97706); border-color:#fde047; color:#0f172a; }
     .btn-win { background:linear-gradient(135deg,#16a34a,#15803d); border-color:#86efac; color:#fff; }
-    .wrap { max-width:1380px; margin:0 auto; padding:18px; display:flex; flex-direction:column; gap:16px; }
+    .wrap { max-width:1320px; margin:0 auto; padding:18px; display:flex; flex-direction:column; gap:16px; }
     .panel { background:rgba(17,27,48,.95); border:1px solid var(--border); border-radius:18px; padding:16px; }
     .ctrl-bar { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-bottom:14px; font-size:.82rem; font-weight:800; }
     .ctrl-bar select {
@@ -58,85 +58,52 @@
     .ball-cell.called { background:linear-gradient(135deg,#16a34a,#15803d); color:#fff; border-color:#86efac; }
     .ball-cell.last { outline:2px solid #fbbf24; outline-offset:1px; }
 
-    .lower-grid { display:grid; grid-template-columns:minmax(0,1fr) 320px; gap:16px; align-items:start; }
-    @media (max-width:1100px) { .lower-grid { grid-template-columns:1fr; } }
+    .lower-grid { display:grid; grid-template-columns:minmax(0,1fr) 290px; gap:16px; align-items:start; }
+    @media (max-width:1050px) { .lower-grid { grid-template-columns:1fr; } }
     .search-inp {
-      width:100%; padding:10px 12px; border-radius:10px; border:1px solid var(--border);
-      background:var(--bg-950); color:var(--text); font-weight:700; font-size:.86rem; margin-top:10px;
+      width:100%; padding:9px 12px; border-radius:10px; border:1px solid var(--border);
+      background:var(--bg-950); color:var(--text); font-weight:700; font-size:.84rem; margin-top:10px;
     }
+    .table-wrap { overflow-x:auto; margin-top:10px; }
+    table { width:100%; border-collapse:collapse; font-size:.82rem; min-width:640px; }
+    th, td { padding:7px 8px; border-bottom:1px solid rgba(36,52,84,.55); text-align:left; vertical-align:middle; }
+    th { font-size:.7rem; color:var(--muted); text-transform:uppercase; letter-spacing:.5px; }
+    tr.player-row { cursor:pointer; }
+    tr.player-row:hover { background:rgba(37,99,235,.12); }
+    tr.player-row.active { background:rgba(245,158,11,.14); }
+    tr.player-row.winner { background:rgba(22,163,74,.14); }
 
-    /* Cuadrícula 2x2 de mini cartones */
-    .cards-2x2-grid {
-      display:grid;
-      grid-template-columns:repeat(2, minmax(0, 1fr));
-      gap:12px;
-      margin-top:14px;
+    /* Micro-cartón casi indetectable a la derecha de cada fila */
+    .micro-wrap { display:inline-flex; align-items:center; justify-content:flex-end; gap:6px; opacity:.78; }
+    .micro-grid {
+      display:grid; grid-template-columns:repeat(5,7px); gap:1px;
+      padding:2px; border-radius:3px; background:rgba(6,10,19,.85); border:1px solid rgba(148,163,184,.2);
     }
-    @media (max-width:680px) { .cards-2x2-grid { grid-template-columns:1fr; } }
-
-    .player-tile {
-      background:rgba(6,10,19,.82);
-      border:1.5px solid var(--border);
-      border-radius:14px;
-      padding:12px;
-      display:flex;
-      flex-direction:column;
-      gap:10px;
-      cursor:pointer;
-      transition:border-color .15s ease, background .15s ease;
-    }
-    .player-tile:hover { border-color:#60a5fa; background:rgba(17,27,48,.92); }
-    .player-tile.active { border-color:#f59e0b; background:rgba(245,158,11,.10); }
-    .player-tile.winner { border-color:#22c55e; background:rgba(22,163,74,.12); }
-
-    .tile-top { display:flex; justify-content:space-between; align-items:flex-start; gap:8px; }
-    .tile-cardnum { font-weight:950; font-size:.92rem; color:#f8fafc; }
-    .tile-name { font-size:.82rem; font-weight:800; color:#e2e8f0; }
-    .tile-cc { font-size:.72rem; color:var(--muted); font-weight:700; }
-    .tile-badges { display:flex; flex-direction:column; align-items:flex-end; gap:4px; }
-    .hits-pill {
-      padding:3px 8px; border-radius:999px; font-size:.72rem; font-weight:900;
-      background:rgba(245,158,11,.16); border:1px solid rgba(245,158,11,.45); color:#fde047;
-    }
-    .status-pill {
-      padding:2px 8px; border-radius:999px; font-size:.66rem; font-weight:900;
-      background:rgba(148,163,184,.14); border:1px solid rgba(148,163,184,.35); color:#cbd5e1;
-    }
-    .status-pill.ok {
-      background:rgba(34,197,94,.22); border-color:#4ade80; color:#86efac;
-    }
-
-    .tile-body { display:flex; align-items:center; justify-content:space-between; gap:10px; }
-    .row-mini-grid {
-      display:grid; grid-template-columns:repeat(5,26px); gap:3px;
-      padding:5px; border-radius:10px; background:var(--bg-950); border:1px solid var(--border);
-    }
-    .row-mini-cell {
-      width:26px; height:26px; border-radius:5px; background:#0f172a; border:1px solid #1e293b;
-      display:grid; place-items:center; font-size:.66rem; font-weight:900; color:#cbd5e1; line-height:1;
-    }
-    .row-mini-cell.hit { background:#16a34a; color:#fff; border-color:#86efac; }
-    .row-mini-cell.free { background:rgba(245,158,11,.18); color:#fde047; border-color:rgba(245,158,11,.5); font-size:.55rem; }
+    .micro-cell { width:7px; height:7px; border-radius:1px; background:#1e293b; }
+    .micro-cell.hit { background:#22c55e; }
+    .micro-cell.free { background:rgba(245,158,11,.45); }
+    .micro-hits { font-size:.68rem; color:var(--muted); font-weight:800; min-width:28px; text-align:right; }
+    .micro-hits.ok { color:#86efac; }
 
     /* Panel lateral de detalle */
     .mini-card-box { position:sticky; top:74px; }
     .mini-head { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px; }
     .mini-cols { display:grid; grid-template-columns:repeat(5,1fr); gap:5px; margin-bottom:5px; }
-    .mini-cols div { height:26px; border-radius:6px; display:grid; place-items:center; font-size:.78rem; font-weight:950; }
+    .mini-cols div { height:24px; border-radius:6px; display:grid; place-items:center; font-size:.74rem; font-weight:950; }
     .mini-grid { display:grid; grid-template-columns:repeat(5,1fr); gap:5px; }
     .mini-cell {
-      aspect-ratio:1; border-radius:8px; background:var(--bg-950); border:1px solid var(--border);
-      display:grid; place-items:center; font-size:.86rem; font-weight:950; color:#e2e8f0;
+      aspect-ratio:1; border-radius:7px; background:var(--bg-950); border:1px solid var(--border);
+      display:grid; place-items:center; font-size:.82rem; font-weight:950; color:#e2e8f0;
     }
     .mini-cell.hit { background:linear-gradient(135deg,#16a34a,#15803d); color:#fff; border-color:#86efac; }
-    .mini-cell.free { background:rgba(245,158,11,.18); color:#fde047; border-color:rgba(245,158,11,.5); font-size:.6rem; }
-    .mini-meta { margin-top:10px; font-size:.78rem; color:var(--muted); display:flex; justify-content:space-between; gap:8px; }
+    .mini-cell.free { background:rgba(245,158,11,.18); color:#fde047; border-color:rgba(245,158,11,.5); font-size:.58rem; }
+    .mini-meta { margin-top:10px; font-size:.76rem; color:var(--muted); display:flex; justify-content:space-between; gap:8px; }
     .mini-verdict {
-      margin-top:8px; padding:8px 10px; border-radius:10px; font-size:.76rem; font-weight:900; text-align:center;
+      margin-top:8px; padding:7px 9px; border-radius:9px; font-size:.74rem; font-weight:900; text-align:center;
       background:rgba(148,163,184,.12); border:1px solid var(--border); color:#cbd5e1;
     }
     .mini-verdict.ok { background:rgba(22,163,74,.2); border-color:#4ade80; color:#86efac; }
-    .mini-verdict.no { background:rgba(239,68,68,.16); border-color:rgba(239,68,68,.55); color:#fca5a5; }
+    .mini-verdict.no { background:rgba(239,68,68,.14); border-color:rgba(239,68,68,.5); color:#fca5a5; }
     .mini-actions { display:flex; gap:8px; margin-top:12px; }
     .mini-actions .btn { flex:1; justify-content:center; }
   </style>
@@ -186,17 +153,30 @@
       <section class="panel">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
           <div id="playersTitle" style="font-weight:950;font-size:.96rem;">Jugadores Inscritos y Cartones (0)</div>
-          <span style="font-size:.76rem;color:var(--muted);">Vista 2x2 · La casilla libre (★) NO cuenta · Total sobre 24</span>
+          <span style="font-size:.74rem;color:var(--muted);">Haz clic en una fila para ver detalle · Libre no cuenta (/24)</span>
         </div>
         <input type="text" id="searchInput" class="search-inp" placeholder="Buscar por nombre, cédula o cartón..." />
-        <div id="playersGrid" class="cards-2x2-grid"></div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Cartón</th>
+                <th>Nombre</th>
+                <th>Cédula</th>
+                <th style="text-align:right;">Mini</th>
+                <th>Acción</th>
+              </tr>
+            </thead>
+            <tbody id="playersBody"></tbody>
+          </table>
+        </div>
       </section>
 
       <aside class="panel mini-card-box">
         <div class="mini-head">
           <div>
-            <div style="font-size:.68rem;color:#fbbf24;font-weight:900;text-transform:uppercase;">Vista Previa</div>
-            <div id="miniCardTitle" style="font-weight:950;font-size:1rem;">Mini Cartón #----</div>
+            <div style="font-size:.66rem;color:#fbbf24;font-weight:900;text-transform:uppercase;">Vista Previa</div>
+            <div id="miniCardTitle" style="font-weight:950;font-size:.96rem;">Mini Cartón #----</div>
           </div>
           <button type="button" class="btn" id="clearMiniBtn">Limpiar</button>
         </div>
@@ -221,7 +201,7 @@
   </main>
 
   <script>
-    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwkLYJV-NZ5VafYKbSxfYvE_Da4dRvB-cTZGlTHHZOto5SIZpppM59rKXvwXacmBXrM/exec";
+    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbypdhh4grfjulIGdvBVTEJtXLosRNpxRjj8N0mUFVQ2a5ijtWvjyK3jKeAudNzHSeYF/exec";
     const ROOMS = ["sala_1","sala_2","sala_3","sala_4","sala_5","sala_6","sala_7","sala_8","sala_9","sala_10"];
     const paramSala = (new URLSearchParams(location.search).get("sala") || "sala_1").toLowerCase();
     const sala = ROOMS.includes(paramSala) ? paramSala : "sala_1";
@@ -283,15 +263,10 @@
       return grid;
     }
 
-    // Evalúa aciertos (SIN contar casilla libre) y si el cartón cumple estrictamente la figura activa
     function evaluateCard(cardNum, calledSet, pattern) {
       const grid = generateCard(cardNum);
       let hits = 0;
-      const isHit = (r, c) => {
-        const val = grid[r][c];
-        if (val === "FREE") return true; // solo para no bloquear la figura, NO suma a hits
-        return calledSet.has(Number(val));
-      };
+      const isHit = (r, c) => grid[r][c] === "FREE" ? true : calledSet.has(Number(grid[r][c]));
 
       for (let r = 0; r < 5; r++) {
         for (let c = 0; c < 5; c++) {
@@ -306,20 +281,16 @@
 
       if (pat === "full_card") {
         isWinner = hits === 24;
-        reason = isWinner ? "Cartón Lleno completo (24/24)" : `Faltan ${24 - hits} balotas para Cartón Lleno`;
+        reason = isWinner ? "Cartón Lleno (24/24)" : `Faltan ${24 - hits} para Cartón Lleno`;
       } else if (pat === "four_corners") {
-        const corners = [[0,0],[0,4],[4,0],[4,4]];
-        const okCount = corners.filter(([r,c]) => isHit(r,c)).length;
+        const okCount = [[0,0],[0,4],[4,0],[4,4]].filter(([r,c]) => isHit(r,c)).length;
         isWinner = okCount === 4;
-        reason = isWinner ? "4 Esquinas completas (4/4)" : `Faltan ${4 - okCount} esquinas`;
+        reason = isWinner ? "4 Esquinas (4/4)" : `Faltan ${4 - okCount} esquinas`;
       } else if (pat === "x_pattern") {
-        const diag1 = [[0,0],[1,1],[3,3],[4,4]]; // sin FREE [2,2]
-        const diag2 = [[0,4],[1,3],[3,1],[4,0]];
-        const ok1 = diag1.filter(([r,c]) => isHit(r,c)).length;
-        const ok2 = diag2.filter(([r,c]) => isHit(r,c)).length;
+        const ok1 = [[0,0],[1,1],[3,3],[4,4]].filter(([r,c]) => isHit(r,c)).length;
+        const ok2 = [[0,4],[1,3],[3,1],[4,0]].filter(([r,c]) => isHit(r,c)).length;
         isWinner = ok1 === 4 && ok2 === 4;
-        const total = ok1 + ok2;
-        reason = isWinner ? "Letra X completa (8/8)" : `Faltan ${8 - total} balotas para Letra X`;
+        reason = isWinner ? "Letra X (8/8)" : `Faltan ${8 - (ok1 + ok2)} para Letra X`;
       } else if (pat === "g_pattern") {
         const mask = PATTERN_MASKS.g_pattern;
         let req = 0, ok = 0;
@@ -332,27 +303,38 @@
           }
         }
         isWinner = ok === req;
-        reason = isWinner ? `Letra G completa (${ok}/${req})` : `Faltan ${req - ok} balotas para Letra G`;
+        reason = isWinner ? `Letra G (${ok}/${req})` : `Faltan ${req - ok} para Letra G`;
       } else {
-        // line: cualquier fila, columna o diagonal (sin contar FREE como balota)
         for (let r = 0; r < 5; r++) {
-          if ([0,1,2,3,4].every(c => isHit(r,c))) { isWinner = true; reason = `Línea horizontal fila ${r+1}`; break; }
+          if ([0,1,2,3,4].every(c => isHit(r,c))) { isWinner = true; reason = `Línea fila ${r+1}`; break; }
         }
         if (!isWinner) {
           for (let c = 0; c < 5; c++) {
-            if ([0,1,2,3,4].every(r => isHit(r,c))) { isWinner = true; reason = `Línea vertical col ${c+1}`; break; }
+            if ([0,1,2,3,4].every(r => isHit(r,c))) { isWinner = true; reason = `Línea col ${c+1}`; break; }
           }
         }
         if (!isWinner && [[0,0],[1,1],[3,3],[4,4]].every(([r,c]) => isHit(r,c))) {
-          isWinner = true; reason = "Diagonal principal completa";
+          isWinner = true; reason = "Diagonal principal";
         }
         if (!isWinner && [[0,4],[1,3],[3,1],[4,0]].every(([r,c]) => isHit(r,c))) {
-          isWinner = true; reason = "Diagonal secundaria completa";
+          isWinner = true; reason = "Diagonal secundaria";
         }
-        if (!isWinner) reason = "Aún no completa una Línea";
+        if (!isWinner) reason = "Sin línea";
       }
 
       return { grid, hits, isWinner, reason };
+    }
+
+    function buildMicroHtml(evalRes, calledSet) {
+      let cells = "";
+      for (let r = 0; r < 5; r++) {
+        for (let c = 0; c < 5; c++) {
+          const val = evalRes.grid[r][c];
+          if (val === "FREE") cells += `<span class="micro-cell free"></span>`;
+          else cells += `<span class="micro-cell ${calledSet.has(Number(val)) ? "hit" : ""}"></span>`;
+        }
+      }
+      return `<span class="micro-wrap"><span class="micro-grid">${cells}</span><span class="micro-hits ${evalRes.isWinner ? "ok" : ""}">${evalRes.hits}/24</span></span>`;
     }
 
     function renderPatternMini() {
@@ -410,19 +392,13 @@
       const calledSet = new Set((state.called || []).map(Number));
       const evalRes = evaluateCard(selectedCardNum, calledSet, state.pattern);
       let html = "";
-
       for (let r = 0; r < 5; r++) {
         for (let c = 0; c < 5; c++) {
           const val = evalRes.grid[r][c];
-          if (val === "FREE") {
-            html += `<div class="mini-cell free">LIBRE</div>`;
-          } else {
-            const isHit = calledSet.has(Number(val));
-            html += `<div class="mini-cell ${isHit ? "hit" : ""}">${val}</div>`;
-          }
+          if (val === "FREE") html += `<div class="mini-cell free">★</div>`;
+          else html += `<div class="mini-cell ${calledSet.has(Number(val)) ? "hit" : ""}">${val}</div>`;
         }
       }
-
       gridEl.innerHTML = html;
       titleEl.textContent = `Mini Cartón #${pad4(selectedCardNum)}`;
       nameEl.textContent = `${info.name || "Jugador"} · CC ${info.cedula || "--"}`;
@@ -431,10 +407,10 @@
       verdictEl.textContent = evalRes.isWinner ? `🏆 GANADOR: ${evalRes.reason}` : `❌ NO GANA: ${evalRes.reason}`;
       valBtn.disabled = !evalRes.isWinner;
       valBtn.className = evalRes.isWinner ? "btn btn-win" : "btn btn-gold";
-      valBtn.textContent = evalRes.isWinner ? "Confirmar Ganador" : "No cumple figura";
+      valBtn.textContent = evalRes.isWinner ? "Confirmar Ganador" : "Sin figura";
     }
 
-    function renderPlayersGrid() {
+    function renderPlayersTable() {
       const q = (document.getElementById("searchInput").value || "").trim().toLowerCase();
       const calledSet = new Set((state.called || []).map(Number));
       const entries = Object.entries(assignments || {})
@@ -448,64 +424,44 @@
         );
 
       document.getElementById("playersTitle").textContent = `Jugadores Inscritos y Cartones (${Object.keys(assignments || {}).length})`;
-      const container = document.getElementById("playersGrid");
+      const tbody = document.getElementById("playersBody");
       if (!entries.length) {
-        container.innerHTML = `<div style="color:var(--muted);font-size:.86rem;padding:12px;">Sin jugadores inscritos</div>`;
+        tbody.innerHTML = `<tr><td colspan="5" style="color:var(--muted);text-align:center;">Sin jugadores inscritos</td></tr>`;
         return;
       }
 
-      container.innerHTML = entries.map(p => {
+      tbody.innerHTML = entries.map(p => {
         const evalRes = evaluateCard(p.cardNum, calledSet, state.pattern);
         const active = Number(selectedCardNum) === Number(p.cardNum);
-        let cells = "";
-        for (let r = 0; r < 5; r++) {
-          for (let c = 0; c < 5; c++) {
-            const val = evalRes.grid[r][c];
-            if (val === "FREE") {
-              cells += `<div class="row-mini-cell free">★</div>`;
-            } else {
-              const isHit = calledSet.has(Number(val));
-              cells += `<div class="row-mini-cell ${isHit ? "hit" : ""}">${val}</div>`;
-            }
-          }
-        }
         return `
-          <div class="player-tile ${active ? "active" : ""} ${evalRes.isWinner ? "winner" : ""}" data-card="${p.cardNum}">
-            <div class="tile-top">
-              <div>
-                <div class="tile-cardnum">#${pad4(p.cardNum)}</div>
-                <div class="tile-name">${p.name || "--"}</div>
-                <div class="tile-cc">CC: ${p.cedula || "--"}</div>
-              </div>
-              <div class="tile-badges">
-                <span class="hits-pill">${evalRes.hits}/24</span>
-                <span class="status-pill ${evalRes.isWinner ? "ok" : ""}">${evalRes.isWinner ? "🏆 GANA" : "En juego"}</span>
-              </div>
-            </div>
-            <div class="tile-body">
-              <div class="row-mini-grid">${cells}</div>
+          <tr class="player-row ${active ? "active" : ""} ${evalRes.isWinner ? "winner" : ""}" data-card="${p.cardNum}">
+            <td style="font-weight:950;">#${pad4(p.cardNum)}</td>
+            <td>${p.name || "--"}</td>
+            <td>${p.cedula || "--"}</td>
+            <td style="text-align:right;">${buildMicroHtml(evalRes, calledSet)}</td>
+            <td>
               <button type="button" class="btn ${evalRes.isWinner ? "btn-win" : ""} validate-btn" data-card="${p.cardNum}" ${evalRes.isWinner ? "" : "disabled"}>
-                ${evalRes.isWinner ? "Validar ganador" : "Sin figura"}
+                ${evalRes.isWinner ? "Validar" : "Sin figura"}
               </button>
-            </div>
-          </div>
+            </td>
+          </tr>
         `;
       }).join("");
 
-      container.querySelectorAll(".player-tile").forEach(tile => {
-        tile.addEventListener("click", () => {
-          selectedCardNum = Number(tile.getAttribute("data-card"));
-          renderPlayersGrid();
+      tbody.querySelectorAll("tr.player-row").forEach(tr => {
+        tr.addEventListener("click", () => {
+          selectedCardNum = Number(tr.getAttribute("data-card"));
+          renderPlayersTable();
           renderMiniCard();
         });
       });
 
-      container.querySelectorAll("button.validate-btn").forEach(btn => {
+      tbody.querySelectorAll("button.validate-btn").forEach(btn => {
         btn.addEventListener("click", async (ev) => {
           ev.stopPropagation();
           const cardNum = Number(btn.getAttribute("data-card"));
           selectedCardNum = cardNum;
-          renderPlayersGrid();
+          renderPlayersTable();
           renderMiniCard();
           await validateSelectedCard();
         });
@@ -559,14 +515,14 @@
       }
       renderPatternMini();
       renderBoard();
-      renderPlayersGrid();
+      renderPlayersTable();
       renderMiniCard();
     }
 
-    document.getElementById("searchInput").addEventListener("input", renderPlayersGrid);
+    document.getElementById("searchInput").addEventListener("input", renderPlayersTable);
     document.getElementById("clearMiniBtn").addEventListener("click", () => {
       selectedCardNum = null;
-      renderPlayersGrid();
+      renderPlayersTable();
       renderMiniCard();
     });
     document.getElementById("miniValidateBtn").addEventListener("click", validateSelectedCard);
