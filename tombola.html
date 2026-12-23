@@ -137,86 +137,62 @@
     const ROOMS = ["sala_1","sala_2","sala_3","sala_4","sala_5","sala_6","sala_7","sala_8","sala_9","sala_10"];
     const paramSala = (new URLSearchParams(location.search).get("sala") || "").toLowerCase();
     const sala = ROOMS.includes(paramSala) ? paramSala : "sala_1";
+    const PREF_KEY = "bingo_tablero_pref_" + sala;
     const hostId = localStorage.getItem(HOST_ID_KEY) || "";
+
+    const PATTERN_ALIAS = {
+      line: "line", linea: "line",
+      four_corners: "four_corners", corners: "four_corners", cuatro_esquinas: "four_corners",
+      x_pattern: "x_pattern", x: "x_pattern", letra_x: "x_pattern",
+      g_pattern: "g_pattern", g: "g_pattern", letra_g: "g_pattern",
+      full_card: "full_card", full: "full_card", carton_lleno: "full_card"
+    };
     const PATTERNS = { line:"Línea", four_corners:"4 Esquinas", x_pattern:"Letra X", g_pattern:"Letra G", full_card:"Cartón Lleno" };
+
     const playersTabLink = document.getElementById("playersTabLink");
-      if (playersTabLink) {
-        playersTabLink.href = "./jugadores.html?sala=" + sala;
-        playersTabLink.removeAttribute("target");
-        playersTabLink.removeAttribute("rel");
-      }
+    if (playersTabLink) {
+      playersTabLink.href = "./jugadores.html?sala=" + sala;
+      playersTabLink.removeAttribute("target");
+      playersTabLink.removeAttribute("rel");
+    }
     document.getElementById("roomTitle").firstChild.textContent = "🎱 TÓMBOLA — " + sala.toUpperCase() + " ";
     document.getElementById("toTableroLink").href = "./tablero.html?sala=" + sala;
     document.getElementById("toRuletaLink").href = "./ruleta.html?sala=" + sala;
-    
 
     let voiceOn = true, busy = false, syncing = false, hasSyncedOnce = false, winnerDismissedKey = "";
     let remainingSec = 0, totalCooldownSec = 10, countdownInterval = null;
     let lastCancelStamp = localStorage.getItem(`${TIMER_CANCEL_KEY}_${sala}`) || "";
-    let state = { gameId:"", roomOpen:true, available:Array.from({length:75},(_,i)=>i+1), called:[], pattern:"line", maxCards:200, gamePausedByWinner:null, verifiedWinner:null };
+    let state = { gameId:"", roomOpen:true, available:Array.from({length:75},(_,i)=>i+1), called:[], pattern:"line", maxCards:200, timerSec:10, gamePausedByWinner:null, verifiedWinner:null };
     let activeClaim = null, lastEvalValid = false;
+
+    function normalizePattern(p){
+      const k = String(p || "line").trim().toLowerCase().replace(/\s+/g, "_");
+      return PATTERN_ALIAS[k] || "line";
+    }
+    function readBoardPrefs(){
+      try { return JSON.parse(localStorage.getItem(PREF_KEY) || "{}"); } catch (e) { return {}; }
+    }
+    function getBoardPatternPref(){
+      const raw = readBoardPrefs();
+      if (!raw || !raw.pattern) return null;
+      const updatedAt = Number(raw.patternUpdatedAt || 0);
+      if (updatedAt && (Date.now() - updatedAt) > 120000) return null;
+      return normalizePattern(raw.pattern);
+    }
+    function getBoardTimerPref(){
+      const raw = readBoardPrefs();
+      const n = Number(raw && raw.timerSec);
+      if (!Number.isFinite(n) || n <= 0) return null;
+      const updatedAt = Number(raw.timerUpdatedAt || 0);
+      if (updatedAt && (Date.now() - updatedAt) > 120000) return null;
+      return Math.max(1, Math.min(120, Math.round(n)));
+    }
 
     function setConn(txt, color){ const el = document.getElementById("tombolaConn"); el.textContent=txt; el.style.color=color; }
     function mulberry32(seed){
       let a = seed >>> 0;
       return function(){ a|=0; a=(a+0x6d2b79f5)|0; let t=Math.imul(a^(a>>>15),1|a); t=(t+Math.imul(t^(t>>>7),61|t))^t; return ((t^(t>>>14))>>>0)/4294967296; };
     }
-
-
-    const PREF_KEY = "bingo_tablero_pref_" + sala;
-
-      function readBoardTimerPref() {
-        try {
-          const raw = JSON.parse(localStorage.getItem(PREF_KEY) || "{}");
-          const n = Number(raw.timerSec);
-          return Number.isFinite(n) && n > 0 ? Math.round(n) : null;
-        } catch (e) {
-          return null;
-        }
-      }
-      
-      function getEffectiveTimerSec(serverState) {
-        const prefSec = readBoardTimerPref();
-        const cand = [
-          prefSec,
-          serverState && serverState.timerSec,
-          serverState && serverState.cooldownSec,
-          serverState && serverState.waitSec,
-          state && state.timerSec
-        ];
-        for (let i = 0; i < cand.length; i++) {
-          const n = Number(cand[i]);
-          if (Number.isFinite(n) && n > 0) return Math.round(n);
-        }
-        return 5;
-      }
-      
-      function applyTimerFromBoard(serverState) {
-        const sec = getEffectiveTimerSec(serverState);
-        state.timerSec = sec;
-        state.cooldownSec = sec;
-        state.waitSec = sec;
-        if (typeof renderTimerBadge === "function") renderTimerBadge(sec);
-      }
-      
-      // Al iniciar la espera después de sacar balota (reemplaza cualquier 10 fijo):
-      function triggerBallCooldown(serverState) {
-        const sec = getEffectiveTimerSec(serverState);
-        startCooldown(sec); // usa tu función existente de bloqueo/cuenta regresiva
-      }
-      
-      // Escuchar cambios hechos en tablero.html en la misma sesión del navegador
-      window.addEventListener("storage", (ev) => {
-        if (ev.key === PREF_KEY) applyTimerFromBoard(state);
-      });
-      document.addEventListener("visibilitychange", () => {
-        if (!document.hidden) applyTimerFromBoard(state);
-      });
-
-
-
-    
-    
     function generateCard(cardNum){
       const rand = mulberry32(Number(cardNum)*7919+104729);
       const ranges = [[1,15],[16,30],[31,45],[46,60],[61,75]];
@@ -236,11 +212,12 @@
       const calledSet = new Set((calledArr||[]).map(Number));
       const hit = grid.map((row,r)=>row.map((val,c)=>(r===2&&c===2)||calledSet.has(Number(val))));
       const allTrue = coords => coords.every(([r,c])=>hit[r][c]);
+      const pat = normalizePattern(patternKey);
       let valid = false;
-      if(patternKey==="four_corners") valid = allTrue([[0,0],[0,4],[4,0],[4,4]]);
-      else if(patternKey==="x_pattern") valid = allTrue([[0,0],[1,1],[2,2],[3,3],[4,4],[0,4],[1,3],[3,1],[4,0]]);
-      else if(patternKey==="g_pattern") valid = allTrue([[0,0],[0,1],[0,2],[0,3],[0,4],[1,0],[2,0],[3,0],[4,0],[4,1],[4,2],[4,3],[4,4],[2,2],[2,3],[2,4],[3,4]]);
-      else if(patternKey==="full_card") valid = hit.every(row=>row.every(Boolean));
+      if(pat==="four_corners") valid = allTrue([[0,0],[0,4],[4,0],[4,4]]);
+      else if(pat==="x_pattern") valid = allTrue([[0,0],[1,1],[2,2],[3,3],[4,4],[0,4],[1,3],[3,1],[4,0]]);
+      else if(pat==="g_pattern") valid = allTrue([[0,0],[0,1],[0,2],[0,3],[0,4],[1,0],[2,0],[3,0],[4,0],[4,1],[4,2],[4,3],[4,4],[2,2],[2,3],[2,4],[3,4]]);
+      else if(pat==="full_card") valid = hit.every(row=>row.every(Boolean));
       else {
         const rowsOk = hit.some(row=>row.every(Boolean));
         const colsOk = [0,1,2,3,4].some(c=>[0,1,2,3,4].every(r=>hit[r][c]));
@@ -250,7 +227,14 @@
       }
       return { valid, grid, hit };
     }
-    function getConfiguredSeconds(){ const v = Math.round(Number(localStorage.getItem(`${TIMER_SEC_KEY}_${sala}`)||10)); return Math.max(1,Math.min(120,isNaN(v)?10:v)); }
+    function getConfiguredSeconds(){
+      const boardSec = getBoardTimerPref();
+      if (boardSec) return boardSec;
+      const stateSec = Number(state && (state.timerSec || state.cooldownSec || state.waitSec));
+      if (Number.isFinite(stateSec) && stateSec > 0) return Math.max(1, Math.min(120, Math.round(stateSec)));
+      const v = Math.round(Number(localStorage.getItem(`${TIMER_SEC_KEY}_${sala}`)||10));
+      return Math.max(1,Math.min(120,isNaN(v)?10:v));
+    }
     function isAutoEnabled(){ return localStorage.getItem(`${TIMER_AUTO_KEY}_${sala}`)==="1"; }
     function letterOf(n){ return n<=15?"B":n<=30?"I":n<=45?"N":n<=60?"G":"O"; }
     function speak(n){ if(!voiceOn||!("speechSynthesis"in window))return; try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(letterOf(n)+", "+n);u.lang="es-ES";speechSynthesis.speak(u);}catch(e){} }
@@ -275,17 +259,18 @@
       const gridEl = document.getElementById("auditGrid");
       const forceRow = document.getElementById("forceRow");
       const chk = document.getElementById("forceVerifyChk");
-      const evalRes = evaluateCardPattern(w && w.cardNum, state.called||[], state.pattern||"line");
+      const pat = normalizePattern(state.pattern || "line");
+      const evalRes = evaluateCardPattern(w && w.cardNum, state.called||[], pat);
       lastEvalValid = Boolean(evalRes.valid);
       if(!evalRes.grid){
         summary.innerHTML = '<span class="audit-warn">⚠️ Cartón inválido o sin número.</span>';
         gridEl.innerHTML = ""; forceRow.classList.remove("show"); updateVerifyButtonState(); return;
       }
       if(evalRes.valid){
-        summary.innerHTML = `<span class="audit-ok">✅ VÁLIDO para ${PATTERNS[state.pattern]||"Línea"}</span> — Cartón #${String(w.cardNum).padStart(4,"0")} cumple.`;
+        summary.innerHTML = `<span class="audit-ok">✅ VÁLIDO para ${PATTERNS[pat]||"Línea"}</span> — Cartón #${String(w.cardNum).padStart(4,"0")} cumple.`;
         forceRow.classList.remove("show"); if(chk) chk.checked = false;
       } else {
-        summary.innerHTML = `<span class="audit-warn">❌ NO CUMPLE ${PATTERNS[state.pattern]||"Línea"}</span> — Bloqueado hasta marcar validación manual.`;
+        summary.innerHTML = `<span class="audit-warn">❌ NO CUMPLE ${PATTERNS[pat]||"Línea"}</span> — Bloqueado hasta marcar validación manual.`;
         forceRow.classList.add("show");
       }
       let html="";
@@ -330,7 +315,17 @@
         if(!r.ok) throw new Error("HTTP "+r.status);
         const d = await r.json();
         if(d && d.state){
-          state = {...state,...d.state,roomOpen:d.roomOpen!==false&&d.state.roomOpen!==false,called:Array.isArray(d.state.called)?d.state.called:[]};
+          const boardPat = getBoardPatternPref();
+          const boardSec = getBoardTimerPref();
+          const serverPat = d.state.pattern ? normalizePattern(d.state.pattern) : normalizePattern(state.pattern);
+          state = {
+            ...state,
+            ...d.state,
+            pattern: boardPat || serverPat,
+            timerSec: boardSec || Number(d.state.timerSec || state.timerSec || 10),
+            roomOpen:d.roomOpen!==false&&d.state.roomOpen!==false,
+            called:Array.isArray(d.state.called)?d.state.called:[]
+          };
           const set = new Set(state.called);
           state.available = Array.from({length:75},(_,i)=>i+1).filter(n=>!set.has(n));
           activeClaim = d.claim || state.gamePausedByWinner || null;
@@ -346,8 +341,10 @@
 
     function render(){
       const c = state.called || [];
+      const pat = normalizePattern(state.pattern || "line");
+      state.pattern = pat;
       document.getElementById("ballsCount").textContent = `Balotas: ${c.length} / 75`;
-      document.getElementById("patternLabel").textContent = PATTERNS[state.pattern]||"Línea";
+      document.getElementById("patternLabel").textContent = PATTERNS[pat]||"Línea";
       const banner = document.getElementById("pauseBanner");
       const w = state.gamePausedByWinner || activeClaim;
       if(state.gamePausedByWinner && w){
@@ -380,15 +377,20 @@
     async function draw(fromAuto=false){
       if(busy||!hasSyncedOnce||!state.gameId||(!fromAuto&&remainingSec>0)||isBlocked()||!state.available.length) return;
       const waitSec = getConfiguredSeconds();
+      const pat = getBoardPatternPref() || normalizePattern(state.pattern || "line");
+      state.pattern = pat;
       busy = true; updateTimerUI();
       try{
         const prevCalled = state.called.slice(), prevAvail = state.available.slice();
         const idx = Math.floor(Math.random()*state.available.length);
         const picked = state.available.splice(idx,1)[0];
         state.called.push(picked); render(); speak(picked);
-        const res = await postApi({ action:"setState", expectedGameId:state.gameId, state:{gameId:state.gameId,available:state.available,called:state.called,pattern:state.pattern,maxCards:state.maxCards,gamePausedByWinner:state.gamePausedByWinner} });
+        const res = await postApi({ action:"setState", expectedGameId:state.gameId, state:{gameId:state.gameId,available:state.available,called:state.called,pattern:pat,maxCards:state.maxCards,timerSec:waitSec,gamePausedByWinner:state.gamePausedByWinner} });
         if(!res||!res.ok){ state.called=prevCalled; state.available=prevAvail; await sync(); return; }
-        if(res.state) state={...state,...res.state};
+        if(res.state){
+          const boardPat = getBoardPatternPref();
+          state = {...state,...res.state,pattern:boardPat||normalizePattern(res.state.pattern||pat)};
+        }
         if(!isBlocked()) startCountdown(waitSec);
       } finally { busy=false; render(); }
     }
@@ -398,9 +400,10 @@
       if(!confirm(`⚠️ ¿Iniciar NUEVA PARTIDA en ${sala}? Se limpiará la caché y se borrarán ${count} balotas.`)) return;
       localStorage.setItem(`${TIMER_AUTO_KEY}_${sala}`,"0"); stopCountdown(); winnerDismissedKey="";
       const gId = "game_"+sala+"_"+Date.now();
-      const res = await postApi({ action:"newGame", confirmReset:true, gameId:gId, state:{gameId:gId,pattern:state.pattern,maxCards:state.maxCards} });
+      const pat = getBoardPatternPref() || normalizePattern(state.pattern || "line");
+      const res = await postApi({ action:"newGame", confirmReset:true, gameId:gId, state:{gameId:gId,pattern:pat,maxCards:state.maxCards} });
       if(res&&res.ok&&res.state){
-        state={...state,...res.state,roomOpen:true}; activeClaim=null;
+        state={...state,...res.state,pattern:pat,roomOpen:true}; activeClaim=null;
         document.getElementById("playersCount").textContent="Jugadores: 0"; render();
       }
     }
@@ -408,8 +411,26 @@
     function watchExternalTimerConfig(){
       const cancelStamp = localStorage.getItem(`${TIMER_CANCEL_KEY}_${sala}`) || "";
       if(cancelStamp && cancelStamp !== lastCancelStamp){ lastCancelStamp = cancelStamp; stopCountdown(); }
+      const boardPat = getBoardPatternPref();
+      if(boardPat && boardPat !== normalizePattern(state.pattern)){ state.pattern = boardPat; render(); }
       if(isAutoEnabled() && hasSyncedOnce && remainingSec===0 && !busy && !isBlocked() && state.available.length>0) draw(true);
       else updateTimerUI();
+    }
+
+    if (typeof BroadcastChannel !== "undefined") {
+      const roomCh = new BroadcastChannel("bingo_room_" + sala);
+      roomCh.onmessage = (ev) => {
+        const msg = ev && ev.data;
+        if (!msg || msg.sala !== sala) return;
+        if (msg.type === "pattern" && msg.pattern) {
+          state.pattern = normalizePattern(msg.pattern);
+          render();
+        }
+        if (msg.type === "timer" && msg.timerSec) {
+          state.timerSec = Number(msg.timerSec) || state.timerSec;
+          updateTimerUI();
+        }
+      };
     }
 
     document.getElementById("forceVerifyChk").addEventListener("change", updateVerifyButtonState);
