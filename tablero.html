@@ -156,8 +156,8 @@
         <button type="button" class="btn btn-ok" id="modalResumeBtn">▶️ Falso Bingo / Reanudar</button>
         <button type="button" class="btn btn-gold" id="modalVerifyBtn" disabled>🏆 Validar y Celebrar BINGO</button>
       </div>
-   
-    
+
+  
     </div>
   </div>
 
@@ -351,12 +351,17 @@
       state.maxCards = Number(e.target.value) === 1000 ? 1000 : 200;
       await postApi({ action: "setState", expectedGameId: state.gameId, state: { gameId: state.gameId, available: state.available, called: state.called, pattern: state.pattern, maxCards: state.maxCards } });
     });
-    function updateModalVerifyBtn(){
-      if(!inspectedCard) return;
-      const res = evaluateCard(inspectedCard.cardNum, state.called||[], state.pattern||"line");
-      const chk = document.getElementById("modalForceChk");
-      document.getElementById("modalVerifyBtn").disabled = !(res.valid || (chk && chk.checked));
-      }
+    
+    function updateModalVerifyBtn() {
+  if (!inspectedCard) return;
+  const res = evaluateCard(inspectedCard.cardNum, state.called || [], state.pattern || "line");
+  const chk = document.getElementById("modalForceChk");
+  const btn = document.getElementById("modalVerifyBtn");
+  const allowed = Boolean(res.valid || (chk && chk.checked));
+  btn.disabled = !allowed;
+  btn.style.opacity = allowed ? "1" : ".45";
+  btn.style.pointerEvents = allowed ? "auto" : "none";
+   }
       document.getElementById("modalForceChk").addEventListener("change", updateModalVerifyBtn);
       document.getElementById("modalVerifyBtn").addEventListener("click", async ()=>{
         if(!inspectedCard) return;
