@@ -83,6 +83,7 @@
     .marquee-fallback { width:100%; height:100%; display:flex; align-items:center; justify-content:center; background:radial-gradient(circle,#6d28d9 0%,#1e1b4b 75%); }
     .marquee-sign { padding:12px 26px; border-radius:14px; background:linear-gradient(180deg,#dc2626,#7f1d1d); border:3px solid #fde68a; font-size:2.1rem; font-weight:950; letter-spacing:4px; color:#fef08a; }
     .winner-meta { margin-top:14px; background:rgba(6,10,19,.72); border:1px solid rgba(251,191,36,.35); border-radius:14px; padding:12px; }
+    .prize-pill { margin-top:8px; padding:8px 12px; border-radius:10px; background:rgba(245,158,11,.18); border:1px solid #f59e0b; color:#fde68a; font-weight:900; font-size:.9rem; }
     #rouletteOverlay { position:fixed; inset:0; background:rgba(6,10,19,.92); display:none; align-items:center; justify-content:center; padding:18px; z-index:9999; }
     #rouletteOverlay.show { display:flex; }
     .roulette-panel { width:100%; max-width:420px; background:rgba(17,27,48,.98); border:2px solid #f59e0b; border-radius:22px; padding:20px; text-align:center; position:relative; }
@@ -137,6 +138,7 @@
       <div style="text-align:right;">
         <div style="font-size:.68rem;font-weight:900;color:var(--muted);">FIGURA</div>
         <div id="patternLabel" style="font-size:.95rem;font-weight:950;">Línea</div>
+        <div id="bingoPrizeBadge" style="font-size:.72rem;color:#fbbf24;font-weight:800;margin-top:4px;">🏆 Premio: --</div>
       </div>
     </section>
 
@@ -162,12 +164,14 @@
     <div class="roulette-panel">
       <div style="font-size:.75rem;font-weight:950;color:#fbbf24;letter-spacing:.8px;">🎡 SORTEO DE PREMIOS EN VIVO</div>
       <div id="rouletteStatusText" style="font-size:.82rem;color:#cbd5e1;margin-top:4px;font-weight:800;">Girando ruleta...</div>
+      <div id="roulettePrizeBanner" style="font-size:.78rem;color:#fde68a;margin-top:4px;font-weight:900;">Premio en juego: Un dulce</div>
       <div class="roulette-pointer"></div>
       <canvas id="playerWheel" width="260" height="260" style="width:240px;height:240px;border-radius:50%;border:3px solid #f59e0b;margin:10px auto;display:block;transition:transform 4.2s cubic-bezier(.15,.85,.2,1);"></canvas>
       <div id="playerRouletteWinner" style="display:none;background:#f8fafc;color:#0f172a;border-radius:16px;padding:14px;margin-top:8px;">
         <div style="font-size:.72rem;font-weight:950;color:#15803d;">🎁 GANADOR DEL PREMIO</div>
         <div id="playerRouletteWinnerName" style="font-size:1.25rem;font-weight:950;margin-top:4px;">--</div>
         <div id="playerRouletteWinnerSub" style="font-size:.8rem;color:#475569;font-weight:700;">--</div>
+        <div id="playerRouletteWinnerPrize" style="font-size:.86rem;color:#92400e;font-weight:950;margin-top:6px;">Premio: --</div>
       </div>
     </div>
   </div>
@@ -182,6 +186,7 @@
         <div style="font-size:.72rem;font-weight:950;color:#fbbf24;text-transform:uppercase;">🎉 Ganador Validado en Sala</div>
         <div id="winnerName" style="font-size:1.25rem;font-weight:950;margin-top:4px;">--</div>
         <div id="winnerSub" style="font-size:.82rem;color:#cbd5e1;margin-top:4px;">--</div>
+        <div id="winnerPrize" class="prize-pill">🏆 Premio: --</div>
       </div>
       <button type="button" class="bingo-btn" id="closePlayerWinnerBtn">Cerrar aviso</button>
     </div>
@@ -202,7 +207,7 @@
   </div>
 
   <script>
-    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxkASoEVCN9TuGCWjVVUzq7r55mtktd2BmdSvuqHjPP01md_71n6HCVOBvFfjtBX_kE/exec";
+    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwkLYJV-NZ5VafYKbSxfYvE_Da4dRvB-cTZGlTHHZOto5SIZpppM59rKXvwXacmBXrM/exec";
     const ROOMS = ["sala_1","sala_2","sala_3","sala_4","sala_5","sala_6","sala_7","sala_8","sala_9","sala_10"];
     const paramSala = (new URLSearchParams(location.search).get("sala") || "sala_1").toLowerCase();
     const sala = ROOMS.includes(paramSala) ? paramSala : "sala_1";
@@ -217,7 +222,7 @@
 
     let player = null, myCardNum = null, sessionGameId = "", winnerDismissedKey = "";
     let isClaiming = false, isSyncing = false, marked = new Set(["2,2"]);
-    let state = { gameId:"", roomOpen:true, called:[], pattern:"line", maxCards:200, gamePausedByWinner:null, verifiedWinner:null, roulette:null };
+    let state = { gameId:"", roomOpen:true, called:[], pattern:"line", maxCards:200, gamePausedByWinner:null, verifiedWinner:null, roulette:null, prizes:{ bingoPrize:"Premio de Bingo", roulettePrize:"Un dulce" } };
     let roomMessages = [];
     let lastNotifiedMsgId = localStorage.getItem("bingo_last_msg_" + sala) || "";
     let lastRouletteRoundId = "";
@@ -383,6 +388,7 @@
       const overlay = document.getElementById("rouletteOverlay");
       const winBox = document.getElementById("playerRouletteWinner");
       const statusEl = document.getElementById("rouletteStatusText");
+      const prizeBanner = document.getElementById("roulettePrizeBanner");
       const canvas = document.getElementById("playerWheel");
       if(!overlay || !canvas) return;
       if(!r || r.active !== true){
@@ -394,6 +400,8 @@
       }
       overlay.style.display = "flex";
       overlay.classList.add("show");
+      const roulettePrize = (r.prizeText || (state.prizes && state.prizes.roulettePrize) || "Un dulce");
+      if(prizeBanner) prizeBanner.textContent = "Premio de Ruleta: " + roulettePrize;
       const roundId = String(r.roundId || "");
       const isNewRound = roundId && roundId !== lastRouletteRoundId;
       if(isNewRound) lastRouletteRoundId = roundId;
@@ -409,6 +417,7 @@
           winBox.style.display = "block";
           document.getElementById("playerRouletteWinnerName").textContent = r.winner.name;
           document.getElementById("playerRouletteWinnerSub").textContent = `Cédula: ${r.winner.cedula||"--"} · Cartón #${pad4(r.winner.cardNum||0)}`;
+          document.getElementById("playerRouletteWinnerPrize").textContent = "Se acaba de ganar: " + roulettePrize;
         }
       } else {
         if(statusEl) statusEl.textContent = r.spinning ? "Girando ruleta..." : "Sorteo listo en sala";
@@ -431,9 +440,11 @@
     }
 
     function renderAll(){
+      const bingoPrize = (state.prizes && state.prizes.bingoPrize) || "Premio de Bingo";
       document.getElementById("roomLabel").textContent = "Sala en disputa: " + roomTitle();
       document.getElementById("capLabel").textContent = "Cupo: " + (state.maxCards || 200) + " cartones";
       document.getElementById("patternLabel").textContent = PATTERN_NAMES[state.pattern] || "Línea";
+      document.getElementById("bingoPrizeBadge").textContent = "🏆 Premio Bingo: " + bingoPrize;
       if(player && myCardNum){
         document.getElementById("playerNameLabel").textContent = player.name;
         document.getElementById("playerCedulaLabel").textContent = "CC: " + player.cedula;
@@ -461,8 +472,10 @@
       const wModal = document.getElementById("winnerModal");
       if(vw){
         const key = `${state.gameId}_${vw.cedula||""}_${vw.cardNum||""}_${vw.verifiedAt||""}`;
+        const wonPrize = vw.prizeText || bingoPrize;
         document.getElementById("winnerName").textContent = `${vw.playerName||"Ganador"} ${vw.cardNum?`#${pad4(vw.cardNum)}`:""}`;
         document.getElementById("winnerSub").textContent = `CC: ${vw.cedula||"--"} · Turno #${vw.turn||(state.called||[]).length} · Balota ${vw.winningBall||"--"}`;
+        document.getElementById("winnerPrize").textContent = `🏆 Se acaba de ganar: ${wonPrize}`;
         if(key !== winnerDismissedKey) wModal.classList.add("show");
       } else wModal.classList.remove("show");
 
@@ -495,9 +508,11 @@
         if(data && data.state){
           const prevGameId = state.gameId;
           const rouletteData = data.roulette || data.state.roulette || null;
+          const prizesData = data.prizes || data.state.prizes || state.prizes;
           state = Object.assign({}, state, data.state, {
             roomOpen: data.roomOpen !== false && data.state.roomOpen !== false,
-            roulette: rouletteData
+            roulette: rouletteData,
+            prizes: prizesData
           });
           if(Array.isArray(data.messages)) roomMessages = data.messages;
           if(state.roomOpen === false){
