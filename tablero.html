@@ -351,6 +351,24 @@
       state.maxCards = Number(e.target.value) === 1000 ? 1000 : 200;
       await postApi({ action: "setState", expectedGameId: state.gameId, state: { gameId: state.gameId, available: state.available, called: state.called, pattern: state.pattern, maxCards: state.maxCards } });
     });
+    function updateModalVerifyBtn(){
+      if(!inspectedCard) return;
+      const res = evaluateCard(inspectedCard.cardNum, state.called||[], state.pattern||"line");
+      const chk = document.getElementById("modalForceChk");
+      document.getElementById("modalVerifyBtn").disabled = !(res.valid || (chk && chk.checked));
+      }
+      document.getElementById("modalForceChk").addEventListener("change", updateModalVerifyBtn);
+      document.getElementById("modalVerifyBtn").addEventListener("click", async ()=>{
+        if(!inspectedCard) return;
+        const evalRes = evaluateCard(inspectedCard.cardNum, state.called||[], state.pattern||"line");
+        if(!evalRes.valid && !document.getElementById("modalForceChk").checked) return alert("El cartón no cumple la figura activa.");
+        if(!confirm(`¿Confirmar BINGO para ${inspectedCard.playerName} (Cartón #${pad4(inspectedCard.cardNum)})?`)) return;
+        const called = state.called || [];
+        await postApi({ action:"verifyWinner", winner:{ playerName:inspectedCard.playerName, cedula:inspectedCard.cedula, cardNum:inspectedCard.cardNum, winningBall:called[called.length-1]||0, turn:called.length } });
+        document.getElementById("cardModal").classList.remove("show"); sync();
+      });
+        
+    
     function syncTimerUI() {
       const sec = Math.max(1, Math.min(120, Number(document.getElementById("timerSecInput").value) || 10));
       const auto = localStorage.getItem(`${TIMER_AUTO_KEY}_${sala}`) === "1";
