@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>V0940 Tablero Maestro — Bingo 75</title>
+  <title>V0945 Tablero Maestro — Bingo 75</title>
   <meta name="theme-color" content="#0b1120" />
   <link rel="icon" type="image/jpeg" href="./bingo.jpeg" />
   <style>
@@ -113,7 +113,6 @@
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:8px;">
       <button type="button" class="btn" id="refreshBtn">↻ Actualizar</button>
-      <a class="btn btn-primary" id="playersTabLink" href="./jugadores.html?sala=sala_1" target="_blank" rel="noopener">👥 Inscritos y Validar</a>
       <a class="btn" id="tombolaLink" href="./tombola.html?sala=sala_1">🎱 Tómbola</a>
       <a class="btn" id="ruletaLink" href="./ruleta.html?sala=sala_1">🎡 Ruleta</a>
       <a class="btn" href="./panel.html">🏠 Salas</a>
@@ -157,7 +156,6 @@
     const PREF_KEY = "bingo_tablero_pref_" + sala;
 
     document.getElementById("title").textContent = "TABLERO MAESTRO — " + sala.toUpperCase();
-    document.getElementById("playersTabLink").href = "./jugadores.html?sala=" + sala;
     document.getElementById("tombolaLink").href = "./tombola.html?sala=" + sala;
     document.getElementById("ruletaLink").href = "./ruleta.html?sala=" + sala;
 
@@ -221,9 +219,9 @@
     let assignments = {};
     let selectedCardNum = null;
     let isSyncing = false;
-    let patternLockUntil = 0;
-    let maxCardsLockUntil = 0;
-    let timerLockUntil = 0;
+    let patternLockUntil = savedPref.pattern ? Date.now() + 25000 : 0;
+    let maxCardsLockUntil = savedPref.maxCards ? Date.now() + 25000 : 0;
+    let timerLockUntil = savedPref.timerSec ? Date.now() + 25000 : 0;
 
     function pad4(n) { return String(n).padStart(4, "0"); }
 
@@ -351,13 +349,9 @@
       document.getElementById("patternMini").innerHTML = mask.map(v => `<span class="${v ? "on" : ""}"></span>`).join("");
       document.getElementById("patternText").textContent = PATTERN_NAMES[pat] || "Línea";
       const patSel = document.getElementById("patternSel");
-      if (document.activeElement !== patSel && Date.now() > patternLockUntil) {
-        patSel.value = pat;
-      }
+      patSel.value = pat;
       const maxSel = document.getElementById("maxCardsSel");
-      if (document.activeElement !== maxSel && Date.now() > maxCardsLockUntil) {
-        maxSel.value = String(state.maxCards || 200);
-      }
+      maxSel.value = String(state.maxCards || 200);
       renderTimerUi();
     }
 
@@ -482,6 +476,7 @@
     async function postAction(payload) {
       const r = await fetch(APPS_SCRIPT_URL, {
         method: "POST",
+        redirect: "follow",
         headers: { "Content-Type": "text/plain;charset=utf-8" },
         body: JSON.stringify(Object.assign({ sala }, payload))
       });
@@ -523,17 +518,21 @@
         const d = await fetchRoomPayload();
         if (d && d.state) {
           const prevCalled = Array.isArray(state.called) ? state.called : [];
+          const prevPattern = state.pattern;
+          const prevMaxCards = state.maxCards;
           const prevTimer = state.timerSec;
-          const hasServerPattern = Boolean(d.state.pattern);
-          const incomingPat = hasServerPattern ? normalizePattern(d.state.pattern) : state.pattern;
-          const incomingMax = Number(d.state.maxCards) > 0 ? Number(d.state.maxCards) : state.maxCards;
-          const incomingTimer = extractTimerSec(d.state) || state.timerSec;
+
+          const incomingPat = d.state.pattern ? normalizePattern(d.state.pattern) : prevPattern;
+          const incomingMax = Number(d.state.maxCards) > 0 ? Number(d.state.maxCards) : prevMaxCards;
+          const incomingTimer = extractTimerSec(d.state) || prevTimer;
 
           state = Object.assign({}, state, d.state);
           state.called = Array.isArray(d.state.called) ? d.state.called.map(Number) : prevCalled;
-          state.pattern = Date.now() <= patternLockUntil ? normalizePattern(document.getElementById("patternSel").value) : incomingPat;
-          state.maxCards = Date.now() <= maxCardsLockUntil ? Number(document.getElementById("maxCardsSel").value) : incomingMax;
+
+          state.pattern = Date.now() <= patternLockUntil ? prevPattern : incomingPat;
+          state.maxCards = Date.now() <= maxCardsLockUntil ? prevMaxCards : incomingMax;
           state.timerSec = Date.now() <= timerLockUntil ? prevTimer : incomingTimer;
+
           savePrefs({ pattern: state.pattern, maxCards: state.maxCards, timerSec: state.timerSec });
         }
         const nextAssign = normalizeAssignments(d.assignments || d.registry || (d.room && d.room.assignments));
@@ -557,24 +556,24 @@
     document.getElementById("patternSel").addEventListener("change", async (ev) => {
       const nextPat = normalizePattern(ev.target.value);
       state.pattern = nextPat;
-      patternLockUntil = Date.now() + 8000;
+      patternLockUntil = Date.now() + 25000;
       savePrefs({ pattern: nextPat });
       renderPatternMini();
       renderPlayersTable();
       renderMiniCard();
       try {
-        await postAction({ action: "setPattern", pattern: nextPat });
+        await postAction({ action: "setPattern", pattern: nextPat, state: { pattern: nextPat } });
       } catch (e) {}
     });
 
     document.getElementById("maxCardsSel").addEventListener("change", async (ev) => {
       const nextMax = Number(ev.target.value) || 200;
       state.maxCards = nextMax;
-      maxCardsLockUntil = Date.now() + 8000;
+      maxCardsLockUntil = Date.now() + 25000;
       savePrefs({ maxCards: nextMax });
       renderPatternMini();
       try {
-        await postAction({ action: "setMaxCards", maxCards: nextMax });
+        await postAction({ action: "setMaxCards", maxCards: nextMax, state: { maxCards: nextMax } });
       } catch (e) {}
     });
 
@@ -582,11 +581,17 @@
       btn.addEventListener("click", async () => {
         const sec = Number(btn.getAttribute("data-sec")) || 1;
         state.timerSec = sec;
-        timerLockUntil = Date.now() + 8000;
+        timerLockUntil = Date.now() + 25000;
         savePrefs({ timerSec: sec });
         renderTimerUi();
         try {
-          await postAction({ action: "setTimer", timerSec: sec, cooldownSec: sec, waitSec: sec });
+          await postAction({
+            action: "setTimer",
+            timerSec: sec,
+            cooldownSec: sec,
+            waitSec: sec,
+            state: { timerSec: sec, cooldownSec: sec, waitSec: sec }
+          });
         } catch (e) {}
       });
     });
@@ -598,7 +603,15 @@
       renderPlayersTable();
       renderMiniCard();
     });
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) {
+        renderPatternMini();
+        renderBoard();
+      }
+    });
 
+    renderPatternMini();
+    renderBoard();
     syncBoard();
     setInterval(syncBoard, 3500);
   </script>
