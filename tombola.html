@@ -3,28 +3,27 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>v0655 Tómbola — Bingo 75</title>
+  <title>Tómbola — Bingo 75</title>
   <meta name="theme-color" content="#0b1120" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/jpeg" href="./bingo.jpeg" />
-  <link rel="apple-touch-icon" href="./bingo.jpeg" />
   <style>
     :root { --bg-950:#060a13; --bg-800:#111b30; --border:#243454; --text:#f8fafc; --muted:#94a3b8; }
     * { box-sizing:border-box; margin:0; padding:0; }
-    body { font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; background:radial-gradient(circle at top,#111c36 0%,var(--bg-950) 70%); color:var(--text); min-height:100dvh; padding-bottom:calc(40px + env(safe-area-inset-bottom)); -webkit-text-size-adjust:100%; }
-    .topbar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; padding:calc(12px + env(safe-area-inset-top)) 18px 12px; background:rgba(11,17,32,.96); border-bottom:1px solid var(--border); position:sticky; top:0; z-index:20; }
-    .btn { border:1px solid var(--border); background:var(--bg-800); color:var(--text); padding:9px 12px; border-radius:10px; font-weight:800; font-size:.78rem; cursor:pointer; text-decoration:none; touch-action:manipulation; }
+    body { font-family:system-ui,-apple-system,sans-serif; background:radial-gradient(circle at top,#111c36 0%,var(--bg-950) 70%); color:var(--text); min-height:100dvh; padding-bottom:40px; }
+    .topbar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; padding:12px 18px; background:rgba(11,17,32,.96); border-bottom:1px solid var(--border); position:sticky; top:0; z-index:20; }
+    .btn { border:1px solid var(--border); background:var(--bg-800); color:var(--text); padding:9px 12px; border-radius:10px; font-weight:800; font-size:.78rem; cursor:pointer; text-decoration:none; }
     .btn-danger { background:rgba(239,68,68,.18); border-color:rgba(239,68,68,.55); color:#fca5a5; }
     .btn-ok { background:rgba(16,185,129,.22); border-color:#34d399; color:#a7f3d0; }
     .btn-gold { background:linear-gradient(135deg,#f59e0b,#d97706); border-color:#fcd34d; color:#0f172a; }
+    .btn:disabled { opacity:.45; cursor:not-allowed; }
     .wrap { max-width:900px; margin:0 auto; padding:18px; }
     .card { background:rgba(17,27,48,.94); border:1px solid var(--border); border-radius:20px; padding:20px; }
     .pause-banner { display:none; margin-bottom:16px; padding:16px 18px; border-radius:16px; background:rgba(245,158,11,.14); border:1.5px solid #f59e0b; color:#fef3c7; }
     .pause-banner.show { display:block; }
     .audit-box { margin-top:12px; padding:12px 14px; border-radius:12px; background:rgba(6,10,19,.72); border:1px solid var(--border); }
     .audit-ok { color:#6ee7b7; font-weight:900; } .audit-warn { color:#fca5a5; font-weight:900; }
+    .force-row { display:none; align-items:center; gap:8px; margin-top:10px; font-size:.82rem; color:#fde68a; font-weight:800; }
+    .force-row.show { display:flex; }
     .mini-board { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:5px; max-width:300px; margin-top:10px; }
     .mini-cell { aspect-ratio:1; border-radius:8px; display:grid; place-items:center; font-size:.78rem; font-weight:900; background:#0f172a; border:1px solid #334155; color:#94a3b8; }
     .mini-cell.hit { background:#10b981; color:#fff; border-color:#6ee7b7; }
@@ -33,22 +32,18 @@
     .meta { display:flex; flex-wrap:wrap; justify-content:space-between; gap:10px; font-size:.85rem; font-weight:800; color:var(--muted); margin-bottom:18px; }
     .center { display:flex; flex-direction:column; align-items:center; gap:16px; }
     .ball { width:146px; height:146px; border-radius:50%; display:flex; flex-direction:column; align-items:center; justify-content:center; font-weight:950; background:#1e293b; border:3px solid #334155; }
-    .col-B { background:radial-gradient(circle at 30% 25%,#60a5fa,#1d4ed8); color:#fff; }
-    .col-I { background:radial-gradient(circle at 30% 25%,#fb7185,#e11d48); color:#fff; }
-    .col-N { background:radial-gradient(circle at 30% 25%,#fff,#cbd5e1); color:#0f172a; }
-    .col-G { background:radial-gradient(circle at 30% 25%,#4ade80,#16a34a); color:#fff; }
-    .col-O { background:radial-gradient(circle at 30% 25%,#fcd34d,#d97706); color:#0f172a; }
-    .draw-btn { width:100%; max-width:560px; padding:16px; border:none; border-radius:14px; background:linear-gradient(135deg,#22c55e,#16a34a); color:#fff; font-size:1.05rem; font-weight:950; cursor:pointer; touch-action:manipulation; }
+    .col-B{background:radial-gradient(circle at 30% 25%,#60a5fa,#1d4ed8);color:#fff;}
+    .col-I{background:radial-gradient(circle at 30% 25%,#fb7185,#e11d48);color:#fff;}
+    .col-N{background:radial-gradient(circle at 30% 25%,#fff,#cbd5e1);color:#0f172a;}
+    .col-G{background:radial-gradient(circle at 30% 25%,#4ade80,#16a34a);color:#fff;}
+    .col-O{background:radial-gradient(circle at 30% 25%,#fcd34d,#d97706);color:#0f172a;}
+    .draw-btn { width:100%; max-width:560px; padding:16px; border:none; border-radius:14px; background:linear-gradient(135deg,#22c55e,#16a34a); color:#fff; font-size:1.05rem; font-weight:950; cursor:pointer; }
     .draw-btn:disabled { opacity:.65; cursor:not-allowed; }
     .recent { display:flex; flex-wrap:wrap; gap:6px; justify-content:center; }
     .pill { padding:4px 10px; border-radius:999px; background:var(--bg-950); border:1px solid var(--border); font-size:.78rem; font-weight:900; }
     .winner-modal { position:fixed; inset:0; background:rgba(6,10,19,.86); display:none; align-items:center; justify-content:center; padding:18px; z-index:80; }
     .winner-modal.show { display:flex; }
-    .winner-card { width:100%; max-width:540px; background:radial-gradient(circle at top,#2e1065,#0f172a 72%); border:2px solid #f59e0b; border-radius:24px; padding:22px; text-align:center; box-shadow:0 24px 60px rgba(0,0,0,.65); }
-    .winner-img-wrap { position:relative; border-radius:18px; overflow:hidden; border:2px solid rgba(251,191,36,.75); background:#1e1b4b; aspect-ratio:16/9; display:flex; align-items:center; justify-content:center; }
-    .winner-img-wrap img { width:100%; height:100%; object-fit:cover; display:block; }
-    .marquee-fallback { width:100%; height:100%; display:flex; align-items:center; justify-content:center; background:radial-gradient(circle,#6d28d9 0%,#1e1b4b 75%); }
-    .marquee-sign { padding:14px 28px; border-radius:16px; background:linear-gradient(180deg,#dc2626,#7f1d1d); border:3px solid #fde68a; box-shadow:0 0 28px rgba(245,158,11,.65); font-size:2.3rem; font-weight:950; letter-spacing:4px; color:#fef08a; text-shadow:0 3px 0 #450a0a; }
+    .winner-card { width:100%; max-width:540px; background:radial-gradient(circle at top,#2e1065,#0f172a 72%); border:2px solid #f59e0b; border-radius:24px; padding:22px; text-align:center; }
     .winner-meta { margin-top:16px; background:rgba(6,10,19,.72); border:1px solid rgba(251,191,36,.35); border-radius:14px; padding:14px; }
   </style>
 </head>
@@ -62,9 +57,8 @@
       <button type="button" class="btn" id="copyLinkBtn">🔗 Enlace Jugador</button>
       <button type="button" class="btn" id="voiceBtn">🔊 Voz: ON</button>
       <button type="button" class="btn" id="releaseBtn">🔓 Liberar Sala</button>
-      <button type="button" class="btn btn-danger" id="newGameBtn">🔄 Nueva Partida</button>
       <button type="button" class="btn btn-danger" id="closeRoomBtn">🔒 Cerrar Sala</button>
-
+      <button type="button" class="btn btn-danger" id="newGameBtn">🔄 Nueva Partida</button>
     </div>
   </header>
 
@@ -76,12 +70,16 @@
           <div id="pauseDetail" style="font-size:.84rem;margin-top:4px;">--</div>
         </div>
         <div style="display:flex;flex-wrap:wrap;gap:8px;">
-          <button type="button" class="btn btn-gold" id="verifyBtn">🏆 Validar y Celebrar BINGO</button>
+          <button type="button" class="btn btn-gold" id="verifyBtn" disabled>🏆 Validar y Celebrar BINGO</button>
           <button type="button" class="btn btn-ok" id="resumeBtn">▶️ Falso Bingo / Reanudar</button>
         </div>
       </div>
       <div id="auditBox" class="audit-box">
         <div id="auditSummary">Verificando cartón...</div>
+        <div id="forceRow" class="force-row">
+          <input type="checkbox" id="forceVerifyChk" />
+          <label for="forceVerifyChk">Forzar validación manual bajo responsabilidad del animador</label>
+        </div>
         <div id="auditGrid" class="mini-board"></div>
       </div>
     </div>
@@ -105,12 +103,8 @@
 
   <div id="winnerModal" class="winner-modal">
     <div class="winner-card">
-      <div class="winner-img-wrap">
-        <img id="winnerImg" src="./bingo-banner.jpg" alt="BINGO" onerror="this.style.display='none';document.getElementById('winnerFallback').style.display='flex';" />
-        <div id="winnerFallback" class="marquee-fallback" style="display:none;"><div class="marquee-sign">BINGO</div></div>
-      </div>
       <div class="winner-meta">
-        <div style="font-size:.75rem;font-weight:950;color:#fbbf24;text-transform:uppercase;letter-spacing:1px;">🎉 Cartón Validado Oficialmente</div>
+        <div style="font-size:.75rem;font-weight:950;color:#fbbf24;text-transform:uppercase;">🎉 Cartón Validado Oficialmente</div>
         <div id="winnerName" style="font-size:1.35rem;font-weight:950;margin-top:4px;">--</div>
         <div id="winnerSub" style="font-size:.86rem;color:#cbd5e1;margin-top:4px;">--</div>
       </div>
@@ -122,11 +116,10 @@
   </div>
 
   <script>
-    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyeVSwz6kHk2GbxKK0U03nLpMl4yKqUQUQq9PAM8TbVIyDdIhCli3VjoYzm8yFBoaAk/exec";
+    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbypdhh4grfjulIGdvBVTEJtXLosRNpxRjj8N0mUFVQ2a5ijtWvjyK3jKeAudNzHSeYF/exec";
     const HOST_ID_KEY = "bingo_glasas_host_id_v1";
     const TIMER_SEC_KEY = "bingo_glasas_timer_sec_v1";
     const TIMER_AUTO_KEY = "bingo_glasas_timer_auto_v1";
-    const TIMER_CANCEL_KEY = "bingo_glasas_timer_cancel_v1";
     const ROOMS = ["sala_1","sala_2","sala_3","sala_4","sala_5","sala_6","sala_7","sala_8","sala_9","sala_10"];
     const paramSala = (new URLSearchParams(location.search).get("sala") || "").toLowerCase();
     const sala = ROOMS.includes(paramSala) ? paramSala : "sala_1";
@@ -138,150 +131,161 @@
     document.getElementById("toRuletaLink").href = "./ruleta.html?sala=" + sala;
 
     let voiceOn = true, busy = false, syncing = false, hasSyncedOnce = false, winnerDismissedKey = "";
-    let remainingSec = 0, totalCooldownSec = 10, countdownInterval = null;
-    let lastCancelStamp = localStorage.getItem(`${TIMER_CANCEL_KEY}_${sala}`) || "";
+    let remainingSec = 0, countdownInterval = null;
     let state = { gameId:"", available:Array.from({length:75},(_,i)=>i+1), called:[], pattern:"line", maxCards:200, gamePausedByWinner:null, verifiedWinner:null };
-    let activeClaim = null;
+    let activeClaim = null, lastEvalValid = false;
 
-    function setConn(txt, color) {
-      const el = document.getElementById("tombolaConn");
-      el.textContent = txt; el.style.color = color;
-    }
-    function mulberry32(seed) {
+    function setConn(txt, color){ const el = document.getElementById("tombolaConn"); el.textContent=txt; el.style.color=color; }
+    function mulberry32(seed){
       let a = seed >>> 0;
-      return function() { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+      return function(){ a|=0; a=(a+0x6d2b79f5)|0; let t=Math.imul(a^(a>>>15),1|a); t=(t+Math.imul(t^(t>>>7),61|t))^t; return ((t^(t>>>14))>>>0)/4294967296; };
     }
-    function generateCard(cardNum) {
-      const rand = mulberry32(Number(cardNum) * 7919 + 104729);
+    function generateCard(cardNum){
+      const rand = mulberry32(Number(cardNum)*7919+104729);
       const ranges = [[1,15],[16,30],[31,45],[46,60],[61,75]];
-      const cols = ranges.map(rg => {
-        const pool = []; for (let i = rg[0]; i <= rg[1]; i++) pool.push(i);
-        for (let j = pool.length - 1; j > 0; j--) { const k = Math.floor(rand() * (j + 1)); const t = pool[j]; pool[j] = pool[k]; pool[k] = t; }
-        return pool.slice(0, 5);
+      const cols = ranges.map(rg=>{
+        const pool=[]; for(let i=rg[0];i<=rg[1];i++) pool.push(i);
+        for(let j=pool.length-1;j>0;j--){ const k=Math.floor(rand()*(j+1)); const t=pool[j]; pool[j]=pool[k]; pool[k]=t; }
+        return pool.slice(0,5);
       });
-      const grid = [];
-      for (let r = 0; r < 5; r++) { const row = []; for (let c = 0; c < 5; c++) row.push(r === 2 && c === 2 ? "FREE" : cols[c][r]); grid.push(row); }
+      const grid=[];
+      for(let r=0;r<5;r++){ const row=[]; for(let c=0;c<5;c++) row.push(r===2&&c===2?"FREE":cols[c][r]); grid.push(row); }
       return grid;
     }
-    function evaluateCardPattern(cardNum, calledArr, patternKey) {
+    function evaluateCardPattern(cardNum, calledArr, patternKey){
       const num = Number(cardNum || 0);
-      if (!num) return { valid: false, grid: null, hit: null };
+      if(!num) return { valid:false, grid:null, hit:null };
       const grid = generateCard(num);
-      const calledSet = new Set((calledArr || []).map(Number));
-      const hit = grid.map((row, r) => row.map((val, c) => (r === 2 && c === 2) || calledSet.has(Number(val))));
-      const allTrue = coords => coords.every(([r,c]) => hit[r][c]);
+      const calledSet = new Set((calledArr||[]).map(Number));
+      const hit = grid.map((row,r)=>row.map((val,c)=>(r===2&&c===2)||calledSet.has(Number(val))));
+      const allTrue = coords => coords.every(([r,c])=>hit[r][c]);
       let valid = false;
-      if (patternKey === "four_corners") valid = allTrue([[0,0],[0,4],[4,0],[4,4]]);
-      else if (patternKey === "x_pattern") valid = allTrue([[0,0],[1,1],[2,2],[3,3],[4,4],[0,4],[1,3],[3,1],[4,0]]);
-      else if (patternKey === "g_pattern") valid = allTrue([[0,0],[0,1],[0,2],[0,3],[0,4],[1,0],[2,0],[3,0],[4,0],[4,1],[4,2],[4,3],[4,4],[2,2],[2,3],[2,4],[3,4]]);
-      else if (patternKey === "full_card") valid = hit.every(row => row.every(Boolean));
+      if(patternKey==="four_corners") valid = allTrue([[0,0],[0,4],[4,0],[4,4]]);
+      else if(patternKey==="x_pattern") valid = allTrue([[0,0],[1,1],[2,2],[3,3],[4,4],[0,4],[1,3],[3,1],[4,0]]);
+      else if(patternKey==="g_pattern") valid = allTrue([[0,0],[0,1],[0,2],[0,3],[0,4],[1,0],[2,0],[3,0],[4,0],[4,1],[4,2],[4,3],[4,4],[2,2],[2,3],[2,4],[3,4]]);
+      else if(patternKey==="full_card") valid = hit.every(row=>row.every(Boolean));
       else {
-        const rowsOk = hit.some(row => row.every(Boolean));
-        const colsOk = [0,1,2,3,4].some(c => [0,1,2,3,4].every(r => hit[r][c]));
-        const d1Ok = [0,1,2,3,4].every(i => hit[i][i]);
-        const d2Ok = [0,1,2,3,4].every(i => hit[i][4-i]);
+        const rowsOk = hit.some(row=>row.every(Boolean));
+        const colsOk = [0,1,2,3,4].some(c=>[0,1,2,3,4].every(r=>hit[r][c]));
+        const d1Ok = [0,1,2,3,4].every(i=>hit[i][i]);
+        const d2Ok = [0,1,2,3,4].every(i=>hit[i][4-i]);
         valid = rowsOk || colsOk || d1Ok || d2Ok;
       }
       return { valid, grid, hit };
     }
-    function getConfiguredSeconds() {
-      const v = Math.round(Number(localStorage.getItem(`${TIMER_SEC_KEY}_${sala}`) || 10));
-      return Math.max(1, Math.min(120, isNaN(v) ? 10 : v));
-    }
-    function isAutoEnabled() { return localStorage.getItem(`${TIMER_AUTO_KEY}_${sala}`) === "1"; }
+    function getConfiguredSeconds(){ const v = Math.round(Number(localStorage.getItem(`${TIMER_SEC_KEY}_${sala}`)||10)); return Math.max(1,Math.min(120,isNaN(v)?10:v)); }
+    function isAutoEnabled(){ return localStorage.getItem(`${TIMER_AUTO_KEY}_${sala}`)==="1"; }
     function letterOf(n){ return n<=15?"B":n<=30?"I":n<=45?"N":n<=60?"G":"O"; }
     function speak(n){ if(!voiceOn||!("speechSynthesis"in window))return; try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(letterOf(n)+", "+n);u.lang="es-ES";speechSynthesis.speak(u);}catch(e){} }
+    function isBlocked(){ return Boolean(state.gamePausedByWinner || state.verifiedWinner); }
 
     async function postApi(payload){
       const ctrl = new AbortController();
-      const t = setTimeout(() => ctrl.abort(), 15000);
-      try {
+      const t = setTimeout(()=>ctrl.abort(), 15000);
+      try{
         const r = await fetch(APPS_SCRIPT_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({sala,hostId,...payload}),signal:ctrl.signal});
         return await r.json();
       } finally { clearTimeout(t); }
     }
-    function isBlocked() { return Boolean(state.gamePausedByWinner || state.verifiedWinner); }
-    function updateTimerUI() {
+
+    function updateVerifyButtonState(){
+      const chk = document.getElementById("forceVerifyChk");
+      document.getElementById("verifyBtn").disabled = !(lastEvalValid || (chk && chk.checked));
+    }
+
+    function renderAudit(w){
+      const summary = document.getElementById("auditSummary");
+      const gridEl = document.getElementById("auditGrid");
+      const forceRow = document.getElementById("forceRow");
+      const chk = document.getElementById("forceVerifyChk");
+      const evalRes = evaluateCardPattern(w && w.cardNum, state.called||[], state.pattern||"line");
+      lastEvalValid = Boolean(evalRes.valid);
+      if(!evalRes.grid){
+        summary.innerHTML = '<span class="audit-warn">⚠️ Cartón inválido o sin número.</span>';
+        gridEl.innerHTML = ""; forceRow.classList.remove("show"); updateVerifyButtonState(); return;
+      }
+      if(evalRes.valid){
+        summary.innerHTML = `<span class="audit-ok">✅ VÁLIDO para ${PATTERNS[state.pattern]||"Línea"}</span> — Cartón #${String(w.cardNum).padStart(4,"0")} cumple.`;
+        forceRow.classList.remove("show"); if(chk) chk.checked = false;
+      } else {
+        summary.innerHTML = `<span class="audit-warn">❌ NO CUMPLE ${PATTERNS[state.pattern]||"Línea"}</span> — Bloqueado hasta marcar validación manual.`;
+        forceRow.classList.add("show");
+      }
+      let html="";
+      for(let r=0;r<5;r++) for(let c=0;c<5;c++){
+        const val = evalRes.grid[r][c];
+        if(val==="FREE") html+=`<div class="mini-cell free">★</div>`;
+        else html+=`<div class="mini-cell ${evalRes.hit[r][c]?"hit":"missing"}">${val}</div>`;
+      }
+      gridEl.innerHTML = html;
+      updateVerifyButtonState();
+    }
+
+    function updateTimerUI(){
       const hint = document.getElementById("bgTimerHint");
       const drawBtn = document.getElementById("drawBtn");
-      const auto = isAutoEnabled();
-      if (state.verifiedWinner) { hint.textContent = "🏆 GANADOR VALIDADO"; drawBtn.disabled = true; drawBtn.textContent = "🏆 PARTIDA FINALIZADA — INICIA NUEVA PARTIDA"; return; }
-      if (state.gamePausedByWinner) { hint.textContent = "⏸️ PAUSADO"; drawBtn.disabled = true; drawBtn.textContent = "⏸️ JUEGO PAUSADO POR BINGO"; return; }
-      if (remainingSec > 0) { hint.textContent = auto ? `⏱️ Auto: ${remainingSec}s` : `⏳ ${remainingSec}s`; drawBtn.disabled = true; drawBtn.textContent = `⏳ ESPERA ${remainingSec}s PARA ACTUALIZAR CARTONES`; }
-      else { hint.textContent = auto ? `⏱️ Auto (${getConfiguredSeconds()}s)` : ""; drawBtn.disabled = busy || !hasSyncedOnce; drawBtn.textContent = hasSyncedOnce ? "🎱 SACAR BALOTA (ESPACIO)" : "⏳ SINCRONIZANDO SALA..."; }
+      if(state.verifiedWinner){ hint.textContent="🏆 GANADOR VALIDADO"; drawBtn.disabled=true; drawBtn.textContent="🏆 PARTIDA FINALIZADA"; return; }
+      if(state.gamePausedByWinner){ hint.textContent="⏸️ PAUSADO"; drawBtn.disabled=true; drawBtn.textContent="⏸️ JUEGO PAUSADO POR BINGO"; return; }
+      if(remainingSec>0){ hint.textContent=`⏳ ${remainingSec}s`; drawBtn.disabled=true; drawBtn.textContent=`⏳ ESPERA ${remainingSec}s`; return; }
+      hint.textContent = isAutoEnabled() ? `⏱️ Auto (${getConfiguredSeconds()}s)` : "";
+      drawBtn.disabled = busy || !hasSyncedOnce;
+      drawBtn.textContent = hasSyncedOnce ? "🎱 SACAR BALOTA (ESPACIO)" : "⏳ SINCRONIZANDO SALA...";
     }
-    function stopCountdown() { if (countdownInterval) { clearInterval(countdownInterval); countdownInterval = null; } remainingSec = 0; updateTimerUI(); }
-    function startCountdown(seconds) {
-      if (countdownInterval) clearInterval(countdownInterval);
-      totalCooldownSec = Math.max(1, seconds); remainingSec = totalCooldownSec; updateTimerUI();
-      countdownInterval = setInterval(() => {
+
+    function stopCountdown(){ if(countdownInterval){clearInterval(countdownInterval);countdownInterval=null;} remainingSec=0; updateTimerUI(); }
+    function startCountdown(sec){
+      stopCountdown(); remainingSec = Math.max(1,sec); updateTimerUI();
+      countdownInterval = setInterval(()=>{
         remainingSec -= 1;
-        if (remainingSec <= 0) { clearInterval(countdownInterval); countdownInterval = null; remainingSec = 0; updateTimerUI(); if (isAutoEnabled() && !isBlocked() && state.available.length > 0) draw(true); return; }
+        if(remainingSec<=0){ stopCountdown(); if(isAutoEnabled()&&!isBlocked()&&state.available.length>0) draw(true); return; }
         updateTimerUI();
       }, 1000);
     }
+
     async function sync(){
       if(busy || syncing) return;
       syncing = true;
       const ctrl = new AbortController();
-      const t = setTimeout(() => ctrl.abort(), 8000);
+      const t = setTimeout(()=>ctrl.abort(), 8000);
       try{
         const r = await fetch(`${APPS_SCRIPT_URL}?sala=${sala}&summary=0&_t=${Date.now()}`,{cache:"no-store",signal:ctrl.signal});
-        if (!r.ok) throw new Error("HTTP " + r.status);
+        if(!r.ok) throw new Error("HTTP "+r.status);
         const d = await r.json();
         if(d && d.state){
-          const serverCalled = Array.isArray(d.state.called) ? d.state.called : [];
-          if (!state.gameId || d.state.gameId !== state.gameId || serverCalled.length >= (state.called || []).length) {
-            state = {...state,...d.state,called:serverCalled};
-            const set = new Set(state.called);
-            state.available = Array.from({length:75},(_,i)=>i+1).filter(n=>!set.has(n));
-          }
+          state = {...state,...d.state,called:Array.isArray(d.state.called)?d.state.called:[]};
+          const set = new Set(state.called);
+          state.available = Array.from({length:75},(_,i)=>i+1).filter(n=>!set.has(n));
           activeClaim = d.claim || state.gamePausedByWinner || null;
-          if (isBlocked()) { localStorage.setItem(`${TIMER_AUTO_KEY}_${sala}`, "0"); stopCountdown(); }
+          if(isBlocked()){ localStorage.setItem(`${TIMER_AUTO_KEY}_${sala}`,"0"); stopCountdown(); }
           hasSyncedOnce = true;
         }
         document.getElementById("playersCount").textContent = "Jugadores: " + Object.keys(d.assignments||d.registry||{}).length;
         setConn("● En Línea", "#34d399");
         render();
-      }catch(e){ setConn("● " + (e && e.message ? e.message : "Reconectando..."), "#fcd34d"); }
+      } catch(e){ setConn("● " + (e && e.message ? e.message : "Reconectando..."), "#fcd34d"); }
       finally { clearTimeout(t); syncing = false; }
     }
-    function renderAudit(w) {
-      const summary = document.getElementById("auditSummary");
-      const gridEl = document.getElementById("auditGrid");
-      const evalRes = evaluateCardPattern(w && w.cardNum, state.called || [], state.pattern || "line");
-      if (!evalRes.grid) { summary.innerHTML = '<span class="audit-warn">⚠️ No se pudo reconstruir el cartón.</span>'; gridEl.innerHTML = ""; return; }
-      summary.innerHTML = evalRes.valid
-        ? `<span class="audit-ok">✅ VÁLIDO para ${PATTERNS[state.pattern] || "Línea"}</span> — El cartón #${String(w.cardNum).padStart(4,"0")} cumple con las balotas cantadas.`
-        : `<span class="audit-warn">❌ INCOMPLETO para ${PATTERNS[state.pattern] || "Línea"}</span> — Revisa antes de validar (puedes usar "Falso Bingo / Reanudar").`;
-      let html = "";
-      for (let r = 0; r < 5; r++) for (let c = 0; c < 5; c++) {
-        const val = evalRes.grid[r][c];
-        if (val === "FREE") html += `<div class="mini-cell free">★</div>`;
-        else html += `<div class="mini-cell ${evalRes.hit[r][c] ? "hit" : "missing"}">${val}</div>`;
-      }
-      gridEl.innerHTML = html;
-    }
+
     function render(){
       const c = state.called || [];
       document.getElementById("ballsCount").textContent = `Balotas: ${c.length} / 75`;
       document.getElementById("patternLabel").textContent = PATTERNS[state.pattern]||"Línea";
       const banner = document.getElementById("pauseBanner");
       const w = state.gamePausedByWinner || activeClaim;
-      if (state.gamePausedByWinner && w) {
-        const cardTxt = w.cardNum ? `#${String(w.cardNum).padStart(4,"0")}` : "";
-        document.getElementById("pauseDetail").textContent = `Reclamado por ${w.playerName || "Jugador"} ${cardTxt} (CC ${w.cedula || "--"})`;
+      if(state.gamePausedByWinner && w){
+        document.getElementById("pauseDetail").textContent = `Reclamado por ${w.playerName||"Jugador"} ${w.cardNum?`#${String(w.cardNum).padStart(4,"0")}`:""} (CC ${w.cedula||"--"})`;
         banner.classList.add("show"); renderAudit(w);
-      } else banner.classList.remove("show");
+      } else { banner.classList.remove("show"); lastEvalValid = false; }
+
       const vw = state.verifiedWinner;
       const modal = document.getElementById("winnerModal");
-      if (vw) {
-        const key = `${state.gameId}_${vw.cedula || ""}_${vw.cardNum || ""}_${vw.verifiedAt || ""}`;
-        const cardTxt = vw.cardNum ? `#${String(vw.cardNum).padStart(4,"0")}` : "";
-        document.getElementById("winnerName").textContent = `${vw.playerName || "Ganador"} ${cardTxt}`;
-        document.getElementById("winnerSub").textContent = `CC: ${vw.cedula || "--"} · Turno #${vw.turn || c.length} · Balota ${vw.winningBall || "--"}`;
-        if (key !== winnerDismissedKey) modal.classList.add("show");
+      if(vw){
+        const key = `${state.gameId}_${vw.cedula||""}_${vw.cardNum||""}_${vw.verifiedAt||""}`;
+        document.getElementById("winnerName").textContent = `${vw.playerName||"Ganador"} ${vw.cardNum?`#${String(vw.cardNum).padStart(4,"0")}`:""}`;
+        document.getElementById("winnerSub").textContent = `CC: ${vw.cedula||"--"} · Turno #${vw.turn||c.length} · Balota ${vw.winningBall||"--"}`;
+        if(key!==winnerDismissedKey) modal.classList.add("show");
       } else modal.classList.remove("show");
+
       const ball = document.getElementById("ballEl");
       ball.className = "ball";
       if(!c.length){
@@ -294,11 +298,9 @@
       }
       updateTimerUI();
     }
-    async function draw(fromAuto = false){
-      if(busy || !hasSyncedOnce || !state.gameId) return;
-      if(!fromAuto && remainingSec > 0) return;
-      if(isBlocked()){ localStorage.setItem(`${TIMER_AUTO_KEY}_${sala}`, "0"); stopCountdown(); render(); return; }
-      if(!state.available.length){ localStorage.setItem(`${TIMER_AUTO_KEY}_${sala}`, "0"); stopCountdown(); alert("Ya salieron las 75 balotas."); return; }
+
+    async function draw(fromAuto=false){
+      if(busy||!hasSyncedOnce||!state.gameId||(!fromAuto&&remainingSec>0)||isBlocked()||!state.available.length) return;
       const waitSec = getConfiguredSeconds();
       busy = true; updateTimerUI();
       try{
@@ -306,74 +308,67 @@
         const idx = Math.floor(Math.random()*state.available.length);
         const picked = state.available.splice(idx,1)[0];
         state.called.push(picked); render(); speak(picked);
-        const res = await postApi({ action:"setState", expectedGameId: state.gameId, state: { gameId: state.gameId, available: state.available, called: state.called, pattern: state.pattern, maxCards: state.maxCards, gamePausedByWinner: state.gamePausedByWinner } });
-        if (!res || !res.ok) { state.called = prevCalled; state.available = prevAvail; await sync(); return; }
-        if (res.state) state = {...state, ...res.state};
-        if (!isBlocked()) startCountdown(waitSec);
-      } finally { busy = false; render(); }
+        const res = await postApi({ action:"setState", expectedGameId:state.gameId, state:{gameId:state.gameId,available:state.available,called:state.called,pattern:state.pattern,maxCards:state.maxCards,gamePausedByWinner:state.gamePausedByWinner} });
+        if(!res||!res.ok){ state.called=prevCalled; state.available=prevAvail; await sync(); return; }
+        if(res.state) state={...state,...res.state};
+        if(!isBlocked()) startCountdown(waitSec);
+      } finally { busy=false; render(); }
     }
-    function watchExternalTimerConfig() {
-      const cancelStamp = localStorage.getItem(`${TIMER_CANCEL_KEY}_${sala}`) || "";
-      if (cancelStamp && cancelStamp !== lastCancelStamp) { lastCancelStamp = cancelStamp; stopCountdown(); }
-      if (isAutoEnabled() && hasSyncedOnce && remainingSec === 0 && !busy && !isBlocked() && state.available.length > 0) draw(true);
-      else updateTimerUI();
-    }
-    async function triggerNewGame() {
-      const count = (state.called || []).length;
-      if(!confirm(`⚠️ ¿Seguro que deseas REINICIAR ${sala}? Se borrarán ${count} balotas ya cantadas y los cartones.`)) return;
-      if(count > 0 && !confirm(`Confirmación final: borrar ${count} balotas de ${sala}.`)) return;
-      localStorage.setItem(`${TIMER_AUTO_KEY}_${sala}`, "0"); stopCountdown(); winnerDismissedKey = "";
-      const gId = "game_" + sala + "_" + Date.now();
-      const res = await postApi({ action:"newGame", confirmReset:true, gameId:gId, state:{ gameId:gId, pattern:state.pattern, maxCards:state.maxCards } });
-      if (res && res.ok && res.state) {
-        state = {...state, ...res.state}; activeClaim = null;
-        const set = new Set(state.called || []);
-        state.available = Array.from({length:75},(_,i)=>i+1).filter(n=>!set.has(n));
-        document.getElementById("playersCount").textContent = "Jugadores: 0"; render();
+
+    async function triggerNewGame(){
+      const count = (state.called||[]).length;
+      if(!confirm(`⚠️ ¿Iniciar NUEVA PARTIDA en ${sala}? Se limpiará la caché y se borrarán ${count} balotas.`)) return;
+      localStorage.setItem(`${TIMER_AUTO_KEY}_${sala}`,"0"); stopCountdown(); winnerDismissedKey="";
+      const gId = "game_"+sala+"_"+Date.now();
+      const res = await postApi({ action:"newGame", confirmReset:true, gameId:gId, state:{gameId:gId,pattern:state.pattern,maxCards:state.maxCards} });
+      if(res&&res.ok&&res.state){
+        state={...state,...res.state}; activeClaim=null;
+        document.getElementById("playersCount").textContent="Jugadores: 0"; render();
       }
     }
 
-    document.getElementById("verifyBtn").addEventListener("click", async () => {
-      const winnerObj = state.gamePausedByWinner || activeClaim || { playerName: "Ganador", cardNum: 0 };
-      const evalRes = evaluateCardPattern(winnerObj.cardNum, state.called || [], state.pattern || "line");
-      if (!evalRes.valid && !confirm("⚠️ El cartón NO cumple automáticamente con la figura activa según las balotas cantadas. ¿Deseas validarlo de todas formas?")) return;
-      const res = await postApi({ action: "verifyWinner", winner: winnerObj });
-      if (res && res.ok) { winnerDismissedKey = ""; state = { ...state, ...(res.state || {}), gamePausedByWinner: null, verifiedWinner: (res.state && res.state.verifiedWinner) || winnerObj }; render(); }
+    document.getElementById("forceVerifyChk").addEventListener("change", updateVerifyButtonState);
+    document.getElementById("verifyBtn").addEventListener("click", async ()=>{
+      const winnerObj = state.gamePausedByWinner || activeClaim;
+      if(!winnerObj||!Number(winnerObj.cardNum)) return alert("No hay reclamo activo.");
+      const evalRes = evaluateCardPattern(winnerObj.cardNum, state.called||[], state.pattern||"line");
+      if(!evalRes.valid && !document.getElementById("forceVerifyChk").checked){
+        return alert("El cartón no cumple la figura activa.");
+      }
+      if(!confirm(`¿Confirmar y celebrar BINGO para ${winnerObj.playerName||"Jugador"} (Cartón #${String(winnerObj.cardNum).padStart(4,"0")})?`)) return;
+      const res = await postApi({ action:"verifyWinner", winner:winnerObj });
+      if(res&&res.ok){ winnerDismissedKey=""; state={...state,...(res.state||{}),gamePausedByWinner:null,verifiedWinner:(res.state&&res.state.verifiedWinner)||winnerObj}; render(); }
     });
-    document.getElementById("resumeBtn").addEventListener("click", async () => {
-      const res = await postApi({ action: "resumeGame" });
-      if (res && res.ok) { state = { ...state, ...(res.state || {}), gamePausedByWinner: null, verifiedWinner: null }; activeClaim = null; render(); }
+    document.getElementById("resumeBtn").addEventListener("click", async ()=>{
+      const res = await postApi({ action:"resumeGame" });
+      if(res&&res.ok){ state={...state,...(res.state||{}),gamePausedByWinner:null,verifiedWinner:null}; activeClaim=null; render(); }
     });
-    document.getElementById("closeWinnerModalBtn").addEventListener("click", () => {
+    document.getElementById("closeWinnerModalBtn").addEventListener("click", ()=>{
       const vw = state.verifiedWinner;
-      if (vw) winnerDismissedKey = `${state.gameId}_${vw.cedula || ""}_${vw.cardNum || ""}_${vw.verifiedAt || ""}`;
+      if(vw) winnerDismissedKey=`${state.gameId}_${vw.cedula||""}_${vw.cardNum||""}_${vw.verifiedAt||""}`;
       document.getElementById("winnerModal").classList.remove("show");
     });
     document.getElementById("modalNewGameBtn").addEventListener("click", triggerNewGame);
-    document.getElementById("drawBtn").addEventListener("click", () => draw(false));
-    document.addEventListener("keydown", e => { if(e.code==="Space"){ e.preventDefault(); draw(false); } });
-    document.getElementById("voiceBtn").addEventListener("click", e => { voiceOn=!voiceOn; e.target.textContent=voiceOn?"🔊 Voz: ON":"🔇 Voz: OFF"; });
-    document.getElementById("copyLinkBtn").addEventListener("click", async () => {
+    document.getElementById("drawBtn").addEventListener("click", ()=>draw(false));
+    document.addEventListener("keydown", e=>{ if(e.code==="Space"){ e.preventDefault(); draw(false); } });
+    document.getElementById("voiceBtn").addEventListener("click", e=>{ voiceOn=!voiceOn; e.target.textContent=voiceOn?"🔊 Voz: ON":"🔇 Voz: OFF"; });
+    document.getElementById("copyLinkBtn").addEventListener("click", async ()=>{
       const u = location.href.replace(/tombola\.html.*$/i,"index.html").split("?")[0]+"?sala="+sala;
       try{await navigator.clipboard.writeText(u);alert("Enlace jugador:\n"+u);}catch(e){prompt("Enlace:",u);}
     });
-    document.getElementById("releaseBtn").addEventListener("click", async () => {
+    document.getElementById("releaseBtn").addEventListener("click", async ()=>{
       if(!confirm("¿Liberar "+sala+"?"))return;
-      localStorage.setItem(`${TIMER_AUTO_KEY}_${sala}`, "0"); stopCountdown();
+      localStorage.setItem(`${TIMER_AUTO_KEY}_${sala}`,"0"); stopCountdown();
       await postApi({action:"releaseHost"}); location.href="./panel.html";
     });
-    document.getElementById("closeRoomBtn").addEventListener("click", async () => {
-  if (!confirm(`¿Cerrar ${sala.toUpperCase()}? Se liberará el administrador y volverás al panel de salas.`)) return;
-  localStorage.setItem(`${TIMER_AUTO_KEY}_${sala}`, "0");
-  stopCountdown();
-  try {
-    await postApi({ action: "releaseHost", closeRoom: true });
-  } catch (e) {}
-  location.href = "./panel.html";
-});
+    document.getElementById("closeRoomBtn").addEventListener("click", async ()=>{
+      if(!confirm(`¿Cerrar ${sala.toUpperCase()}? Se liberará el administrador y se limpiará la sala.`))return;
+      localStorage.setItem(`${TIMER_AUTO_KEY}_${sala}`,"0"); stopCountdown();
+      try{ await postApi({action:"releaseHost",closeRoom:true}); }catch(e){}
+      location.href="./panel.html";
+    });
     document.getElementById("newGameBtn").addEventListener("click", triggerNewGame);
-    window.addEventListener("storage", e => { if (e.key && e.key.includes(sala)) watchExternalTimerConfig(); });
-    sync(); setInterval(sync, 3500); setInterval(watchExternalTimerConfig, 1200);
+    sync(); setInterval(sync, 3500);
   </script>
 </body>
 </html>
