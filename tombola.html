@@ -24,8 +24,7 @@
     .pause-banner { display:none; margin-bottom:16px; padding:16px 18px; border-radius:16px; background:rgba(245,158,11,.14); border:1.5px solid #f59e0b; color:#fef3c7; }
     .pause-banner.show { display:block; }
     .audit-box { margin-top:12px; padding:12px 14px; border-radius:12px; background:rgba(6,10,19,.72); border:1px solid var(--border); }
-    .audit-ok { color:#6ee7b7; font-weight:900; }
-    .audit-warn { color:#fca5a5; font-weight:900; }
+    .audit-ok { color:#6ee7b7; font-weight:900; } .audit-warn { color:#fca5a5; font-weight:900; }
     .mini-board { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:5px; max-width:300px; margin-top:10px; }
     .mini-cell { aspect-ratio:1; border-radius:8px; display:grid; place-items:center; font-size:.78rem; font-weight:900; background:#0f172a; border:1px solid #334155; color:#94a3b8; }
     .mini-cell.hit { background:#10b981; color:#fff; border-color:#6ee7b7; }
@@ -55,7 +54,7 @@
 </head>
 <body>
   <header class="topbar">
-    <div id="roomTitle" style="font-weight:950;">🎱 TÓMBOLA — SALA_1</div>
+    <div id="roomTitle" style="font-weight:950;">🎱 TÓMBOLA — SALA_1 <span id="tombolaConn" style="font-size:.75rem;color:#34d399;margin-left:6px;">● En Línea</span></div>
     <div style="display:flex;flex-wrap:wrap;gap:8px;">
       <a class="btn" id="toTableroLink" href="./tablero.html?sala=sala_1">📋 Tablero</a>
       <a class="btn" id="toRuletaLink" href="./ruleta.html?sala=sala_1">🎡 Ruleta</a>
@@ -106,9 +105,7 @@
     <div class="winner-card">
       <div class="winner-img-wrap">
         <img id="winnerImg" src="./bingo-banner.jpg" alt="BINGO" onerror="this.style.display='none';document.getElementById('winnerFallback').style.display='flex';" />
-        <div id="winnerFallback" class="marquee-fallback" style="display:none;">
-          <div class="marquee-sign">BINGO</div>
-        </div>
+        <div id="winnerFallback" class="marquee-fallback" style="display:none;"><div class="marquee-sign">BINGO</div></div>
       </div>
       <div class="winner-meta">
         <div style="font-size:.75rem;font-weight:950;color:#fbbf24;text-transform:uppercase;letter-spacing:1px;">🎉 Cartón Validado Oficialmente</div>
@@ -134,16 +131,20 @@
     const hostId = localStorage.getItem(HOST_ID_KEY) || "";
     const PATTERNS = { line:"Línea", four_corners:"4 Esquinas", x_pattern:"Letra X", g_pattern:"Letra G", full_card:"Cartón Lleno" };
 
-    document.getElementById("roomTitle").textContent = "🎱 TÓMBOLA — " + sala.toUpperCase();
+    document.getElementById("roomTitle").firstChild.textContent = "🎱 TÓMBOLA — " + sala.toUpperCase() + " ";
     document.getElementById("toTableroLink").href = "./tablero.html?sala=" + sala;
     document.getElementById("toRuletaLink").href = "./ruleta.html?sala=" + sala;
 
-    let voiceOn = true, busy = false, hasSyncedOnce = false, winnerDismissedKey = "";
+    let voiceOn = true, busy = false, syncing = false, hasSyncedOnce = false, winnerDismissedKey = "";
     let remainingSec = 0, totalCooldownSec = 10, countdownInterval = null;
     let lastCancelStamp = localStorage.getItem(`${TIMER_CANCEL_KEY}_${sala}`) || "";
     let state = { gameId:"", available:Array.from({length:75},(_,i)=>i+1), called:[], pattern:"line", maxCards:200, gamePausedByWinner:null, verifiedWinner:null };
     let activeClaim = null;
 
+    function setConn(txt, color) {
+      const el = document.getElementById("tombolaConn");
+      el.textContent = txt; el.style.color = color;
+    }
     function mulberry32(seed) {
       let a = seed >>> 0;
       return function() { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -160,25 +161,19 @@
       for (let r = 0; r < 5; r++) { const row = []; for (let c = 0; c < 5; c++) row.push(r === 2 && c === 2 ? "FREE" : cols[c][r]); grid.push(row); }
       return grid;
     }
-
     function evaluateCardPattern(cardNum, calledArr, patternKey) {
       const num = Number(cardNum || 0);
-      if (!num) return { valid: false, reason: "Sin número de cartón", hitGrid: Array.from({length:5},()=>Array(5).fill(false)), grid: null };
+      if (!num) return { valid: false, grid: null, hit: null };
       const grid = generateCard(num);
       const calledSet = new Set((calledArr || []).map(Number));
       const hit = grid.map((row, r) => row.map((val, c) => (r === 2 && c === 2) || calledSet.has(Number(val))));
-
       const allTrue = coords => coords.every(([r,c]) => hit[r][c]);
       let valid = false;
-      if (patternKey === "four_corners") {
-        valid = allTrue([[0,0],[0,4],[4,0],[4,4]]);
-      } else if (patternKey === "x_pattern") {
-        valid = allTrue([[0,0],[1,1],[2,2],[3,3],[4,4],[0,4],[1,3],[3,1],[4,0]]);
-      } else if (patternKey === "g_pattern") {
-        valid = allTrue([[0,0],[0,1],[0,2],[0,3],[0,4],[1,0],[2,0],[3,0],[4,0],[4,1],[4,2],[4,3],[4,4],[2,2],[2,3],[2,4],[3,4]]);
-      } else if (patternKey === "full_card") {
-        valid = hit.every(row => row.every(Boolean));
-      } else {
+      if (patternKey === "four_corners") valid = allTrue([[0,0],[0,4],[4,0],[4,4]]);
+      else if (patternKey === "x_pattern") valid = allTrue([[0,0],[1,1],[2,2],[3,3],[4,4],[0,4],[1,3],[3,1],[4,0]]);
+      else if (patternKey === "g_pattern") valid = allTrue([[0,0],[0,1],[0,2],[0,3],[0,4],[1,0],[2,0],[3,0],[4,0],[4,1],[4,2],[4,3],[4,4],[2,2],[2,3],[2,4],[3,4]]);
+      else if (patternKey === "full_card") valid = hit.every(row => row.every(Boolean));
+      else {
         const rowsOk = hit.some(row => row.every(Boolean));
         const colsOk = [0,1,2,3,4].some(c => [0,1,2,3,4].every(r => hit[r][c]));
         const d1Ok = [0,1,2,3,4].every(i => hit[i][i]);
@@ -187,7 +182,6 @@
       }
       return { valid, grid, hit };
     }
-
     function getConfiguredSeconds() {
       const v = Math.round(Number(localStorage.getItem(`${TIMER_SEC_KEY}_${sala}`) || 10));
       return Math.max(1, Math.min(120, isNaN(v) ? 10 : v));
@@ -198,59 +192,40 @@
 
     async function postApi(payload){
       const ctrl = new AbortController();
-      const t = setTimeout(() => ctrl.abort(), 16000);
+      const t = setTimeout(() => ctrl.abort(), 15000);
       try {
         const r = await fetch(APPS_SCRIPT_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({sala,hostId,...payload}),signal:ctrl.signal});
         return await r.json();
       } finally { clearTimeout(t); }
     }
-
     function isBlocked() { return Boolean(state.gamePausedByWinner || state.verifiedWinner); }
-
     function updateTimerUI() {
       const hint = document.getElementById("bgTimerHint");
       const drawBtn = document.getElementById("drawBtn");
       const auto = isAutoEnabled();
-      if (state.verifiedWinner) {
-        hint.textContent = "🏆 GANADOR VALIDADO"; drawBtn.disabled = true;
-        drawBtn.textContent = "🏆 PARTIDA FINALIZADA — INICIA NUEVA PARTIDA"; return;
-      }
-      if (state.gamePausedByWinner) {
-        hint.textContent = "⏸️ PAUSADO"; drawBtn.disabled = true;
-        drawBtn.textContent = "⏸️ JUEGO PAUSADO POR BINGO"; return;
-      }
-      if (remainingSec > 0) {
-        hint.textContent = auto ? `⏱️ Auto: ${remainingSec}s` : `⏳ ${remainingSec}s`;
-        drawBtn.disabled = true; drawBtn.textContent = `⏳ ESPERA ${remainingSec}s PARA ACTUALIZAR CARTONES`;
-      } else {
-        hint.textContent = auto ? `⏱️ Auto (${getConfiguredSeconds()}s)` : "";
-        drawBtn.disabled = busy || !hasSyncedOnce;
-        drawBtn.textContent = hasSyncedOnce ? "🎱 SACAR BALOTA (ESPACIO)" : "⏳ SINCRONIZANDO SALA...";
-      }
+      if (state.verifiedWinner) { hint.textContent = "🏆 GANADOR VALIDADO"; drawBtn.disabled = true; drawBtn.textContent = "🏆 PARTIDA FINALIZADA — INICIA NUEVA PARTIDA"; return; }
+      if (state.gamePausedByWinner) { hint.textContent = "⏸️ PAUSADO"; drawBtn.disabled = true; drawBtn.textContent = "⏸️ JUEGO PAUSADO POR BINGO"; return; }
+      if (remainingSec > 0) { hint.textContent = auto ? `⏱️ Auto: ${remainingSec}s` : `⏳ ${remainingSec}s`; drawBtn.disabled = true; drawBtn.textContent = `⏳ ESPERA ${remainingSec}s PARA ACTUALIZAR CARTONES`; }
+      else { hint.textContent = auto ? `⏱️ Auto (${getConfiguredSeconds()}s)` : ""; drawBtn.disabled = busy || !hasSyncedOnce; drawBtn.textContent = hasSyncedOnce ? "🎱 SACAR BALOTA (ESPACIO)" : "⏳ SINCRONIZANDO SALA..."; }
     }
-
     function stopCountdown() { if (countdownInterval) { clearInterval(countdownInterval); countdownInterval = null; } remainingSec = 0; updateTimerUI(); }
-
     function startCountdown(seconds) {
       if (countdownInterval) clearInterval(countdownInterval);
       totalCooldownSec = Math.max(1, seconds); remainingSec = totalCooldownSec; updateTimerUI();
       countdownInterval = setInterval(() => {
         remainingSec -= 1;
-        if (remainingSec <= 0) {
-          clearInterval(countdownInterval); countdownInterval = null; remainingSec = 0; updateTimerUI();
-          if (isAutoEnabled() && !isBlocked() && state.available.length > 0) draw(true);
-          return;
-        }
+        if (remainingSec <= 0) { clearInterval(countdownInterval); countdownInterval = null; remainingSec = 0; updateTimerUI(); if (isAutoEnabled() && !isBlocked() && state.available.length > 0) draw(true); return; }
         updateTimerUI();
       }, 1000);
     }
-
     async function sync(){
-      if(busy) return;
+      if(busy || syncing) return;
+      syncing = true;
       const ctrl = new AbortController();
-      const t = setTimeout(() => ctrl.abort(), 12000);
+      const t = setTimeout(() => ctrl.abort(), 8000);
       try{
-        const r = await fetch(`${APPS_SCRIPT_URL}?sala=${sala}&_t=${Date.now()}`,{cache:"no-store",signal:ctrl.signal});
+        const r = await fetch(`${APPS_SCRIPT_URL}?sala=${sala}&summary=0&_t=${Date.now()}`,{cache:"no-store",signal:ctrl.signal});
+        if (!r.ok) throw new Error("HTTP " + r.status);
         const d = await r.json();
         if(d && d.state){
           const serverCalled = Array.isArray(d.state.called) ? d.state.called : [];
@@ -264,49 +239,38 @@
           hasSyncedOnce = true;
         }
         document.getElementById("playersCount").textContent = "Jugadores: " + Object.keys(d.assignments||d.registry||{}).length;
+        setConn("● En Línea", "#34d399");
         render();
-      }catch(e){} finally { clearTimeout(t); }
+      }catch(e){ setConn("● " + (e && e.message ? e.message : "Reconectando..."), "#fcd34d"); }
+      finally { clearTimeout(t); syncing = false; }
     }
-
     function renderAudit(w) {
       const summary = document.getElementById("auditSummary");
       const gridEl = document.getElementById("auditGrid");
       const evalRes = evaluateCardPattern(w && w.cardNum, state.called || [], state.pattern || "line");
-      if (!evalRes.grid) {
-        summary.innerHTML = '<span class="audit-warn">⚠️ No se pudo reconstruir el cartón.</span>';
-        gridEl.innerHTML = "";
-        return;
-      }
+      if (!evalRes.grid) { summary.innerHTML = '<span class="audit-warn">⚠️ No se pudo reconstruir el cartón.</span>'; gridEl.innerHTML = ""; return; }
       summary.innerHTML = evalRes.valid
         ? `<span class="audit-ok">✅ VÁLIDO para ${PATTERNS[state.pattern] || "Línea"}</span> — El cartón #${String(w.cardNum).padStart(4,"0")} cumple con las balotas cantadas.`
         : `<span class="audit-warn">❌ INCOMPLETO para ${PATTERNS[state.pattern] || "Línea"}</span> — Revisa antes de validar (puedes usar "Falso Bingo / Reanudar").`;
       let html = "";
-      for (let r = 0; r < 5; r++) {
-        for (let c = 0; c < 5; c++) {
-          const val = evalRes.grid[r][c];
-          if (val === "FREE") html += `<div class="mini-cell free">★</div>`;
-          else html += `<div class="mini-cell ${evalRes.hit[r][c] ? "hit" : "missing"}">${val}</div>`;
-        }
+      for (let r = 0; r < 5; r++) for (let c = 0; c < 5; c++) {
+        const val = evalRes.grid[r][c];
+        if (val === "FREE") html += `<div class="mini-cell free">★</div>`;
+        else html += `<div class="mini-cell ${evalRes.hit[r][c] ? "hit" : "missing"}">${val}</div>`;
       }
       gridEl.innerHTML = html;
     }
-
     function render(){
       const c = state.called || [];
       document.getElementById("ballsCount").textContent = `Balotas: ${c.length} / 75`;
       document.getElementById("patternLabel").textContent = PATTERNS[state.pattern]||"Línea";
-
       const banner = document.getElementById("pauseBanner");
       const w = state.gamePausedByWinner || activeClaim;
       if (state.gamePausedByWinner && w) {
         const cardTxt = w.cardNum ? `#${String(w.cardNum).padStart(4,"0")}` : "";
         document.getElementById("pauseDetail").textContent = `Reclamado por ${w.playerName || "Jugador"} ${cardTxt} (CC ${w.cedula || "--"})`;
-        banner.classList.add("show");
-        renderAudit(w);
-      } else {
-        banner.classList.remove("show");
-      }
-
+        banner.classList.add("show"); renderAudit(w);
+      } else banner.classList.remove("show");
       const vw = state.verifiedWinner;
       const modal = document.getElementById("winnerModal");
       if (vw) {
@@ -315,10 +279,7 @@
         document.getElementById("winnerName").textContent = `${vw.playerName || "Ganador"} ${cardTxt}`;
         document.getElementById("winnerSub").textContent = `CC: ${vw.cedula || "--"} · Turno #${vw.turn || c.length} · Balota ${vw.winningBall || "--"}`;
         if (key !== winnerDismissedKey) modal.classList.add("show");
-      } else {
-        modal.classList.remove("show");
-      }
-
+      } else modal.classList.remove("show");
       const ball = document.getElementById("ballEl");
       ball.className = "ball";
       if(!c.length){
@@ -326,45 +287,35 @@
         document.getElementById("recentList").innerHTML='<span style="color:var(--muted);font-size:.82rem;">Sin balotas aún</span>';
       } else {
         const last = c[c.length-1], L = letterOf(last);
-        ball.classList.add("col-"+L);
-        document.getElementById("ballLetter").textContent=L; document.getElementById("ballNum").textContent=last;
+        ball.classList.add("col-"+L); document.getElementById("ballLetter").textContent=L; document.getElementById("ballNum").textContent=last;
         document.getElementById("recentList").innerHTML = c.slice(-5).reverse().map(n=>`<span class="pill">${letterOf(n)}-${n}</span>`).join("");
       }
       updateTimerUI();
     }
-
     async function draw(fromAuto = false){
       if(busy || !hasSyncedOnce || !state.gameId) return;
       if(!fromAuto && remainingSec > 0) return;
       if(isBlocked()){ localStorage.setItem(`${TIMER_AUTO_KEY}_${sala}`, "0"); stopCountdown(); render(); return; }
       if(!state.available.length){ localStorage.setItem(`${TIMER_AUTO_KEY}_${sala}`, "0"); stopCountdown(); alert("Ya salieron las 75 balotas."); return; }
-
       const waitSec = getConfiguredSeconds();
       busy = true; updateTimerUI();
       try{
         const prevCalled = state.called.slice(), prevAvail = state.available.slice();
         const idx = Math.floor(Math.random()*state.available.length);
         const picked = state.available.splice(idx,1)[0];
-        state.called.push(picked);
-        render(); speak(picked);
-
-        const res = await postApi({
-          action:"setState", expectedGameId: state.gameId,
-          state: { gameId: state.gameId, available: state.available, called: state.called, pattern: state.pattern, maxCards: state.maxCards, gamePausedByWinner: state.gamePausedByWinner }
-        });
+        state.called.push(picked); render(); speak(picked);
+        const res = await postApi({ action:"setState", expectedGameId: state.gameId, state: { gameId: state.gameId, available: state.available, called: state.called, pattern: state.pattern, maxCards: state.maxCards, gamePausedByWinner: state.gamePausedByWinner } });
         if (!res || !res.ok) { state.called = prevCalled; state.available = prevAvail; await sync(); return; }
         if (res.state) state = {...state, ...res.state};
         if (!isBlocked()) startCountdown(waitSec);
       } finally { busy = false; render(); }
     }
-
     function watchExternalTimerConfig() {
       const cancelStamp = localStorage.getItem(`${TIMER_CANCEL_KEY}_${sala}`) || "";
       if (cancelStamp && cancelStamp !== lastCancelStamp) { lastCancelStamp = cancelStamp; stopCountdown(); }
       if (isAutoEnabled() && hasSyncedOnce && remainingSec === 0 && !busy && !isBlocked() && state.available.length > 0) draw(true);
       else updateTimerUI();
     }
-
     async function triggerNewGame() {
       const count = (state.called || []).length;
       if(!confirm(`⚠️ ¿Seguro que deseas REINICIAR ${sala}? Se borrarán ${count} balotas ya cantadas y los cartones.`)) return;
@@ -385,11 +336,7 @@
       const evalRes = evaluateCardPattern(winnerObj.cardNum, state.called || [], state.pattern || "line");
       if (!evalRes.valid && !confirm("⚠️ El cartón NO cumple automáticamente con la figura activa según las balotas cantadas. ¿Deseas validarlo de todas formas?")) return;
       const res = await postApi({ action: "verifyWinner", winner: winnerObj });
-      if (res && res.ok) {
-        winnerDismissedKey = "";
-        state = { ...state, ...(res.state || {}), gamePausedByWinner: null, verifiedWinner: (res.state && res.state.verifiedWinner) || winnerObj };
-        render();
-      }
+      if (res && res.ok) { winnerDismissedKey = ""; state = { ...state, ...(res.state || {}), gamePausedByWinner: null, verifiedWinner: (res.state && res.state.verifiedWinner) || winnerObj }; render(); }
     });
     document.getElementById("resumeBtn").addEventListener("click", async () => {
       const res = await postApi({ action: "resumeGame" });
@@ -414,9 +361,8 @@
       await postApi({action:"releaseHost"}); location.href="./panel.html";
     });
     document.getElementById("newGameBtn").addEventListener("click", triggerNewGame);
-
     window.addEventListener("storage", e => { if (e.key && e.key.includes(sala)) watchExternalTimerConfig(); });
-    sync(); setInterval(sync, 2500); setInterval(watchExternalTimerConfig, 1200);
+    sync(); setInterval(sync, 3500); setInterval(watchExternalTimerConfig, 1200);
   </script>
 </body>
 </html>
