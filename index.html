@@ -39,6 +39,9 @@
     .wrap { max-width:680px; margin:0 auto; padding:18px; }
     .pause-box { display:none; margin-bottom:14px; padding:14px 16px; border-radius:16px; background:rgba(245,158,11,.18); border:1.5px solid #f59e0b; color:#fef3c7; font-weight:900; font-size:.9rem; }
     .pause-box.show { display:block; }
+    .toast-banner { display:none; margin-bottom:14px; padding:12px 14px; border-radius:14px; background:rgba(59,130,246,.18); border:1.5px solid #60a5fa; color:#eff6ff; font-size:.86rem; font-weight:800; }
+    .toast-banner.prize { background:rgba(245,158,11,.2); border-color:#f59e0b; color:#fef3c7; }
+    .toast-banner.show { display:flex; align-items:center; justify-content:space-between; gap:10px; }
     .info-bar { display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; background:rgba(17,27,48,.92); border:1px solid var(--border); border-radius:14px; padding:10px 14px; font-size:.82rem; font-weight:800; margin-bottom:14px; }
     .ball-card { background:rgba(17,27,48,.94); border:1px solid var(--border); border-radius:18px; padding:16px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:14px; margin-bottom:16px; }
     .ball-circle { width:78px; height:78px; flex-shrink:0; border-radius:50%; display:flex; flex-direction:column; align-items:center; justify-content:center; font-weight:950; background:#1e293b; color:#f8fafc; border:3px solid rgba(255,255,255,.25); box-shadow:inset 0 -6px 12px rgba(0,0,0,.35),0 8px 20px rgba(0,0,0,.45); }
@@ -63,6 +66,10 @@
     .bingo-btn { width:100%; margin-top:14px; padding:14px; border:none; border-radius:14px; background:linear-gradient(135deg,#6366f1,#4f46e5); color:#fff; font-size:1rem; font-weight:950; cursor:pointer; touch-action:manipulation; }
     .bingo-btn.gold { background:linear-gradient(135deg,#f59e0b,#d97706); color:#0f172a; }
     .bingo-btn:disabled { opacity:.6; cursor:not-allowed; }
+    .chat-box { margin-top:16px; background:rgba(17,27,48,.95); border:1px solid var(--border); border-radius:20px; padding:14px 16px; }
+    .chat-list { margin-top:10px; max-height:170px; overflow-y:auto; display:flex; flex-direction:column; gap:6px; }
+    .chat-row { padding:8px 10px; border-radius:10px; background:var(--bg-950); border:1px solid var(--border); font-size:.8rem; }
+    .chat-row.prize { border-color:#f59e0b; background:rgba(245,158,11,.12); }
     .reg-modal, .winner-modal { position:fixed; inset:0; background:rgba(6,10,19,.92); display:none; align-items:center; justify-content:center; padding:18px; z-index:60; }
     .reg-modal.show, .winner-modal.show { display:flex; }
     .reg-box { width:100%; max-width:420px; background:var(--bg-800); border:1.5px solid #6366f1; border-radius:20px; padding:24px; }
@@ -76,6 +83,10 @@
     .marquee-fallback { width:100%; height:100%; display:flex; align-items:center; justify-content:center; background:radial-gradient(circle,#6d28d9 0%,#1e1b4b 75%); }
     .marquee-sign { padding:12px 26px; border-radius:14px; background:linear-gradient(180deg,#dc2626,#7f1d1d); border:3px solid #fde68a; font-size:2.1rem; font-weight:950; letter-spacing:4px; color:#fef08a; }
     .winner-meta { margin-top:14px; background:rgba(6,10,19,.72); border:1px solid rgba(251,191,36,.35); border-radius:14px; padding:12px; }
+    #rouletteOverlay { position:fixed; inset:0; background:rgba(6,10,19,.92); display:none; align-items:center; justify-content:center; padding:18px; z-index:90; }
+    #rouletteOverlay.show { display:flex; }
+    .roulette-panel { width:100%; max-width:420px; background:rgba(17,27,48,.98); border:2px solid #f59e0b; border-radius:22px; padding:20px; text-align:center; position:relative; }
+    .roulette-pointer { width:0; height:0; border-left:12px solid transparent; border-right:12px solid transparent; border-top:24px solid #f59e0b; margin:8px auto -14px; position:relative; z-index:2; }
   </style>
 </head>
 <body>
@@ -97,24 +108,19 @@
       <div id="pauseWinnerText" style="font-size:.8rem;font-weight:800;margin-top:4px;">--</div>
     </div>
 
+    <div id="toastBanner" class="toast-banner">
+      <div>
+        <div id="toastTitle" style="font-size:.72rem;text-transform:uppercase;letter-spacing:.6px;opacity:.9;">AVISO</div>
+        <div id="toastText" style="margin-top:2px;">--</div>
+      </div>
+      <button type="button" class="btn" id="dismissToastBtn">OK</button>
+    </div>
+
     <div class="info-bar">
       <span id="roomLabel">Sala en disputa: Sala 1</span>
       <span id="capLabel">Cupo: 200 cartones</span>
     </div>
 
-    <div id="rouletteOverlay" style="position:fixed;inset:0;background:rgba(6,10,19,.9);display:none;align-items:center;justify-content:center;padding:18px;z-index:75;">
-    <div style="width:100%;max-width:420px;background:rgba(17,27,48,.98);border:2px solid #f59e0b;border-radius:22px;padding:20px;text-align:center;">
-      <div style="font-size:.75rem;font-weight:950;color:#fbbf24;letter-spacing:.8px;">🎡 SORTEO EN VIVO</div>
-      <canvas id="playerWheel" width="260" height="260" style="width:240px;height:240px;border-radius:50%;border:3px solid #f59e0b;margin:12px auto;display:block;transition:transform 4.2s cubic-bezier(.15,.85,.2,1);"></canvas>
-      <div id="playerRouletteWinner" style="display:none;background:#f8fafc;color:#0f172a;border-radius:16px;padding:14px;margin-top:8px;">
-        <div style="font-size:.72rem;font-weight:950;color:#15803d;">🎁 GANADOR DEL PREMIO</div>
-        <div id="playerRouletteWinnerName" style="font-size:1.25rem;font-weight:950;margin-top:4px;">--</div>
-        <div id="playerRouletteWinnerSub" style="font-size:.8rem;color:#475569;font-weight:700;">--</div>
-      </div>
-    </div>
-  </div>
-
-    
     <section class="ball-card">
       <div style="display:flex;align-items:center;gap:14px;flex:1;min-width:240px;">
         <div id="ballCircle" class="ball-circle">
@@ -145,7 +151,26 @@
       <div id="cardGrid" class="grid-body"></div>
       <button type="button" class="bingo-btn gold" id="claimBingoBtn">📣 ¡GRITAR BINGO!</button>
     </section>
+
+    <section class="chat-box">
+      <div style="font-weight:950;font-size:.9rem;">💬 Avisos y Premio de la Sala</div>
+      <div id="playerChatList" class="chat-list"></div>
+    </section>
   </main>
+
+  <div id="rouletteOverlay">
+    <div class="roulette-panel">
+      <div style="font-size:.75rem;font-weight:950;color:#fbbf24;letter-spacing:.8px;">🎡 SORTEO DE PREMIOS EN VIVO</div>
+      <div id="rouletteStatusText" style="font-size:.82rem;color:#cbd5e1;margin-top:4px;font-weight:800;">Girando ruleta...</div>
+      <div class="roulette-pointer"></div>
+      <canvas id="playerWheel" width="260" height="260" style="width:240px;height:240px;border-radius:50%;border:3px solid #f59e0b;margin:10px auto;display:block;transition:transform 4.2s cubic-bezier(.15,.85,.2,1);"></canvas>
+      <div id="playerRouletteWinner" style="display:none;background:#f8fafc;color:#0f172a;border-radius:16px;padding:14px;margin-top:8px;">
+        <div style="font-size:.72rem;font-weight:950;color:#15803d;">🎁 GANADOR DEL PREMIO</div>
+        <div id="playerRouletteWinnerName" style="font-size:1.25rem;font-weight:950;margin-top:4px;">--</div>
+        <div id="playerRouletteWinnerSub" style="font-size:.8rem;color:#475569;font-weight:700;">--</div>
+      </div>
+    </div>
+  </div>
 
   <div id="winnerModal" class="winner-modal">
     <div class="winner-card">
@@ -185,7 +210,9 @@
 
     let player = null, myCardNum = null, sessionGameId = "", winnerDismissedKey = "";
     let isClaiming = false, isSyncing = false, marked = new Set(["2,2"]);
-    let state = { gameId:"", roomOpen:true, called:[], pattern:"line", maxCards:200, gamePausedByWinner:null, verifiedWinner:null };
+    let state = { gameId:"", roomOpen:true, called:[], pattern:"line", maxCards:200, gamePausedByWinner:null, verifiedWinner:null, roulette:null };
+    let roomMessages = [];
+    let lastNotifiedMsgId = localStorage.getItem("bingo_last_msg_" + sala) || "";
     const PATTERN_NAMES = { line:"Línea", four_corners:"4 Esquinas", x_pattern:"Letra X", g_pattern:"Letra G", full_card:"Cartón Lleno" };
 
     function pad4(n){ return String(n).padStart(4,"0"); }
@@ -293,6 +320,80 @@
       });
     }
 
+    function isMessageForMe(m){
+      if(!m) return false;
+      if(m.scope !== "player") return true;
+      if(!player || !player.cedula) return false;
+      return normCedula(m.targetCedula) === normCedula(player.cedula);
+    }
+
+    function renderPlayerMessages(){
+      const mine = roomMessages.filter(isMessageForMe);
+      const listEl = document.getElementById("playerChatList");
+      if(!mine.length){
+        listEl.innerHTML = `<div class="chat-row" style="color:var(--muted);">Aún no hay mensajes del animador.</div>`;
+        return;
+      }
+      listEl.innerHTML = mine.slice(-15).reverse().map(m=>{
+        const tag = m.kind==="prize" ? "🏆 PREMIO" : (m.scope==="player" ? "🔒 PRIVADO" : "📣 SALA");
+        return `<div class="chat-row ${m.kind==="prize"?"prize":""}"><div style="font-size:.68rem;color:var(--muted);font-weight:800;">${tag} · ${m.sender||"Animador"}</div><div>${m.text}</div></div>`;
+      }).join("");
+      const newest = mine[mine.length-1];
+      if(newest && newest.id && newest.id !== lastNotifiedMsgId){
+        lastNotifiedMsgId = newest.id;
+        try{ localStorage.setItem("bingo_last_msg_" + sala, newest.id); }catch(e){}
+        const banner = document.getElementById("toastBanner");
+        banner.className = "toast-banner show " + (newest.kind==="prize"?"prize":"");
+        document.getElementById("toastTitle").textContent = newest.kind==="prize" ? "🏆 PREMIO ANUNCIADO" : (newest.scope==="player" ? "🔒 MENSAJE PARA TI" : "📣 MENSAJE DE SALA");
+        document.getElementById("toastText").textContent = newest.text;
+      }
+    }
+
+    function drawPlayerWheel(participants, rotationDeg){
+      const canvas = document.getElementById("playerWheel");
+      if(!canvas) return;
+      const ctx = canvas.getContext("2d");
+      const cx = canvas.width/2, cy = canvas.height/2, rad = cx - 4;
+      const colors = ["#2563eb","#e11d48","#16a34a","#d97706","#7c3aed","#0891b2","#db2777","#4f46e5"];
+      const list = (Array.isArray(participants) && participants.length) ? participants : [{ name:"Sala", cardNum:0 }];
+      const slice = (Math.PI*2)/list.length;
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+      list.forEach((p,i)=>{
+        ctx.beginPath(); ctx.moveTo(cx,cy); ctx.arc(cx,cy,rad,i*slice,(i+1)*slice); ctx.closePath();
+        ctx.fillStyle = colors[i % colors.length]; ctx.fill();
+        ctx.save(); ctx.translate(cx,cy); ctx.rotate(i*slice + slice/2);
+        ctx.fillStyle = "#fff"; ctx.font = "bold 11px system-ui,sans-serif"; ctx.textAlign = "right";
+        ctx.fillText(String(p.name||"Jugador").slice(0,14), rad-10, 4);
+        ctx.restore();
+      });
+      if(typeof rotationDeg === "number"){
+        canvas.style.transform = `rotate(${rotationDeg}deg)`;
+      }
+    }
+
+    function renderPlayerRoulette(r){
+      const overlay = document.getElementById("rouletteOverlay");
+      const winBox = document.getElementById("playerRouletteWinner");
+      const statusEl = document.getElementById("rouletteStatusText");
+      if(!overlay) return;
+      if(!r || r.active !== true){
+        overlay.classList.remove("show");
+        winBox.style.display = "none";
+        return;
+      }
+      overlay.classList.add("show");
+      drawPlayerWheel(r.participants || [], Number(r.rotation || 0));
+      if(r.winner && r.winner.name){
+        statusEl.textContent = "¡Tenemos ganador!";
+        winBox.style.display = "block";
+        document.getElementById("playerRouletteWinnerName").textContent = r.winner.name;
+        document.getElementById("playerRouletteWinnerSub").textContent = `Cédula: ${r.winner.cedula||"--"} · Cartón #${pad4(r.winner.cardNum||0)}`;
+      } else {
+        statusEl.textContent = r.spinning ? "Girando ruleta..." : "Sorteo listo en sala";
+        winBox.style.display = "none";
+      }
+    }
+
     function applyRoomClosedState(){
       if(state.roomOpen !== false) return false;
       clearLocalSession();
@@ -307,60 +408,6 @@
       return true;
     }
 
-    function drawPlayerWheel(participants, rotationDeg) {
-  const canvas = document.getElementById("playerWheel");
-  if (!canvas) return;
-  const ctx = canvas.getContext("2d");
-  const cx = canvas.width / 2, cy = canvas.height / 2, rad = cx - 4;
-  const colors = ["#2563eb","#e11d48","#16a34a","#d97706","#7c3aed","#0891b2","#db2777","#4f46e5"];
-  const list = (Array.isArray(participants) && participants.length) ? participants : [{ name: "Sala", cardNum: 0 }];
-  const slice = (Math.PI * 2) / list.length;
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  list.forEach((p, i) => {
-    ctx.beginPath();
-    ctx.moveTo(cx, cy);
-    ctx.arc(cx, cy, rad, i * slice, (i + 1) * slice);
-    ctx.closePath();
-    ctx.fillStyle = colors[i % colors.length];
-    ctx.fill();
-    ctx.save();
-    ctx.translate(cx, cy);
-    ctx.rotate(i * slice + slice / 2);
-    ctx.fillStyle = "#fff";
-    ctx.font = "bold 11px system-ui,sans-serif";
-    ctx.textAlign = "right";
-    ctx.fillText(String(p.name || "Jugador").slice(0, 14), rad - 10, 4);
-    ctx.restore();
-  });
-  if (typeof rotationDeg === "number") {
-    canvas.style.transform = `rotate(${rotationDeg}deg)`;
-  }
-}
-
-function renderPlayerRoulette(r) {
-  const overlay = document.getElementById("rouletteOverlay");
-  const winBox = document.getElementById("playerRouletteWinner");
-  if (!overlay) return;
-  if (!r || r.active !== true) {
-    overlay.style.display = "none";
-    winBox.style.display = "none";
-    return;
-  }
-  overlay.style.display = "flex";
-  if (r.roundId && r.roundId !== lastRouletteRound) {
-    lastRouletteRound = r.roundId;
-  }
-  drawPlayerWheel(r.participants || [], Number(r.rotation || 0));
-  if (r.winner && r.winner.name) {
-    winBox.style.display = "block";
-    document.getElementById("playerRouletteWinnerName").textContent = r.winner.name;
-    document.getElementById("playerRouletteWinnerSub").textContent = `Cédula: ${r.winner.cedula || "--"} · Cartón #${String(r.winner.cardNum || 0).padStart(4, "0")}`;
-  } else {
-    winBox.style.display = "none";
-  }
-}
-
-    
     function renderAll(){
       document.getElementById("roomLabel").textContent = "Sala en disputa: " + roomTitle();
       document.getElementById("capLabel").textContent = "Cupo: " + (state.maxCards || 200) + " cartones";
@@ -373,6 +420,7 @@ function renderPlayerRoulette(r) {
         document.getElementById("playerCedulaLabel").textContent = "CC: --";
       }
 
+      renderPlayerRoulette(state.roulette);
       if(applyRoomClosedState()) return;
 
       const w = state.gamePausedByWinner;
@@ -414,6 +462,7 @@ function renderPlayerRoulette(r) {
         }).join("");
       }
       renderCard();
+      renderPlayerMessages();
     }
 
     async function syncRoom(){
@@ -423,7 +472,12 @@ function renderPlayerRoulette(r) {
         const data = await xhrRequest("GET", `${APPS_SCRIPT_URL}?sala=${encodeURIComponent(sala)}&summary=0&_t=${Date.now()}`, null, 9000);
         if(data && data.state){
           const prevGameId = state.gameId;
-          state = Object.assign({}, state, data.state, { roomOpen: data.roomOpen !== false && data.state.roomOpen !== false });
+          const rouletteData = data.roulette || data.state.roulette || null;
+          state = Object.assign({}, state, data.state, {
+            roomOpen: data.roomOpen !== false && data.state.roomOpen !== false,
+            roulette: rouletteData
+          });
+          if(Array.isArray(data.messages)) roomMessages = data.messages;
           if(state.roomOpen === false){
             clearLocalSession();
           } else if(prevGameId && state.gameId && prevGameId !== state.gameId){
@@ -446,6 +500,7 @@ function renderPlayerRoulette(r) {
       renderAll();
     }
 
+    document.getElementById("dismissToastBtn").addEventListener("click", ()=>document.getElementById("toastBanner").classList.remove("show"));
     document.getElementById("closePlayerWinnerBtn").addEventListener("click", ()=>{
       const vw = state.verifiedWinner;
       if(vw) winnerDismissedKey = `${state.gameId}_${vw.cedula||""}_${vw.cardNum||""}_${vw.verifiedAt||""}`;
@@ -489,7 +544,7 @@ function renderPlayerRoulette(r) {
       renderAll();
       await syncRoom();
       openRegModal(state.roomOpen === false ? "Sala cerrada por el animador." : "");
-      setInterval(syncRoom, 4500);
+      setInterval(syncRoom, 3500);
     })();
   </script>
 </body>
