@@ -15,6 +15,11 @@
     .btn-gold { background:linear-gradient(135deg,#f59e0b,#d97706); border-color:#fcd34d; color:#0f172a; }
     .btn-danger { background:rgba(239,68,68,.2); border-color:rgba(239,68,68,.6); color:#fca5a5; }
     .wrap { max-width:780px; margin:0 auto; padding:24px 18px; display:flex; flex-direction:column; align-items:center; gap:16px; }
+    .prize-panel { width:100%; max-width:640px; display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:12px; background:rgba(17,27,48,.95); border:1px solid var(--border); border-radius:16px; padding:14px; }
+    .prize-field label { display:block; font-size:.72rem; font-weight:900; color:#fbbf24; text-transform:uppercase; margin-bottom:6px; }
+    .prize-field input { width:100%; padding:10px 12px; border-radius:10px; border:1px solid var(--border); background:var(--bg-950); color:var(--text); font-weight:800; font-size:.86rem; }
+    .prize-actions { grid-column:1 / -1; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; }
+    .prize-status { font-size:.78rem; color:#34d399; font-weight:800; }
     .status-bar { font-size:.88rem; font-weight:900; color:#cbd5e1; text-align:center; }
     .wheel-wrap { position:relative; width:340px; height:340px; display:grid; place-items:center; }
     .pointer { position:absolute; top:-10px; z-index:5; width:0; height:0; border-left:16px solid transparent; border-right:16px solid transparent; border-top:34px solid #f59e0b; filter:drop-shadow(0 4px 8px rgba(0,0,0,.5)); }
@@ -24,6 +29,7 @@
     .win-modal { position:fixed; inset:0; background:rgba(6,10,19,.86); display:none; align-items:center; justify-content:center; padding:18px; z-index:70; }
     .win-modal.show { display:flex; }
     .win-card { width:100%; max-width:420px; background:#f8fafc; color:#0f172a; border-radius:22px; padding:26px; text-align:center; box-shadow:0 24px 60px rgba(0,0,0,.65); }
+    .win-prize { margin-top:10px; padding:10px 12px; border-radius:12px; background:#fef3c7; border:1px solid #f59e0b; color:#92400e; font-weight:950; font-size:.92rem; }
     .win-btn { margin-top:18px; width:100%; padding:12px; border:none; border-radius:12px; background:#0f172a; color:#fff; font-weight:900; font-size:.95rem; cursor:pointer; }
   </style>
 </head>
@@ -40,6 +46,21 @@
   </header>
 
   <main class="wrap">
+    <section class="prize-panel">
+      <div class="prize-field">
+        <label for="bingoPrizeInput">🏆 Premio para GANADOR DE BINGO</label>
+        <input type="text" id="bingoPrizeInput" placeholder="Ej: Bono $50.000 / Cena" maxlength="140" />
+      </div>
+      <div class="prize-field">
+        <label for="roulettePrizeInput">🎡 Premio para GANADOR DE RULETA</label>
+        <input type="text" id="roulettePrizeInput" placeholder="Ej: Un dulce" maxlength="140" />
+      </div>
+      <div class="prize-actions">
+        <span id="prizeStatus" class="prize-status">Listo para configurar premios</span>
+        <button type="button" class="btn btn-gold" id="savePrizesBtn">💾 Guardar Premios en Sala</button>
+      </div>
+    </section>
+
     <div id="playersCount" class="status-bar">Cargando jugadores...</div>
     <div class="wheel-wrap">
       <div class="pointer"></div>
@@ -54,12 +75,13 @@
       <div style="font-size:.78rem;font-weight:950;color:#15803d;letter-spacing:1px;margin-top:4px;">GANADOR DEL PREMIO</div>
       <div id="winName" style="font-size:1.5rem;font-weight:950;margin-top:8px;">--</div>
       <div id="winSub" style="font-size:.86rem;color:#475569;margin-top:6px;font-weight:700;">--</div>
+      <div id="winPrize" class="win-prize">Premio: Un dulce</div>
       <button type="button" class="win-btn" id="acceptWinBtn">Aceptar</button>
     </div>
   </div>
 
   <script>
-    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxkASoEVCN9TuGCWjVVUzq7r55mtktd2BmdSvuqHjPP01md_71n6HCVOBvFfjtBX_kE/exec";
+    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwkLYJV-NZ5VafYKbSxfYvE_Da4dRvB-cTZGlTHHZOto5SIZpppM59rKXvwXacmBXrM/exec";
     const ROOMS = ["sala_1","sala_2","sala_3","sala_4","sala_5","sala_6","sala_7","sala_8","sala_9","sala_10"];
     const paramSala = (new URLSearchParams(location.search).get("sala") || "sala_1").toLowerCase();
     const sala = ROOMS.includes(paramSala) ? paramSala : "sala_1";
@@ -73,16 +95,29 @@
     let liveActive = false;
     let lastWinner = null;
     let spinning = false;
+    let prizesLoaded = false;
 
     const COLORS = ["#2563eb","#e11d48","#16a34a","#d97706","#7c3aed","#0891b2","#db2777","#4f46e5"];
 
-    async function postRoulette(roulettePayload) {
+    async function postAction(payload) {
       const r = await fetch(APPS_SCRIPT_URL, {
         method: "POST",
         headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify({ action: "setRouletteState", sala, roulette: roulettePayload })
+        body: JSON.stringify(Object.assign({ sala }, payload))
       });
       return await r.json();
+    }
+
+    async function postRoulette(roulettePayload) {
+      return await postAction({ action: "setRouletteState", roulette: roulettePayload });
+    }
+
+    function getRoulettePrizeText() {
+      return (document.getElementById("roulettePrizeInput").value || "").trim() || "Un dulce";
+    }
+
+    function getBingoPrizeText() {
+      return (document.getElementById("bingoPrizeInput").value || "").trim() || "Premio de Bingo";
     }
 
     function drawWheel() {
@@ -135,6 +170,14 @@
             cedula: (info && info.cedula) || ""
           }))
           .sort((a, b) => a.cardNum - b.cardNum);
+
+        const prizes = d.prizes || (d.state && d.state.prizes) || null;
+        if (prizes && !prizesLoaded) {
+          document.getElementById("bingoPrizeInput").value = prizes.bingoPrize || "Premio de Bingo";
+          document.getElementById("roulettePrizeInput").value = prizes.roulettePrize || "Un dulce";
+          prizesLoaded = true;
+        }
+
         if (d.roulette) {
           liveActive = d.roulette.active === true;
           if (typeof d.roulette.rotation === "number") {
@@ -151,6 +194,30 @@
       }
     }
 
+    document.getElementById("savePrizesBtn").addEventListener("click", async () => {
+      const btn = document.getElementById("savePrizesBtn");
+      const status = document.getElementById("prizeStatus");
+      btn.disabled = true;
+      status.textContent = "Guardando...";
+      try {
+        const res = await postAction({
+          action: "setRoomPrizes",
+          bingoPrize: getBingoPrizeText(),
+          roulettePrize: getRoulettePrizeText()
+        });
+        if (res && res.ok) {
+          prizesLoaded = true;
+          status.textContent = `Guardado: Bingo="${res.prizes.bingoPrize}" · Ruleta="${res.prizes.roulettePrize}"`;
+        } else {
+          status.textContent = "No se pudo guardar";
+        }
+      } catch (e) {
+        status.textContent = "Error de red al guardar";
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
     document.getElementById("toggleLiveBtn").addEventListener("click", async () => {
       liveActive = !liveActive;
       updateLiveBtn();
@@ -159,7 +226,8 @@
         spinning: false,
         rotation: currentRotation,
         participants,
-        winner: liveActive ? lastWinner : null
+        winner: liveActive ? lastWinner : null,
+        prizeText: getRoulettePrizeText()
       });
     });
 
@@ -173,7 +241,8 @@
         spinning: false,
         rotation: currentRotation,
         participants,
-        winner: null
+        winner: null,
+        prizeText: getRoulettePrizeText()
       });
     });
 
@@ -188,13 +257,13 @@
       const winner = participants[idx];
       const sliceDeg = 360 / participants.length;
       const centerDeg = idx * sliceDeg + sliceDeg / 2;
-      // La flecha está a las 12 en punto (-90° en coordenadas de Canvas)
       const targetAngle = (270 - centerDeg + 360) % 360;
       const extraSpins = 360 * 5;
       const modCurr = ((currentRotation % 360) + 360) % 360;
       const delta = (targetAngle - modCurr + 360) % 360;
       currentRotation = currentRotation + extraSpins + delta;
       const roundId = "rnd_" + Date.now();
+      const prizeText = getRoulettePrizeText();
 
       const wheel = document.getElementById("wheel");
       wheel.style.transition = "transform 4.2s cubic-bezier(.15,.85,.2,1)";
@@ -207,13 +276,15 @@
         rotation: currentRotation,
         durationMs: 4200,
         participants,
-        winner: null
+        winner: null,
+        prizeText
       });
 
       setTimeout(async () => {
         lastWinner = winner;
         document.getElementById("winName").textContent = winner.name || "Ganador";
         document.getElementById("winSub").textContent = `Cédula: ${winner.cedula || "--"} · Cartón #${String(winner.cardNum || 0).padStart(4, "0")}`;
+        document.getElementById("winPrize").textContent = `Premio de Ruleta: ${prizeText}`;
         document.getElementById("winModal").classList.add("show");
         await postRoulette({
           active: true,
@@ -222,7 +293,8 @@
           rotation: currentRotation,
           durationMs: 4200,
           participants,
-          winner
+          winner,
+          prizeText
         });
         spinning = false;
         document.getElementById("spinBtn").disabled = false;
