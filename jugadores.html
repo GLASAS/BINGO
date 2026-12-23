@@ -336,9 +336,14 @@
       try {
         const r = await fetch(`${APPS_SCRIPT_URL}?sala=${encodeURIComponent(sala)}&summary=0&_t=${Date.now()}`, { cache: "no-store", redirect: "follow" });
         const d = await r.json();
-        if (d && d.state) { state = Object.assign({}, state, d.state); state.pattern = normalizePattern(state.pattern); }
+        if (d && d.state) {
+          const prevCalled = Array.isArray(state.called) ? state.called : [];
+          state = Object.assign({}, state, d.state);
+          state.called = Array.isArray(d.state.called) ? d.state.called.map(Number) : prevCalled;
+          state.pattern = d.state.pattern ? normalizePattern(d.state.pattern) : state.pattern;
+        }
         const nextAssign = normalizeAssignments(d.assignments || d.registry || (d.room && d.room.assignments));
-        if (Object.keys(nextAssign).length > 0 || (d && d.ok)) assignments = nextAssign;
+        if (Object.keys(nextAssign).length > 0) assignments = nextAssign;
         connEl.textContent = "● En Línea"; connEl.style.color = "#34d399";
       } catch (e) {
         connEl.textContent = "● Reconectando"; connEl.style.color = "#fbbf24";
