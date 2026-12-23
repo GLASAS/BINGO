@@ -115,6 +115,7 @@
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:8px;">
       <button type="button" class="btn" id="refreshBtn">↻ Actualizar</button>
+      <a class="btn btn-primary" id="playersTabLink" href="./jugadores.html?sala=sala_1" target="_blank" rel="noopener">👥 Jugadores</a>
       <a class="btn" id="tombolaLink" href="./tombola.html?sala=sala_1">🎱 Tómbola</a>
       <a class="btn" id="ruletaLink" href="./ruleta.html?sala=sala_1">🎡 Ruleta</a>
       <a class="btn" href="./panel.html">🏠 Salas</a>
@@ -205,8 +206,10 @@
     const ROOMS = ["sala_1","sala_2","sala_3","sala_4","sala_5","sala_6","sala_7","sala_8","sala_9","sala_10"];
     const paramSala = (new URLSearchParams(location.search).get("sala") || "sala_1").toLowerCase();
     const sala = ROOMS.includes(paramSala) ? paramSala : "sala_1";
+    const PREF_KEY = "bingo_tablero_pref_" + sala;
 
     document.getElementById("title").textContent = "TABLERO MAESTRO — " + sala.toUpperCase();
+    document.getElementById("playersTabLink").href = "./jugadores.html?sala=" + sala;
     document.getElementById("tombolaLink").href = "./tombola.html?sala=" + sala;
     document.getElementById("ruletaLink").href = "./ruleta.html?sala=" + sala;
     document.getElementById("miniOpenPlayerBtn").href = "./index.html?sala=" + sala;
@@ -239,16 +242,35 @@
     }
 
     function extractTimerSec(st) {
-      if (!st || typeof st !== "object") return 1;
+      if (!st || typeof st !== "object") return null;
       const cand = [st.timerSec, st.cooldownSec, st.waitSec, st.delaySec, st.intervalSec, st.seconds, st.timer];
       for (let i = 0; i < cand.length; i++) {
         const n = Number(cand[i]);
         if (Number.isFinite(n) && n > 0) return Math.round(n);
       }
-      return 1;
+      return null;
     }
 
-    let state = { called: [], pattern: "line", maxCards: 200, timerSec: 1, autoDraw: false, gamePausedByWinner: null, verifiedWinner: null };
+    function loadPrefs() {
+      try { return JSON.parse(localStorage.getItem(PREF_KEY) || "{}"); } catch (e) { return {}; }
+    }
+    function savePrefs(patch) {
+      try {
+        const cur = loadPrefs();
+        localStorage.setItem(PREF_KEY, JSON.stringify(Object.assign({}, cur, patch)));
+      } catch (e) {}
+    }
+
+    const savedPref = loadPrefs();
+    let state = {
+      called: [],
+      pattern: savedPref.pattern ? normalizePattern(savedPref.pattern) : "line",
+      maxCards: Number(savedPref.maxCards) || 200,
+      timerSec: Number(savedPref.timerSec) || 1,
+      autoDraw: false,
+      gamePausedByWinner: null,
+      verifiedWinner: null
+    };
     let assignments = {};
     let selectedCardNum = null;
     let isSyncing = false;
@@ -598,20 +620,22 @@
       try {
         const d = await fetchRoomPayload();
         if (d && d.state) {
+          const prevCalled = Array.isArray(state.called) ? state.called : [];
           const prevTimer = state.timerSec;
-          const incomingPat = normalizePattern(d.state.pattern || state.pattern);
-          const incomingMax = Number(d.state.maxCards || state.maxCards || 200);
-          const incomingTimer = extractTimerSec(d.state);
+          const hasServerPattern = Boolean(d.state.pattern);
+          const incomingPat = hasServerPattern ? normalizePattern(d.state.pattern) : state.pattern;
+          const incomingMax = Number(d.state.maxCards) > 0 ? Number(d.state.maxCards) : state.maxCards;
+          const incomingTimer = extractTimerSec(d.state) || state.timerSec;
+
           state = Object.assign({}, state, d.state);
-          if (Date.now() <= patternLockUntil) state.pattern = normalizePattern(document.getElementById("patternSel").value);
-          else state.pattern = incomingPat;
-          if (Date.now() <= maxCardsLockUntil) state.maxCards = Number(document.getElementById("maxCardsSel").value);
-          else state.maxCards = incomingMax;
-          if (Date.now() <= timerLockUntil) state.timerSec = prevTimer;
-          else state.timerSec = incomingTimer;
+          state.called = Array.isArray(d.state.called) ? d.state.called.map(Number) : prevCalled;
+          state.pattern = Date.now() <= patternLockUntil ? normalizePattern(document.getElementById("patternSel").value) : incomingPat;
+          state.maxCards = Date.now() <= maxCardsLockUntil ? Number(document.getElementById("maxCardsSel").value) : incomingMax;
+          state.timerSec = Date.now() <= timerLockUntil ? prevTimer : incomingTimer;
+          savePrefs({ pattern: state.pattern, maxCards: state.maxCards, timerSec: state.timerSec });
         }
         const nextAssign = normalizeAssignments(d.assignments || d.registry || (d.room && d.room.assignments));
-        if (Object.keys(nextAssign).length > 0 || (d && d.ok)) {
+        if (Object.keys(nextAssign).length > 0) {
           assignments = nextAssign;
         }
         connEl.textContent = "● En Línea";
@@ -631,7 +655,8 @@
     document.getElementById("patternSel").addEventListener("change", async (ev) => {
       const nextPat = normalizePattern(ev.target.value);
       state.pattern = nextPat;
-      patternLockUntil = Date.now() + 6000;
+      patternLockUntil = Date.now() + 8000;
+      savePrefs({ pattern: nextPat });
       renderPatternMini();
       renderPlayersTable();
       renderMiniCard();
@@ -643,7 +668,8 @@
     document.getElementById("maxCardsSel").addEventListener("change", async (ev) => {
       const nextMax = Number(ev.target.value) || 200;
       state.maxCards = nextMax;
-      maxCardsLockUntil = Date.now() + 6000;
+      maxCardsLockUntil = Date.now() + 8000;
+      savePrefs({ maxCards: nextMax });
       renderPatternMini();
       try {
         await postAction({ action: "setMaxCards", maxCards: nextMax });
@@ -654,7 +680,8 @@
       btn.addEventListener("click", async () => {
         const sec = Number(btn.getAttribute("data-sec")) || 1;
         state.timerSec = sec;
-        timerLockUntil = Date.now() + 6000;
+        timerLockUntil = Date.now() + 8000;
+        savePrefs({ timerSec: sec });
         renderTimerUi();
         try {
           await postAction({ action: "setTimer", timerSec: sec, cooldownSec: sec, waitSec: sec });
