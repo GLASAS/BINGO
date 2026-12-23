@@ -232,11 +232,69 @@
     function letterOf(n){ return n<=15?"B":n<=30?"I":n<=45?"N":n<=60?"G":"O"; }
     function roomTitle(){ return sala.replace("_"," ").replace(/\b\w/g,m=>m.toUpperCase()); }
     function normCedula(v){ return String(v||"").replace(/\D+/g,"").trim() || String(v||"").trim(); }
-    function clearLocalSession(){
+
+    function markedStorageKey(gameId, cardNum){
+      return `bingo_marked_${sala}_${gameId || "default"}_${cardNum || 0}`;
+    }
+
+    function loadSavedMarks(gameId, cardNum){
+      const next = new Set(["2,2"]);
+      if(!cardNum) return next;
+      try{
+        const raw = localStorage.getItem(markedStorageKey(gameId, cardNum));
+        if(raw){
+          const arr = JSON.parse(raw);
+          if(Array.isArray(arr)) arr.forEach(k => next.add(String(k)));
+        }
+      }catch(e){}
+      return next;
+    }
+
+    function saveMarks(){
+      if(!myCardNum) return;
+      try{
+        localStorage.setItem(markedStorageKey(sessionGameId || state.gameId, myCardNum), JSON.stringify(Array.from(marked)));
+      }catch(e){}
+    }
+
+    function saveSession(){
+      if(!player || !myCardNum) return;
+      try{
+        localStorage.setItem(SESSION_KEY, JSON.stringify({
+          name: player.name,
+          cedula: player.cedula,
+          cardNum: myCardNum,
+          gameId: sessionGameId || state.gameId || ""
+        }));
+      }catch(e){}
+      saveMarks();
+    }
+
+    function restoreSessionFromStorage(){
+      try{
+        const raw = localStorage.getItem(SESSION_KEY);
+        if(!raw) return false;
+        const s = JSON.parse(raw);
+        if(!s || !s.cedula || !s.cardNum) return false;
+        player = { name: String(s.name || "Jugador"), cedula: normCedula(s.cedula) };
+        myCardNum = Number(s.cardNum);
+        sessionGameId = String(s.gameId || "");
+        marked = loadSavedMarks(sessionGameId, myCardNum);
+        return true;
+      }catch(e){ return false; }
+    }
+
+    function clearLocalSession(clearMarksToo){
+      const oldGameId = sessionGameId || state.gameId;
+      const oldCard = myCardNum;
       player = null; myCardNum = null; sessionGameId = ""; winnerDismissedKey = "";
       marked = new Set(["2,2"]);
       try{ localStorage.removeItem(SESSION_KEY); }catch(e){}
+      if(clearMarksToo && oldCard){
+        try{ localStorage.removeItem(markedStorageKey(oldGameId, oldCard)); }catch(e){}
+      }
     }
+
     function setRegError(msg){
       const el = document.getElementById("regError");
       if(!msg){ el.textContent=""; el.classList.remove("show"); return; }
@@ -294,9 +352,9 @@
       const btn = document.getElementById("savePlayerBtn");
       document.getElementById("regRoomHint").textContent = closed
         ? "🔒 Sala cerrada en este momento. Espera a que el animador la abra."
-        : "Sala activa: " + roomTitle() + ". Ingresa tu cédula y nombre (si ya participas, conservas tu cartón).";
-      document.getElementById("inpCedula").value = "";
-      document.getElementById("inpName").value = "";
+        : "Sala activa: " + roomTitle() + ". Ingresa tu cédula y nombre (si ya participas, conservas tu cartón y marcas).";
+      document.getElementById("inpCedula").value = player ? player.cedula : "";
+      document.getElementById("inpName").value = player ? player.name : "";
       document.getElementById("inpCedula").disabled = closed;
       document.getElementById("inpName").disabled = closed;
       btn.disabled = closed;
@@ -328,6 +386,7 @@
           if(state.roomOpen === false) return;
           const k = el.getAttribute("data-r")+","+el.getAttribute("data-c");
           if(marked.has(k)) marked.delete(k); else marked.add(k);
+          saveMarks();
           renderCard();
         });
       });
@@ -427,15 +486,14 @@
 
     function applyRoomClosedState(){
       if(state.roomOpen !== false) return false;
-      clearLocalSession();
       renderCard();
       const pauseBox = document.getElementById("pauseBox");
       const bingoBtn = document.getElementById("claimBingoBtn");
-      document.getElementById("pauseWinnerText").textContent = "El animador cerró esta sala. No se permiten ingresos ni jugadas hasta que se reabra.";
+      document.getElementById("pauseWinnerText").textContent = "El animador cerró esta sala. Tu cartón y marcas se conservan hasta que se reabra.";
       pauseBox.classList.add("show");
       bingoBtn.disabled = true;
       bingoBtn.textContent = "🔒 SALA CERRADA";
-      openRegModal("Sala cerrada por el animador.");
+      if(!player || !myCardNum) openRegModal("Sala cerrada por el animador.");
       return true;
     }
 
@@ -506,28 +564,31 @@
       try{
         const data = await xhrRequest("GET", `${APPS_SCRIPT_URL}?sala=${encodeURIComponent(sala)}&summary=0&_t=${Date.now()}`, null, 9000);
         if(data && data.state){
-          const prevGameId = state.gameId;
           const rouletteData = data.roulette || data.state.roulette || null;
           const prizesData = data.prizes || data.state.prizes || state.prizes;
+          const serverGameId = String(data.state.gameId || "");
+
           state = Object.assign({}, state, data.state, {
             roomOpen: data.roomOpen !== false && data.state.roomOpen !== false,
             roulette: rouletteData,
             prizes: prizesData
           });
           if(Array.isArray(data.messages)) roomMessages = data.messages;
-          if(state.roomOpen === false){
-            clearLocalSession();
-          } else if(prevGameId && state.gameId && prevGameId !== state.gameId){
-            clearLocalSession();
-            openRegModal("Se inició un nuevo bingo y se limpió la caché local. Ingresa cédula y nombre.");
-          } else if(sessionGameId && state.gameId && sessionGameId !== state.gameId){
-            clearLocalSession();
-            openRegModal("Esta partida ya cambió. Ingresa cédula y nombre para recibir cartón.");
-          } else if(player && myCardNum){
+
+          if(player && myCardNum){
             const assigned = (data.assignments||{})[String(myCardNum)];
-            if(!assigned || normCedula(assigned.cedula) !== normCedula(player.cedula)){
-              clearLocalSession();
-              openRegModal("Tu cartón ya no está asignado en esta partida.");
+            const sameGame = !sessionGameId || !serverGameId || sessionGameId === serverGameId;
+            if(!sameGame){
+              clearLocalSession(true);
+              openRegModal("Se inició un nuevo bingo. Ingresa cédula y nombre para recibir cartón.");
+            } else if(assigned && normCedula(assigned.cedula) === normCedula(player.cedula)){
+              sessionGameId = serverGameId || sessionGameId;
+              player.name = assigned.name || player.name;
+              saveSession();
+              document.getElementById("regModal").classList.remove("show");
+            } else if(assigned && normCedula(assigned.cedula) !== normCedula(player.cedula)){
+              clearLocalSession(false);
+              openRegModal("Tu sesión anterior cambió. Ingresa cédula y nombre.");
             }
           }
         }
@@ -554,10 +615,13 @@
       isClaiming = true; btn.disabled = true; btn.textContent = "⏳ Validando..."; setRegError("");
       try{
         const result = await claimCardOnServer(name, cedula);
+        const nextGameId = result.gameId || state.gameId || "";
+        const sameCard = myCardNum === result.cardNum && sessionGameId === nextGameId;
         player = { name, cedula };
         myCardNum = result.cardNum;
-        sessionGameId = result.gameId || state.gameId || "";
-        localStorage.setItem(SESSION_KEY, JSON.stringify({ name, cedula, cardNum: myCardNum, gameId: sessionGameId }));
+        sessionGameId = nextGameId;
+        marked = sameCard ? marked : loadSavedMarks(sessionGameId, myCardNum);
+        saveSession();
         document.getElementById("regModal").classList.remove("show");
         renderAll();
       } catch(err){ setRegError((err && err.message) || "Error al validar cédula."); }
@@ -578,9 +642,12 @@
     });
 
     (async function init(){
+      const hadSession = restoreSessionFromStorage();
       renderAll();
       await syncRoom();
-      openRegModal(state.roomOpen === false ? "Sala cerrada por el animador." : "");
+      if(!hadSession || !player || !myCardNum){
+        openRegModal(state.roomOpen === false ? "Sala cerrada por el animador." : "");
+      }
       setInterval(syncRoom, 3500);
     })();
   </script>
