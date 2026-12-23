@@ -307,6 +307,60 @@
       return true;
     }
 
+    function drawPlayerWheel(participants, rotationDeg) {
+  const canvas = document.getElementById("playerWheel");
+  if (!canvas) return;
+  const ctx = canvas.getContext("2d");
+  const cx = canvas.width / 2, cy = canvas.height / 2, rad = cx - 4;
+  const colors = ["#2563eb","#e11d48","#16a34a","#d97706","#7c3aed","#0891b2","#db2777","#4f46e5"];
+  const list = (Array.isArray(participants) && participants.length) ? participants : [{ name: "Sala", cardNum: 0 }];
+  const slice = (Math.PI * 2) / list.length;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  list.forEach((p, i) => {
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.arc(cx, cy, rad, i * slice, (i + 1) * slice);
+    ctx.closePath();
+    ctx.fillStyle = colors[i % colors.length];
+    ctx.fill();
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(i * slice + slice / 2);
+    ctx.fillStyle = "#fff";
+    ctx.font = "bold 11px system-ui,sans-serif";
+    ctx.textAlign = "right";
+    ctx.fillText(String(p.name || "Jugador").slice(0, 14), rad - 10, 4);
+    ctx.restore();
+  });
+  if (typeof rotationDeg === "number") {
+    canvas.style.transform = `rotate(${rotationDeg}deg)`;
+  }
+}
+
+function renderPlayerRoulette(r) {
+  const overlay = document.getElementById("rouletteOverlay");
+  const winBox = document.getElementById("playerRouletteWinner");
+  if (!overlay) return;
+  if (!r || r.active !== true) {
+    overlay.style.display = "none";
+    winBox.style.display = "none";
+    return;
+  }
+  overlay.style.display = "flex";
+  if (r.roundId && r.roundId !== lastRouletteRound) {
+    lastRouletteRound = r.roundId;
+  }
+  drawPlayerWheel(r.participants || [], Number(r.rotation || 0));
+  if (r.winner && r.winner.name) {
+    winBox.style.display = "block";
+    document.getElementById("playerRouletteWinnerName").textContent = r.winner.name;
+    document.getElementById("playerRouletteWinnerSub").textContent = `Cédula: ${r.winner.cedula || "--"} · Cartón #${String(r.winner.cardNum || 0).padStart(4, "0")}`;
+  } else {
+    winBox.style.display = "none";
+  }
+}
+
+    
     function renderAll(){
       document.getElementById("roomLabel").textContent = "Sala en disputa: " + roomTitle();
       document.getElementById("capLabel").textContent = "Cupo: " + (state.maxCards || 200) + " cartones";
