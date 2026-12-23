@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Inscritos y Validación — Bingo 75</title>
+  <title>V0945 Inscritos y Validación — Bingo 75</title>
   <meta name="theme-color" content="#0b1120" />
   <link rel="icon" type="image/jpeg" href="./bingo.jpeg" />
   <style>
@@ -152,6 +152,7 @@
     const ROOMS = ["sala_1","sala_2","sala_3","sala_4","sala_5","sala_6","sala_7","sala_8","sala_9","sala_10"];
     const paramSala = (new URLSearchParams(location.search).get("sala") || "sala_1").toLowerCase();
     const sala = ROOMS.includes(paramSala) ? paramSala : "sala_1";
+    const PREF_KEY = "bingo_tablero_pref_" + sala;
 
     document.getElementById("title").textContent = "INSCRITOS Y VALIDACIÓN — " + sala.toUpperCase();
     document.getElementById("boardLink").href = "./tablero.html?sala=" + sala;
@@ -173,8 +174,12 @@
     };
     function normalizePattern(p) { return PATTERN_ALIAS[String(p || "line").trim().toLowerCase().replace(/\s+/g, "_")] || "line"; }
     function pad4(n) { return String(n).padStart(4, "0"); }
+    function loadPrefs() {
+      try { return JSON.parse(localStorage.getItem(PREF_KEY) || "{}"); } catch (e) { return {}; }
+    }
 
-    let state = { called: [], pattern: "line" };
+    const savedPref = loadPrefs();
+    let state = { called: [], pattern: savedPref.pattern ? normalizePattern(savedPref.pattern) : "line" };
     let assignments = {};
     let selectedCardNum = null;
     let isSyncing = false;
@@ -325,7 +330,7 @@
       if (!evalRes.isWinner) { alert(`El cartón #${pad4(selectedCardNum)} NO cumple la figura.`); return; }
       const info = assignments[String(selectedCardNum)] || {};
       const called = Array.isArray(state.called) ? state.called : [];
-      const r = await fetch(APPS_SCRIPT_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ sala, action: "verifyWinner", winner: { playerName: info.name || "Ganador", cedula: info.cedula || "", cardNum: selectedCardNum, winningBall: called.length ? called[called.length - 1] : 0, turn: called.length } }) });
+      const r = await fetch(APPS_SCRIPT_URL, { method: "POST", redirect: "follow", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ sala, action: "verifyWinner", winner: { playerName: info.name || "Ganador", cedula: info.cedula || "", cardNum: selectedCardNum, winningBall: called.length ? called[called.length - 1] : 0, turn: called.length } }) });
       const d = await r.json();
       if (d && d.ok) { alert(`✅ Cartón #${pad4(selectedCardNum)} validado como ganador.`); await syncPlayers(); }
     }
@@ -338,9 +343,10 @@
         const d = await r.json();
         if (d && d.state) {
           const prevCalled = Array.isArray(state.called) ? state.called : [];
+          const prevPattern = state.pattern;
           state = Object.assign({}, state, d.state);
           state.called = Array.isArray(d.state.called) ? d.state.called.map(Number) : prevCalled;
-          state.pattern = d.state.pattern ? normalizePattern(d.state.pattern) : state.pattern;
+          state.pattern = d.state.pattern ? normalizePattern(d.state.pattern) : prevPattern;
         }
         const nextAssign = normalizeAssignments(d.assignments || d.registry || (d.room && d.room.assignments));
         if (Object.keys(nextAssign).length > 0) assignments = nextAssign;
