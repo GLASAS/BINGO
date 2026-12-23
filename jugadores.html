@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Jugadores y Validación — Bingo 75</title>
+  <meta name="theme-color" content="#0b1120" />
+  <link rel="icon" type="image/jpeg" href="./bingo.jpeg" />
+  <style>
+    :root {
+      --bg-950:#060a13; --bg-900:#0b1120; --bg-800:#111b30; --border:#243454;
+      --text:#f8fafc; --muted:#94a3b8; --b-col:#2563eb; --i-col:#e11d48;
+      --n-col:#e2e8f0; --n-txt:#0f172a; --g-col:#16a34a; --o-col:#f59e0b;
+    }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    body {
+      font-family:system-ui,-apple-system,sans-serif;
+      background:radial-gradient(circle at top,#111c36 0%,var(--bg-950) 70%);
+      color:var(--text); min-height:100dvh; padding-bottom:40px;
+    }
+    .topbar {
+      display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px;
+      padding:12px 18px; background:rgba(11,17,32,.96); border-bottom:1px solid var(--border);
+      position:sticky; top:0; z-index:30;
+    }
+    .btn {
+      border:1px solid var(--border); background:var(--bg-800); color:var(--text);
+      padding:7px 11px; border-radius:9px; font-weight:800; font-size:.76rem;
+      cursor:pointer; text-decoration:none; display:inline-flex; align-items:center; gap:6px;
+    }
+    .btn:disabled { opacity:.45; cursor:not-allowed; }
+    .btn-primary { background:linear-gradient(135deg,#2563eb,#1d4ed8); border-color:#60a5fa; color:#fff; }
+    .btn-gold { background:linear-gradient(135deg,#f59e0b,#d97706); border-color:#fde047; color:#0f172a; }
+    .btn-win { background:linear-gradient(135deg,#16a34a,#15803d); border-color:#86efac; color:#fff; }
+    .wrap { max-width:1320px; margin:0 auto; padding:18px; }
+    .panel { background:rgba(17,27,48,.95); border:1px solid var(--border); border-radius:18px; padding:16px; }
+    .b-b{background:var(--b-col);color:#fff;} .b-i{background:var(--i-col);color:#fff;}
+    .b-n{background:var(--n-col);color:var(--n-txt);} .b-g{background:var(--g-col);color:#fff;}
+    .b-o{background:var(--o-col);color:#0f172a;}
+    .lower-grid { display:grid; grid-template-columns:minmax(0,1fr) 300px; gap:16px; align-items:start; }
+    @media (max-width:1050px) { .lower-grid { grid-template-columns:1fr; } }
+    .search-inp {
+      width:100%; padding:9px 12px; border-radius:10px; border:1px solid var(--border);
+      background:var(--bg-950); color:var(--text); font-weight:700; font-size:.84rem; margin-top:10px;
+    }
+    .table-wrap { overflow-x:auto; margin-top:10px; }
+    table { width:100%; border-collapse:collapse; font-size:.82rem; min-width:640px; }
+    th, td { padding:7px 8px; border-bottom:1px solid rgba(36,52,84,.55); text-align:left; vertical-align:middle; }
+    th { font-size:.7rem; color:var(--muted); text-transform:uppercase; letter-spacing:.5px; }
+    tr.player-row { cursor:pointer; }
+    tr.player-row:hover { background:rgba(37,99,235,.12); }
+    tr.player-row.active { background:rgba(245,158,11,.14); }
+    tr.player-row.winner { background:rgba(22,163,74,.14); }
+    .micro-wrap { display:inline-flex; align-items:center; justify-content:flex-end; gap:6px; opacity:.82; }
+    .micro-grid {
+      display:grid; grid-template-columns:repeat(5,7px); gap:1px;
+      padding:2px; border-radius:3px; background:rgba(6,10,19,.85); border:1px solid rgba(148,163,184,.2);
+    }
+    .micro-cell { width:7px; height:7px; border-radius:1px; background:#1e293b; }
+    .micro-cell.hit { background:#22c55e; }
+    .micro-cell.free { background:rgba(245,158,11,.45); }
+    .micro-hits { font-size:.68rem; color:var(--muted); font-weight:800; min-width:28px; text-align:right; }
+    .micro-hits.ok { color:#86efac; }
+    .mini-card-box { position:sticky; top:74px; }
+    .mini-head { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px; }
+    .mini-cols { display:grid; grid-template-columns:repeat(5,1fr); gap:5px; margin-bottom:5px; }
+    .mini-cols div { height:24px; border-radius:6px; display:grid; place-items:center; font-size:.74rem; font-weight:950; }
+    .mini-grid { display:grid; grid-template-columns:repeat(5,1fr); gap:5px; }
+    .mini-cell {
+      aspect-ratio:1; border-radius:7px; background:var(--bg-950); border:1px solid var(--border);
+      display:grid; place-items:center; font-size:.82rem; font-weight:950; color:#e2e8f0;
+    }
+    .mini-cell.hit { background:linear-gradient(135deg,#16a34a,#15803d); color:#fff; border-color:#86efac; }
+    .mini-cell.free { background:rgba(245,158,11,.18); color:#fde047; border-color:rgba(245,158,11,.5); font-size:.58rem; }
+    .mini-meta { margin-top:10px; font-size:.76rem; color:var(--muted); display:flex; justify-content:space-between; gap:8px; }
+    .mini-verdict {
+      margin-top:8px; padding:7px 9px; border-radius:9px; font-size:.74rem; font-weight:900; text-align:center;
+      background:rgba(148,163,184,.12); border:1px solid var(--border); color:#cbd5e1;
+    }
+    .mini-verdict.ok { background:rgba(22,163,74,.2); border-color:#4ade80; color:#86efac; }
+    .mini-verdict.no { background:rgba(239,68,68,.14); border-color:rgba(239,68,68,.5); color:#fca5a5; }
+    .mini-actions { display:flex; gap:8px; margin-top:12px; }
+    .mini-actions .btn { flex:1; justify-content:center; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+      <div id="title" style="font-weight:950;">JUGADORES — SALA_1</div>
+      <span id="connTxt" style="font-size:.78rem;color:#34d399;font-weight:800;">● En Línea</span>
+      <span id="figBadge" style="font-size:.75rem;color:#fbbf24;font-weight:900;">Figura: Línea</span>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;">
+      <button type="button" class="btn" id="refreshBtn">↻ Actualizar</button>
+      <a class="btn" id="boardLink" href="./tablero.html?sala=sala_1">📋 Tablero</a>
+      <a class="btn" id="tombolaLink" href="./tombola.html?sala=sala_1">🎱 Tómbola</a>
+      <a class="btn" href="./panel.html">🏠 Salas</a>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="lower-grid">
+      <section class="panel">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+          <div id="playersTitle" style="font-weight:950;font-size:.96rem;">Jugadores Inscritos y Cartones (0)</div>
+          <span style="font-size:.74rem;color:var(--muted);">Haz clic en una fila para ver detalle · Libre no cuenta (/24)</span>
+        </div>
+        <input type="text" id="searchInput" class="search-inp" placeholder="Buscar por nombre, cédula o cartón..." />
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Cartón</th>
+                <th>Nombre</th>
+                <th>Cédula</th>
+                <th style="text-align:right;">Mini</th>
+                <th>Acción</th>
+              </tr>
+            </thead>
+            <tbody id="playersBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <aside class="panel mini-card-box">
+        <div class="mini-head">
+          <div>
+            <div style="font-size:.66rem;color:#fbbf24;font-weight:900;text-transform:uppercase;">Vista Previa</div>
+            <div id="miniCardTitle" style="font-weight:950;font-size:.96rem;">Mini Cartón #----</div>
+          </div>
+          <button type="button" class="btn" id="clearMiniBtn">Limpiar</button>
+        </div>
+        <div class="mini-cols">
+          <div class="b-b">B</div><div class="b-i">I</div><div class="b-n">N</div><div class="b-g">G</div><div class="b-o">O</div>
+        </div>
+        <div id="miniGrid" class="mini-grid"></div>
+        <div class="mini-meta">
+          <span id="miniPlayerName">Sin selección</span>
+          <span id="miniHitsCount">0/24</span>
+        </div>
+        <div id="miniVerdict" class="mini-verdict">Selecciona un cartón para verificar la figura</div>
+        <div class="mini-actions">
+          <button type="button" class="btn btn-gold" id="miniValidateBtn" disabled>Validar cartón</button>
+          <a class="btn btn-primary" id="miniOpenPlayerBtn" href="./index.html?sala=sala_1" target="_blank" rel="noopener">Abrir</a>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <script>
+    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwkLYJV-NZ5VafYKbSxfYvE_Da4dRvB-cTZGlTHHZOto5SIZpppM59rKXvwXacmBXrM/exec";
+    const ROOMS = ["sala_1","sala_2","sala_3","sala_4","sala_5","sala_6","sala_7","sala_8","sala_9","sala_10"];
+    const paramSala = (new URLSearchParams(location.search).get("sala") || "sala_1").toLowerCase();
+    const sala = ROOMS.includes(paramSala) ? paramSala : "sala_1";
+
+    document.getElementById("title").textContent = "JUGADORES — " + sala.toUpperCase();
+    document.getElementById("boardLink").href = "./tablero.html?sala=" + sala;
+    document.getElementById("tombolaLink").href = "./tombola.html?sala=" + sala;
+    document.getElementById("miniOpenPlayerBtn").href = "./index.html?sala=" + sala;
+
+    const PATTERN_ALIAS = {
+      line:"line", linea:"line", four_corners:"four_corners", corners:"four_corners",
+      x_pattern:"x_pattern", x:"x_pattern", g_pattern:"g_pattern", g:"g_pattern",
+      full_card:"full_card", full:"full_card"
+    };
+    const PATTERN_NAMES = { line:"Línea", four_corners:"4 Esquinas", x_pattern:"Letra X", g_pattern:"Letra G", full_card:"Cartón Lleno" };
+    const PATTERN_MASKS = {
+      line:[1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+      four_corners:[1,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,1],
+      x_pattern:[1,0,0,0,1,0,1,0,1,0,0,0,1,0,0,0,1,0,1,0,1,0,0,0,1],
+      g_pattern:[1,1,1,1,1,1,0,0,0,0,1,0,1,1,1,1,0,0,0,1,1,1,1,1,1],
+      full_card:Array(25).fill(1)
+    };
+    function normalizePattern(p) { return PATTERN_ALIAS[String(p || "line").trim().toLowerCase().replace(/\s+/g, "_")] || "line"; }
+    function pad4(n) { return String(n).padStart(4, "0"); }
+
+    let state = { called: [], pattern: "line" };
+    let assignments = {};
+    let selectedCardNum = null;
+    let isSyncing = false;
+
+    function mulberry32(seed) {
+      let a = seed >>> 0;
+      return function() {
+        a |= 0; a = (a + 0x6d2b79f5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    function generateCard(cardNum) {
+      const rand = mulberry32(cardNum * 7919 + 104729);
+      const ranges = [[1,15],[16,30],[31,45],[46,60],[61,75]];
+      const cols = ranges.map(rg => {
+        const pool = [];
+        for (let i = rg[0]; i <= rg[1]; i++) pool.push(i);
+        for (let j = pool.length - 1; j > 0; j--) {
+          const k = Math.floor(rand() * (j + 1));
+          const tmp = pool[j]; pool[j] = pool[k]; pool[k] = tmp;
+        }
+        return pool.slice(0, 5);
+      });
+      const grid = [];
+      for (let r = 0; r < 5; r++) {
+        const row = [];
+        for (let c = 0; c < 5; c++) row.push(r === 2 && c === 2 ? "FREE" : cols[c][r]);
+        grid.push(row);
+      }
+      return grid;
+    }
+
+    function evaluateCard(cardNum, calledSet, pattern) {
+      const grid = generateCard(cardNum);
+      let hits = 0;
+      const isHit = (r, c) => grid[r][c] === "FREE" ? true : calledSet.has(Number(grid[r][c]));
+      for (let r = 0; r < 5; r++) for (let c = 0; c < 5; c++) {
+        const val = grid[r][c];
+        if (val !== "FREE" && calledSet.has(Number(val))) hits++;
+      }
+      const pat = normalizePattern(pattern);
+      let isWinner = false, reason = "";
+      if (pat === "full_card") { isWinner = hits === 24; reason = isWinner ? "Cartón Lleno (24/24)" : `Faltan ${24 - hits}`; }
+      else if (pat === "four_corners") { const ok = [[0,0],[0,4],[4,0],[4,4]].filter(([r,c]) => isHit(r,c)).length; isWinner = ok === 4; reason = isWinner ? "4 Esquinas" : `Faltan ${4 - ok}`; }
+      else if (pat === "x_pattern") { const ok1 = [[0,0],[1,1],[3,3],[4,4]].filter(([r,c]) => isHit(r,c)).length; const ok2 = [[0,4],[1,3],[3,1],[4,0]].filter(([r,c]) => isHit(r,c)).length; isWinner = ok1 === 4 && ok2 === 4; reason = isWinner ? "Letra X" : `Faltan ${8 - (ok1 + ok2)}`; }
+      else if (pat === "g_pattern") { const mask = PATTERN_MASKS.g_pattern; let req = 0, ok = 0; for (let r = 0; r < 5; r++) for (let c = 0; c < 5; c++) if (mask[r*5+c] && grid[r][c] !== "FREE") { req++; if (calledSet.has(Number(grid[r][c]))) ok++; } isWinner = ok === req; reason = isWinner ? "Letra G" : `Faltan ${req - ok}`; }
+      else {
+        for (let r = 0; r < 5; r++) if ([0,1,2,3,4].every(c => isHit(r,c))) { isWinner = true; reason = `Línea fila ${r+1}`; break; }
+        if (!isWinner) for (let c = 0; c < 5; c++) if ([0,1,2,3,4].every(r => isHit(r,c))) { isWinner = true; reason = `Línea col ${c+1}`; break; }
+        if (!isWinner && [[0,0],[1,1],[3,3],[4,4]].every(([r,c]) => isHit(r,c))) { isWinner = true; reason = "Diagonal principal"; }
+        if (!isWinner && [[0,4],[1,3],[3,1],[4,0]].every(([r,c]) => isHit(r,c))) { isWinner = true; reason = "Diagonal secundaria"; }
+        if (!isWinner) reason = "Sin línea";
+      }
+      return { grid, hits, isWinner, reason };
+    }
+
+    function buildMicroHtml(evalRes, calledSet) {
+      let cells = "";
+      for (let r = 0; r < 5; r++) for (let c = 0; c < 5; c++) {
+        const val = evalRes.grid[r][c];
+        if (val === "FREE") cells += `<span class="micro-cell free"></span>`;
+        else cells += `<span class="micro-cell ${calledSet.has(Number(val)) ? "hit" : ""}"></span>`;
+      }
+      return `<span class="micro-wrap"><span class="micro-grid">${cells}</span><span class="micro-hits ${evalRes.isWinner ? "ok" : ""}">${evalRes.hits}/24</span></span>`;
+    }
+
+    function normalizeAssignments(raw) {
+      if (!raw) return {};
+      if (Array.isArray(raw)) {
+        const out = {};
+        raw.forEach((item, idx) => { const num = Number(item && (item.cardNum || item.card || idx + 1)); if (num > 0) out[String(num)] = item; });
+        return out;
+      }
+      return typeof raw === "object" ? raw : {};
+    }
+
+    function renderMiniCard() {
+      const gridEl = document.getElementById("miniGrid");
+      const titleEl = document.getElementById("miniCardTitle");
+      const nameEl = document.getElementById("miniPlayerName");
+      const hitsEl = document.getElementById("miniHitsCount");
+      const verdictEl = document.getElementById("miniVerdict");
+      const valBtn = document.getElementById("miniValidateBtn");
+      if (!selectedCardNum) {
+        titleEl.textContent = "Mini Cartón #----"; nameEl.textContent = "Sin selección"; hitsEl.textContent = "0/24";
+        verdictEl.className = "mini-verdict"; verdictEl.textContent = "Selecciona un cartón para verificar la figura";
+        valBtn.disabled = true; valBtn.className = "btn btn-gold"; valBtn.textContent = "Validar cartón";
+        gridEl.innerHTML = Array.from({ length: 25 }, () => `<div class="mini-cell">·</div>`).join("");
+        return;
+      }
+      const info = assignments[String(selectedCardNum)] || {};
+      const calledSet = new Set((state.called || []).map(Number));
+      const evalRes = evaluateCard(selectedCardNum, calledSet, state.pattern);
+      let html = "";
+      for (let r = 0; r < 5; r++) for (let c = 0; c < 5; c++) {
+        const val = evalRes.grid[r][c];
+        if (val === "FREE") html += `<div class="mini-cell free">★</div>`;
+        else html += `<div class="mini-cell ${calledSet.has(Number(val)) ? "hit" : ""}">${val}</div>`;
+      }
+      gridEl.innerHTML = html;
+      titleEl.textContent = `Mini Cartón #${pad4(selectedCardNum)}`;
+      nameEl.textContent = `${info.name || "Jugador"} · CC ${info.cedula || "--"}`;
+      hitsEl.textContent = `${evalRes.hits}/24`;
+      verdictEl.className = "mini-verdict " + (evalRes.isWinner ? "ok" : "no");
+      verdictEl.textContent = evalRes.isWinner ? `🏆 GANADOR: ${evalRes.reason}` : `❌ NO GANA: ${evalRes.reason}`;
+      valBtn.disabled = !evalRes.isWinner;
+      valBtn.className = evalRes.isWinner ? "btn btn-win" : "btn btn-gold";
+      valBtn.textContent = evalRes.isWinner ? "Confirmar Ganador" : "Sin figura";
+    }
+
+    function renderPlayersTable() {
+      const q = (document.getElementById("searchInput").value || "").trim().toLowerCase();
+      const calledSet = new Set((state.called || []).map(Number));
+      const entries = Object.entries(assignments || {})
+        .map(([cardNum, info]) => ({ cardNum: Number(cardNum), ...(info || {}) }))
+        .sort((a, b) => a.cardNum - b.cardNum)
+        .filter(p => !q || pad4(p.cardNum).includes(q) || String(p.cardNum).includes(q) || String(p.name || "").toLowerCase().includes(q) || String(p.cedula || "").toLowerCase().includes(q));
+      document.getElementById("playersTitle").textContent = `Jugadores Inscritos y Cartones (${Object.keys(assignments || {}).length})`;
+      const tbody = document.getElementById("playersBody");
+      if (!entries.length) {
+        tbody.innerHTML = `<tr><td colspan="5" style="color:var(--muted);text-align:center;">Sin jugadores inscritos</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = entries.map(p => {
+        const evalRes = evaluateCard(p.cardNum, calledSet, state.pattern);
+        const active = Number(selectedCardNum) === Number(p.cardNum);
+        return `
+          <tr class="player-row ${active ? "active" : ""} ${evalRes.isWinner ? "winner" : ""}" data-card="${p.cardNum}">
+            <td style="font-weight:950;">#${pad4(p.cardNum)}</td>
+            <td>${p.name || "--"}</td>
+            <td>${p.cedula || "--"}</td>
+            <td style="text-align:right;">${buildMicroHtml(evalRes, calledSet)}</td>
+            <td><button type="button" class="btn ${evalRes.isWinner ? "btn-win" : ""} validate-btn" data-card="${p.cardNum}" ${evalRes.isWinner ? "" : "disabled"}>${evalRes.isWinner ? "Validar" : "Sin figura"}</button></td>
+          </tr>
+        `;
+      }).join("");
+      tbody.querySelectorAll("tr.player-row").forEach(tr => tr.addEventListener("click", () => { selectedCardNum = Number(tr.getAttribute("data-card")); renderPlayersTable(); renderMiniCard(); }));
+      tbody.querySelectorAll("button.validate-btn").forEach(btn => btn.addEventListener("click", async (ev) => { ev.stopPropagation(); selectedCardNum = Number(btn.getAttribute("data-card")); renderPlayersTable(); renderMiniCard(); await validateSelectedCard(); }));
+    }
+
+    async function validateSelectedCard() {
+      if (!selectedCardNum) return;
+      const calledSet = new Set((state.called || []).map(Number));
+      const evalRes = evaluateCard(selectedCardNum, calledSet, state.pattern);
+      if (!evalRes.isWinner) { alert(`El cartón #${pad4(selectedCardNum)} NO cumple la figura.`); return; }
+      const info = assignments[String(selectedCardNum)] || {};
+      const called = Array.isArray(state.called) ? state.called : [];
+      const r = await fetch(APPS_SCRIPT_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ sala, action: "verifyWinner", winner: { playerName: info.name || "Ganador", cedula: info.cedula || "", cardNum: selectedCardNum, winningBall: called.length ? called[called.length - 1] : 0, turn: called.length } }) });
+      const d = await r.json();
+      if (d && d.ok) { alert(`✅ Cartón #${pad4(selectedCardNum)} validado como ganador.`); await syncPlayers(); }
+    }
+
+    async function syncPlayers() {
+      if (isSyncing) return; isSyncing = true;
+      const connEl = document.getElementById("connTxt");
+      try {
+        const r = await fetch(`${APPS_SCRIPT_URL}?sala=${encodeURIComponent(sala)}&summary=0&_t=${Date.now()}`, { cache: "no-store", redirect: "follow" });
+        const d = await r.json();
+        if (d && d.state) { state = Object.assign({}, state, d.state); state.pattern = normalizePattern(state.pattern); }
+        const nextAssign = normalizeAssignments(d.assignments || d.registry || (d.room && d.room.assignments));
+        if (Object.keys(nextAssign).length > 0 || (d && d.ok)) assignments = nextAssign;
+        connEl.textContent = "● En Línea"; connEl.style.color = "#34d399";
+      } catch (e) {
+        connEl.textContent = "● Reconectando"; connEl.style.color = "#fbbf24";
+      } finally { isSyncing = false; }
+      document.getElementById("figBadge").textContent = "Figura: " + (PATTERN_NAMES[state.pattern] || "Línea");
+      renderPlayersTable();
+      renderMiniCard();
+    }
+
+    document.getElementById("refreshBtn").addEventListener("click", syncPlayers);
+    document.getElementById("searchInput").addEventListener("input", renderPlayersTable);
+    document.getElementById("clearMiniBtn").addEventListener("click", () => { selectedCardNum = null; renderPlayersTable(); renderMiniCard(); });
+    document.getElementById("miniValidateBtn").addEventListener("click", validateSelectedCard);
+    syncPlayers();
+    setInterval(syncPlayers, 3500);
+  </script>
+</body>
+</html>
