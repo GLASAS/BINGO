@@ -187,9 +187,13 @@
       const idx = Math.floor(Math.random() * participants.length);
       const winner = participants[idx];
       const sliceDeg = 360 / participants.length;
-      const targetAngle = 360 - (idx * sliceDeg + sliceDeg / 2);
+      const centerDeg = idx * sliceDeg + sliceDeg / 2;
+      // La flecha está a las 12 en punto (-90° en coordenadas de Canvas)
+      const targetAngle = (270 - centerDeg + 360) % 360;
       const extraSpins = 360 * 5;
-      currentRotation = currentRotation + extraSpins + ((targetAngle - (currentRotation % 360) + 360) % 360);
+      const modCurr = ((currentRotation % 360) + 360) % 360;
+      const delta = (targetAngle - modCurr + 360) % 360;
+      currentRotation = currentRotation + extraSpins + delta;
       const roundId = "rnd_" + Date.now();
 
       const wheel = document.getElementById("wheel");
