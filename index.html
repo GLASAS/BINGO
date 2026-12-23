@@ -6,107 +6,64 @@
   <title>Mi Cartón de Bingo | Bingo Maestro 75</title>
   <meta name="robots" content="noindex, nofollow" />
   <meta name="theme-color" content="#0b1120" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="icon" type="image/jpeg" href="./bingo.jpeg" />
-  <link rel="apple-touch-icon" href="./bingo.jpeg" />
   <style>
     :root {
-      --bg-950: #060a13; --bg-900: #0b1120; --bg-800: #111b30; --border: #243454;
-      --text: #f8fafc; --muted: #94a3b8; --b-col: #2563eb; --i-col: #e11d48;
-      --n-col: #e2e8f0; --n-txt: #0f172a; --g-col: #16a34a; --o-col: #f59e0b;
+      --bg-950:#060a13; --bg-900:#0b1120; --bg-800:#111b30; --border:#243454;
+      --text:#f8fafc; --muted:#94a3b8; --b-col:#2563eb; --i-col:#e11d48;
+      --n-col:#e2e8f0; --n-txt:#0f172a; --g-col:#16a34a; --o-col:#f59e0b;
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+    * { box-sizing:border-box; margin:0; padding:0; }
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: radial-gradient(circle at top, #111c36 0%, var(--bg-950) 70%);
-      color: var(--text); min-height: 100dvh;
-      padding-bottom: calc(40px + env(safe-area-inset-bottom));
-      -webkit-text-size-adjust: 100%;
+      font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+      background:radial-gradient(circle at top,#111c36 0%,var(--bg-950) 70%);
+      color:var(--text); min-height:100dvh; padding-bottom:calc(40px + env(safe-area-inset-bottom));
     }
-    .grid-body, .cell, .badges { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
     .topbar {
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
-      padding: calc(12px + env(safe-area-inset-top)) 18px 12px;
-      background: rgba(11, 17, 32, 0.96); border-bottom: 1px solid var(--border);
-      position: sticky; top: 0; z-index: 30;
+      display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px;
+      padding:12px 18px; background:rgba(11,17,32,.96); border-bottom:1px solid var(--border);
+      position:sticky; top:0; z-index:30;
     }
-    .brand { display: flex; align-items: center; gap: 10px; }
-    .badges { display: flex; gap: 3px; }
-    .badges span { width: 22px; height: 22px; border-radius: 5px; display: grid; place-items: center; font-size: 0.74rem; font-weight: 900; }
-    .b-b { background: var(--b-col); color: #fff; } .b-i { background: var(--i-col); color: #fff; }
-    .b-n { background: var(--n-col); color: var(--n-txt); } .b-g { background: var(--g-col); color: #fff; }
-    .b-o { background: var(--o-col); color: #0f172a; }
-    .btn { border: 1px solid var(--border); background: var(--bg-800); color: var(--text); padding: 8px 12px; border-radius: 10px; font-weight: 800; font-size: 0.78rem; cursor: pointer; touch-action: manipulation; }
-    .wrap { max-width: 680px; margin: 0 auto; padding: 18px; }
-    .pause-box {
-      display: none; margin-bottom: 14px; padding: 14px 16px; border-radius: 16px;
-      background: rgba(245, 158, 11, 0.18); border: 1.5px solid #f59e0b; color: #fef3c7;
-      font-weight: 900; font-size: 0.9rem;
-    }
-    .pause-box.show { display: block; }
-    .info-bar {
-      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px;
-      background: rgba(17, 27, 48, 0.92); border: 1px solid var(--border); border-radius: 14px;
-      padding: 10px 14px; font-size: 0.82rem; font-weight: 800; margin-bottom: 14px;
-    }
-    .ball-card {
-      background: rgba(17, 27, 48, 0.94); border: 1px solid var(--border); border-radius: 18px;
-      padding: 16px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 16px;
-    }
-    .ball-circle {
-      width: 78px; height: 78px; flex-shrink: 0; border-radius: 50%;
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
-      font-weight: 950; background: #1e293b; color: #f8fafc;
-      border: 3px solid rgba(255, 255, 255, 0.25);
-      box-shadow: inset 0 -6px 12px rgba(0, 0, 0, 0.35), 0 8px 20px rgba(0, 0, 0, 0.45);
-    }
-    .ball-circle.b-b { background: radial-gradient(circle at 32% 26%, #60a5fa, #1d4ed8); color: #fff; border-color: #93c5fd; }
-    .ball-circle.b-i { background: radial-gradient(circle at 32% 26%, #fb7185, #be123c); color: #fff; border-color: #fda4af; }
-    .ball-circle.b-n { background: radial-gradient(circle at 32% 26%, #ffffff, #cbd5e1); color: #0f172a; border-color: #f8fafc; }
-    .ball-circle.b-g { background: radial-gradient(circle at 32% 26%, #4ade80, #15803d); color: #fff; border-color: #86efac; }
-    .ball-circle.b-o { background: radial-gradient(circle at 32% 26%, #fde047, #d97706); color: #0f172a; border-color: #fef08a; }
-    .recent { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
-    .mini-ball {
-      width: 44px; height: 44px; border-radius: 50%;
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
-      line-height: 1.05; font-weight: 950;
-      border: 2px solid rgba(255, 255, 255, 0.28);
-      box-shadow: inset 0 -4px 8px rgba(0, 0, 0, 0.32), 0 4px 10px rgba(0, 0, 0, 0.35);
-    }
-    .mini-ball.latest { outline: 2px solid #fbbf24; outline-offset: 2px; }
-    .mini-ball .ml { font-size: 0.56rem; letter-spacing: 0.4px; }
-    .mini-ball .mn { font-size: 0.92rem; }
-    .card-box { background: rgba(17, 27, 48, 0.95); border: 1px solid var(--border); border-radius: 20px; padding: 16px; }
-    .card-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-size: 0.84rem; font-weight: 900; }
-    .grid-head { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-bottom: 6px; }
-    .grid-head div { height: 34px; border-radius: 8px; display: grid; place-items: center; font-weight: 950; }
-    .grid-body { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
-    .cell {
-      aspect-ratio: 1; border-radius: 10px; background: var(--bg-950); border: 1px solid var(--border);
-      display: grid; place-items: center; font-size: 1.05rem; font-weight: 950; cursor: pointer; touch-action: manipulation;
-    }
-    .cell.marked { background: linear-gradient(135deg, #10b981, #059669); color: #fff; border-color: #6ee7b7; }
-    .cell.free { background: rgba(245, 158, 11, 0.22); color: #fcd34d; border-color: #f59e0b; }
-    .bingo-btn {
-      width: 100%; margin-top: 14px; padding: 14px; border: none; border-radius: 14px;
-      background: linear-gradient(135deg, #6366f1, #4f46e5); color: #fff; font-size: 1rem; font-weight: 950; cursor: pointer; touch-action: manipulation;
-    }
-    .bingo-btn.gold { background: linear-gradient(135deg, #f59e0b, #d97706); color: #0f172a; }
-    .bingo-btn:disabled { opacity: 0.6; cursor: not-allowed; }
-    .reg-modal, .winner-modal { position: fixed; inset: 0; background: rgba(6, 10, 19, 0.9); display: none; align-items: center; justify-content: center; padding: 18px; z-index: 60; }
-    .reg-modal.show, .winner-modal.show { display: flex; }
-    .reg-box { width: 100%; max-width: 420px; background: var(--bg-800); border: 1.5px solid #6366f1; border-radius: 20px; padding: 24px; }
-    .reg-label { display: block; font-size: 0.72rem; font-weight: 900; color: #cbd5e1; text-transform: uppercase; margin-top: 12px; }
-    .reg-input { width: 100%; padding: 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg-950); color: var(--text); font-weight: 800; margin-top: 6px; font-size: 16px; }
-    .reg-error { display: none; background: rgba(239, 68, 68, 0.16); border: 1px solid rgba(239, 68, 68, 0.6); color: #fca5a5; padding: 10px 12px; border-radius: 10px; font-size: 0.8rem; font-weight: 800; margin-top: 12px; }
-    .reg-error.show { display: block; }
-    .winner-card { width: 100%; max-width: 500px; background: radial-gradient(circle at top, #2e1065, #0f172a 72%); border: 2px solid #f59e0b; border-radius: 24px; padding: 20px; text-align: center; box-shadow: 0 24px 60px rgba(0,0,0,.65); }
-    .winner-img-wrap { border-radius: 16px; overflow: hidden; border: 2px solid rgba(251,191,36,.75); background: #1e1b4b; aspect-ratio: 16/9; display: flex; align-items: center; justify-content: center; }
-    .winner-img-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
-    .marquee-fallback { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; background: radial-gradient(circle, #6d28d9 0%, #1e1b4b 75%); }
-    .marquee-sign { padding: 12px 26px; border-radius: 14px; background: linear-gradient(180deg, #dc2626, #7f1d1d); border: 3px solid #fde68a; font-size: 2.1rem; font-weight: 950; letter-spacing: 4px; color: #fef08a; }
-    .winner-meta { margin-top: 14px; background: rgba(6,10,19,.72); border: 1px solid rgba(251,191,36,.35); border-radius: 14px; padding: 12px; }
+    .brand { display:flex; align-items:center; gap:10px; }
+    .badges { display:flex; gap:3px; }
+    .badges span { width:22px; height:22px; border-radius:5px; display:grid; place-items:center; font-size:.74rem; font-weight:900; }
+    .b-b{background:var(--b-col);color:#fff;} .b-i{background:var(--i-col);color:#fff;}
+    .b-n{background:var(--n-col);color:var(--n-txt);} .b-g{background:var(--g-col);color:#fff;}
+    .b-o{background:var(--o-col);color:#0f172a;}
+    .btn { border:1px solid var(--border); background:var(--bg-800); color:var(--text); padding:8px 12px; border-radius:10px; font-weight:800; font-size:.78rem; cursor:pointer; }
+    .wrap { max-width:680px; margin:0 auto; padding:18px; }
+    .pause-box { display:none; margin-bottom:14px; padding:14px 16px; border-radius:16px; background:rgba(245,158,11,.18); border:1.5px solid #f59e0b; color:#fef3c7; font-weight:900; font-size:.9rem; }
+    .pause-box.show { display:block; }
+    .info-bar { display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; background:rgba(17,27,48,.92); border:1px solid var(--border); border-radius:14px; padding:10px 14px; font-size:.82rem; font-weight:800; margin-bottom:14px; }
+    .ball-card { background:rgba(17,27,48,.94); border:1px solid var(--border); border-radius:18px; padding:16px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:14px; margin-bottom:16px; }
+    .ball-circle { width:78px; height:78px; border-radius:50%; display:flex; flex-direction:column; align-items:center; justify-content:center; font-weight:950; background:#1e293b; border:3px solid rgba(255,255,255,.25); }
+    .ball-circle.b-b{background:radial-gradient(circle at 32% 26%,#60a5fa,#1d4ed8);color:#fff;}
+    .ball-circle.b-i{background:radial-gradient(circle at 32% 26%,#fb7185,#be123c);color:#fff;}
+    .ball-circle.b-n{background:radial-gradient(circle at 32% 26%,#fff,#cbd5e1);color:#0f172a;}
+    .ball-circle.b-g{background:radial-gradient(circle at 32% 26%,#4ade80,#15803d);color:#fff;}
+    .ball-circle.b-o{background:radial-gradient(circle at 32% 26%,#fde047,#d97706);color:#0f172a;}
+    .recent { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+    .mini-ball { width:44px; height:44px; border-radius:50%; display:flex; flex-direction:column; align-items:center; justify-content:center; line-height:1.05; font-weight:950; border:2px solid rgba(255,255,255,.28); }
+    .card-box { background:rgba(17,27,48,.95); border:1px solid var(--border); border-radius:20px; padding:16px; }
+    .card-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; font-size:.84rem; font-weight:900; }
+    .grid-head { display:grid; grid-template-columns:repeat(5,1fr); gap:6px; margin-bottom:6px; }
+    .grid-head div { height:34px; border-radius:8px; display:grid; place-items:center; font-weight:950; }
+    .grid-body { display:grid; grid-template-columns:repeat(5,1fr); gap:6px; }
+    .cell { aspect-ratio:1; border-radius:10px; background:var(--bg-950); border:1px solid var(--border); display:grid; place-items:center; font-size:1.05rem; font-weight:950; cursor:pointer; }
+    .cell.marked { background:linear-gradient(135deg,#10b981,#059669); color:#fff; border-color:#6ee7b7; }
+    .cell.free { background:rgba(245,158,11,.22); color:#fcd34d; border-color:#f59e0b; }
+    .bingo-btn { width:100%; margin-top:14px; padding:14px; border:none; border-radius:14px; background:linear-gradient(135deg,#6366f1,#4f46e5); color:#fff; font-size:1rem; font-weight:950; cursor:pointer; }
+    .bingo-btn.gold { background:linear-gradient(135deg,#f59e0b,#d97706); color:#0f172a; }
+    .bingo-btn:disabled { opacity:.6; cursor:not-allowed; }
+    .reg-modal, .winner-modal { position:fixed; inset:0; background:rgba(6,10,19,.92); display:none; align-items:center; justify-content:center; padding:18px; z-index:60; }
+    .reg-modal.show, .winner-modal.show { display:flex; }
+    .reg-box { width:100%; max-width:420px; background:var(--bg-800); border:1.5px solid #6366f1; border-radius:20px; padding:24px; }
+    .reg-label { display:block; font-size:.72rem; font-weight:900; color:#cbd5e1; text-transform:uppercase; margin-top:12px; }
+    .reg-input { width:100%; padding:12px; border-radius:10px; border:1px solid var(--border); background:var(--bg-950); color:var(--text); font-weight:800; margin-top:6px; font-size:16px; }
+    .reg-error { display:none; background:rgba(239,68,68,.16); border:1px solid rgba(239,68,68,.6); color:#fca5a5; padding:10px 12px; border-radius:10px; font-size:.8rem; font-weight:800; margin-top:12px; }
+    .reg-error.show { display:block; }
+    .winner-card { width:100%; max-width:500px; background:radial-gradient(circle at top,#2e1065,#0f172a 72%); border:2px solid #f59e0b; border-radius:24px; padding:20px; text-align:center; }
+    .winner-meta { margin-top:14px; background:rgba(6,10,19,.72); border:1px solid rgba(251,191,36,.35); border-radius:14px; padding:12px; }
   </style>
 </head>
 <body>
@@ -114,9 +71,9 @@
     <div class="brand">
       <div class="badges"><span class="b-b">B</span><span class="b-i">I</span><span class="b-n">N</span><span class="b-g">G</span><span class="b-o">O</span></div>
       <div>
-        <div id="playerNameLabel" style="font-weight:950;font-size:0.9rem;">Invitado</div>
-        <div id="playerCedulaLabel" style="font-size:0.72rem;color:var(--muted);font-weight:800;">CC: --</div>
-        <div id="connBadge" style="font-size:0.7rem;color:#34d399;font-weight:700;">● En Línea</div>
+        <div id="playerNameLabel" style="font-weight:950;font-size:.9rem;">Invitado</div>
+        <div id="playerCedulaLabel" style="font-size:.72rem;color:var(--muted);font-weight:800;">CC: --</div>
+        <div id="connBadge" style="font-size:.7rem;color:#34d399;font-weight:700;">● En Línea</div>
       </div>
     </div>
     <button type="button" class="btn" id="changePlayerBtn">Cambiar Nombre</button>
@@ -125,7 +82,7 @@
   <main class="wrap">
     <div id="pauseBox" class="pause-box">
       <div>⏸️ ¡JUEGO DETENIDO! Se cantó BINGO en la sala.</div>
-      <div id="pauseWinnerText" style="font-size:0.8rem;font-weight:800;margin-top:4px;">--</div>
+      <div id="pauseWinnerText" style="font-size:.8rem;font-weight:800;margin-top:4px;">--</div>
     </div>
 
     <div class="info-bar">
@@ -136,26 +93,26 @@
     <section class="ball-card">
       <div style="display:flex;align-items:center;gap:14px;flex:1;min-width:240px;">
         <div id="ballCircle" class="ball-circle">
-          <span id="ballLetter" style="font-size:0.78rem;letter-spacing:0.6px;">--</span>
+          <span id="ballLetter" style="font-size:.78rem;">--</span>
           <span id="ballNum" style="font-size:1.85rem;line-height:1;">--</span>
         </div>
         <div>
-          <div style="font-size:0.7rem;font-weight:900;color:var(--muted);">ÚLTIMA BALOTA EN JUEGO</div>
+          <div style="font-size:.7rem;font-weight:900;color:var(--muted);">ÚLTIMA BALOTA EN JUEGO</div>
           <div id="ballTitle" style="font-size:1rem;font-weight:950;">Esperando balota...</div>
-          <div id="ballSub" style="font-size:0.78rem;color:var(--muted);">0 de 75 balotas</div>
+          <div id="ballSub" style="font-size:.78rem;color:var(--muted);">0 de 75 balotas</div>
           <div id="recentList" class="recent"></div>
         </div>
       </div>
       <div style="text-align:right;">
-        <div style="font-size:0.68rem;font-weight:900;color:var(--muted);">FIGURA</div>
-        <div id="patternLabel" style="font-size:0.95rem;font-weight:950;">Línea</div>
+        <div style="font-size:.68rem;font-weight:900;color:var(--muted);">FIGURA</div>
+        <div id="patternLabel" style="font-size:.95rem;font-weight:950;">Línea</div>
       </div>
     </section>
 
     <section class="card-box">
       <div class="card-head">
         <span id="cardNumLabel">CARTÓN #----</span>
-        <span id="cardSerialLabel" style="color:var(--muted);font-size:0.76rem;">--</span>
+        <span id="cardSerialLabel" style="color:var(--muted);font-size:.76rem;">--</span>
       </div>
       <div class="grid-head">
         <div class="b-b">B</div><div class="b-i">I</div><div class="b-n">N</div><div class="b-g">G</div><div class="b-o">O</div>
@@ -167,16 +124,10 @@
 
   <div id="winnerModal" class="winner-modal">
     <div class="winner-card">
-      <div class="winner-img-wrap">
-        <img id="winnerImg" src="./bingo-banner.jpg" alt="BINGO" onerror="this.style.display='none';document.getElementById('winnerFallback').style.display='flex';" />
-        <div id="winnerFallback" class="marquee-fallback" style="display:none;">
-          <div class="marquee-sign">BINGO</div>
-        </div>
-      </div>
       <div class="winner-meta">
-        <div style="font-size:0.72rem;font-weight:950;color:#fbbf24;text-transform:uppercase;">🎉 Ganador Validado en Sala</div>
+        <div style="font-size:.72rem;font-weight:950;color:#fbbf24;text-transform:uppercase;">🎉 Ganador Validado en Sala</div>
         <div id="winnerName" style="font-size:1.25rem;font-weight:950;margin-top:4px;">--</div>
-        <div id="winnerSub" style="font-size:0.82rem;color:#cbd5e1;margin-top:4px;">--</div>
+        <div id="winnerSub" style="font-size:.82rem;color:#cbd5e1;margin-top:4px;">--</div>
       </div>
       <button type="button" class="bingo-btn" id="closePlayerWinnerBtn">Cerrar aviso</button>
     </div>
@@ -184,168 +135,131 @@
 
   <div id="regModal" class="reg-modal">
     <div class="reg-box">
-      <div style="font-size:0.72rem;font-weight:950;color:#818cf8;letter-spacing:0.8px;">VALIDACIÓN ÚNICA POR CÉDULA</div>
+      <div style="font-size:.72rem;font-weight:950;color:#818cf8;">VALIDACIÓN ÚNICA POR CÉDULA</div>
       <h2 style="font-size:1.25rem;font-weight:950;margin-top:4px;">Ingresa tus datos para jugar</h2>
-      <p id="regRoomHint" style="font-size:0.8rem;color:var(--muted);margin-top:4px;">Sala activa: Sala 1. Cada cédula recibe un cartón único sin repetir.</p>
+      <p id="regRoomHint" style="font-size:.8rem;color:var(--muted);margin-top:4px;"></p>
       <label class="reg-label" for="inpCedula">Número de cédula (solo números)</label>
-      <input type="text" inputmode="numeric" id="inpCedula" class="reg-input" placeholder="Ej: 80092734" />
+      <input type="text" inputmode="numeric" id="inpCedula" class="reg-input" placeholder="Ej: 80092734" autocomplete="off" />
       <label class="reg-label" for="inpName">Nombre completo</label>
-      <input type="text" id="inpName" class="reg-input" placeholder="Ej: Carlos Corredor" />
+      <input type="text" id="inpName" class="reg-input" placeholder="Ej: Carlos Corredor" autocomplete="off" />
       <div id="regError" class="reg-error"></div>
       <button type="button" class="bingo-btn" id="savePlayerBtn">🎟️ Validar Cédula y Recibir Cartón</button>
     </div>
   </div>
 
   <script>
-    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyeVSwz6kHk2GbxKK0U03nLpMl4yKqUQUQq9PAM8TbVIyDdIhCli3VjoYzm8yFBoaAk/exec";
+    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbypdhh4grfjulIGdvBVTEJtXLosRNpxRjj8N0mUFVQ2a5ijtWvjyK3jKeAudNzHSeYF/exec";
     const ROOMS = ["sala_1","sala_2","sala_3","sala_4","sala_5","sala_6","sala_7","sala_8","sala_9","sala_10"];
     const paramSala = (new URLSearchParams(location.search).get("sala") || "sala_1").toLowerCase();
     const sala = ROOMS.includes(paramSala) ? paramSala : "sala_1";
     const SESSION_KEY = "bingo_glasas_player_" + sala;
 
-    let player = null;
-    let myCardNum = null;
-    let sessionGameId = "";
-    let winnerDismissedKey = "";
-    let isClaiming = false;
-    let isSyncing = false;
-    let marked = new Set(["2,2"]);
-    let state = { gameId: "", called: [], pattern: "line", maxCards: 200, gamePausedByWinner: null, verifiedWinner: null };
-    const PATTERN_NAMES = { line: "Línea", four_corners: "4 Esquinas", x_pattern: "Letra X", g_pattern: "Letra G", full_card: "Cartón Lleno" };
+    let player = null, myCardNum = null, sessionGameId = "", winnerDismissedKey = "";
+    let isClaiming = false, isSyncing = false, marked = new Set(["2,2"]);
+    let state = { gameId:"", called:[], pattern:"line", maxCards:200, gamePausedByWinner:null, verifiedWinner:null };
+    const PATTERN_NAMES = { line:"Línea", four_corners:"4 Esquinas", x_pattern:"Letra X", g_pattern:"Letra G", full_card:"Cartón Lleno" };
 
-    function pad4(n) { return String(n).padStart(4, "0"); }
-    function letterOf(n) { return n <= 15 ? "B" : n <= 30 ? "I" : n <= 45 ? "N" : n <= 60 ? "G" : "O"; }
-    function roomTitle() { return sala.replace("_", " ").replace(/\b\w/g, m => m.toUpperCase()); }
-    function normCedula(v) { return String(v || "").replace(/\D+/g, "").trim() || String(v || "").trim(); }
-    function setRegError(msg) {
+    function pad4(n){ return String(n).padStart(4,"0"); }
+    function letterOf(n){ return n<=15?"B":n<=30?"I":n<=45?"N":n<=60?"G":"O"; }
+    function roomTitle(){ return sala.replace("_"," ").replace(/\b\w/g,m=>m.toUpperCase()); }
+    function normCedula(v){ return String(v||"").replace(/\D+/g,"").trim() || String(v||"").trim(); }
+    function clearLocalSession() {
+      player = null; myCardNum = null; sessionGameId = ""; winnerDismissedKey = "";
+      marked = new Set(["2,2"]);
+      try { localStorage.removeItem(SESSION_KEY); } catch (e) {}
+    }
+    function setRegError(msg){
       const el = document.getElementById("regError");
-      if (!msg) { el.textContent = ""; el.classList.remove("show"); return; }
-      el.textContent = msg; el.classList.add("show");
+      if(!msg){ el.textContent=""; el.classList.remove("show"); return; }
+      el.textContent=msg; el.classList.add("show");
     }
-    function setConn(txt, color) {
-      const el = document.getElementById("connBadge");
-      el.textContent = txt; el.style.color = color;
-    }
+    function setConn(txt, color){ const el = document.getElementById("connBadge"); el.textContent=txt; el.style.color=color; }
 
-    function mulberry32(seed) {
+    function mulberry32(seed){
       let a = seed >>> 0;
-      return function() { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+      return function(){ a|=0; a=(a+0x6d2b79f5)|0; let t=Math.imul(a^(a>>>15),1|a); t=(t+Math.imul(t^(t>>>7),61|t))^t; return ((t^(t>>>14))>>>0)/4294967296; };
     }
-    function generateCard(cardNum) {
-      const rand = mulberry32(cardNum * 7919 + 104729);
+    function generateCard(cardNum){
+      const rand = mulberry32(cardNum*7919+104729);
       const ranges = [[1,15],[16,30],[31,45],[46,60],[61,75]];
-      const cols = ranges.map(rg => {
-        const pool = []; for (let i = rg[0]; i <= rg[1]; i++) pool.push(i);
-        for (let j = pool.length - 1; j > 0; j--) { const k = Math.floor(rand() * (j + 1)); const t = pool[j]; pool[j] = pool[k]; pool[k] = t; }
-        return pool.slice(0, 5);
+      const cols = ranges.map(rg=>{
+        const pool=[]; for(let i=rg[0];i<=rg[1];i++) pool.push(i);
+        for(let j=pool.length-1;j>0;j--){ const k=Math.floor(rand()*(j+1)); const t=pool[j]; pool[j]=pool[k]; pool[k]=t; }
+        return pool.slice(0,5);
       });
-      const grid = [];
-      for (let r = 0; r < 5; r++) { const row = []; for (let c = 0; c < 5; c++) row.push(r === 2 && c === 2 ? "FREE" : cols[c][r]); grid.push(row); }
-      return { cardNum, serial: "BM-" + pad4(cardNum) + "-" + (((cardNum * 4391) % 8999) + 1000), grid };
+      const grid=[];
+      for(let r=0;r<5;r++){ const row=[]; for(let c=0;c<5;c++) row.push(r===2&&c===2?"FREE":cols[c][r]); grid.push(row); }
+      return { cardNum, serial:"BM-"+pad4(cardNum)+"-"+(((cardNum*4391)%8999)+1000), grid };
     }
 
-    function xhrRequest(method, url, bodyText, timeoutMs) {
-      return new Promise((resolve, reject) => {
+    function xhrRequest(method, url, bodyText, timeoutMs){
+      return new Promise((resolve, reject)=>{
         const xhr = new XMLHttpRequest();
         xhr.open(method, url, true);
         xhr.timeout = timeoutMs || 12000;
-        if (method === "POST") xhr.setRequestHeader("Content-Type", "text/plain;charset=utf-8");
-        xhr.onload = function() {
-          if (xhr.status < 200 || xhr.status >= 300) {
-            reject(new Error("HTTP " + xhr.status));
-            return;
-          }
-          try { resolve(JSON.parse(xhr.responseText || "{}")); }
-          catch (e) { reject(new Error("Respuesta no-JSON")); }
+        if(method==="POST") xhr.setRequestHeader("Content-Type","text/plain;charset=utf-8");
+        xhr.onload = ()=>{
+          if(xhr.status<200 || xhr.status>=300) return reject(new Error("HTTP "+xhr.status));
+          try{ resolve(JSON.parse(xhr.responseText||"{}")); }catch(e){ reject(new Error("Respuesta no-JSON")); }
         };
-        xhr.onerror = function() { reject(new Error("Error de red")); };
-        xhr.ontimeout = function() { reject(new Error("Timeout")); };
+        xhr.onerror = ()=>reject(new Error("Error de red"));
+        xhr.ontimeout = ()=>reject(new Error("Timeout"));
         xhr.send(bodyText || null);
       });
     }
 
-    async function postAction(action, extra) {
-      const payload = JSON.stringify(Object.assign({ action, sala }, extra || {}));
-      return await xhrRequest("POST", APPS_SCRIPT_URL, payload, 15000);
+    async function postAction(action, extra){
+      return await xhrRequest("POST", APPS_SCRIPT_URL, JSON.stringify(Object.assign({action, sala}, extra||{})), 15000);
     }
 
-    async function findAssignedCardByCedula(cedula) {
-      const target = normCedula(cedula);
-      for (let i = 0; i < 3; i++) {
-        try {
-          const data = await xhrRequest("GET", `${APPS_SCRIPT_URL}?sala=${encodeURIComponent(sala)}&summary=0&_t=${Date.now()}`, null, 9000);
-          if (data && data.state) state = Object.assign({}, state, data.state);
-          const assignments = (data && data.assignments) || {};
-          for (const [cardKey, info] of Object.entries(assignments)) {
-            if (info && normCedula(info.cedula) === target) {
-              return { cardNum: Number(cardKey), gameId: (data.state && data.state.gameId) || state.gameId || "" };
-            }
-          }
-        } catch (e) {}
-        await new Promise(r => setTimeout(r, 700));
+    async function claimCardOnServer(name, cedula){
+      const data = await postAction("claimCard", { name, cedula, playerName: name });
+      if(data && data.ok && data.cardNum){
+        return { cardNum: Number(data.cardNum), gameId: (data.state && data.state.gameId) || state.gameId || "" };
       }
-      return null;
+      throw new Error((data && data.message) || "No se pudo asignar cartón.");
     }
 
-    async function claimCardOnServer(name, cedula) {
-      const existing = await findAssignedCardByCedula(cedula);
-      if (existing && existing.cardNum) return existing;
-      try {
-        const data = await postAction("claimCard", { name, cedula, playerName: name });
-        if (data && data.ok && data.cardNum) {
-          return { cardNum: Number(data.cardNum), gameId: (data.state && data.state.gameId) || state.gameId || "" };
-        }
-        throw new Error((data && data.message) || "No se pudo asignar cartón.");
-      } catch (err) {
-        const recovered = await findAssignedCardByCedula(cedula);
-        if (recovered && recovered.cardNum) return recovered;
-        throw err;
-      }
-    }
-
-    function openRegModal(errMsg) {
-      document.getElementById("regRoomHint").textContent = "Sala activa: " + roomTitle() + ". Partida nueva: ingresa cédula y nombre para recibir cartón.";
-      document.getElementById("inpName").value = player ? player.name : "";
-      document.getElementById("inpCedula").value = player ? player.cedula : "";
+    function openRegModal(errMsg){
+      document.getElementById("regRoomHint").textContent = "Sala activa: " + roomTitle() + ". Ingresa tu cédula y nombre (si ya participas, conservas tu cartón).";
+      document.getElementById("inpCedula").value = "";
+      document.getElementById("inpName").value = "";
       setRegError(errMsg || "");
       document.getElementById("regModal").classList.add("show");
     }
 
-    function renderCard() {
-      if (!myCardNum) {
-        document.getElementById("cardNumLabel").textContent = "CARTÓN #----";
-        document.getElementById("cardSerialLabel").textContent = "Esperando ingreso";
-        document.getElementById("cardGrid").innerHTML = "";
+    function renderCard(){
+      if(!myCardNum){
+        document.getElementById("cardNumLabel").textContent="CARTÓN #----";
+        document.getElementById("cardSerialLabel").textContent="Esperando ingreso";
+        document.getElementById("cardGrid").innerHTML="";
         return;
       }
       const card = generateCard(myCardNum);
-      document.getElementById("cardNumLabel").textContent = "CARTÓN #" + pad4(myCardNum);
-      document.getElementById("cardSerialLabel").textContent = card.serial;
-      const gridEl = document.getElementById("cardGrid");
-      let html = "";
-      for (let r = 0; r < 5; r++) {
-        for (let c = 0; c < 5; c++) {
-          const val = card.grid[r][c];
-          const key = r + "," + c;
-          if (val === "FREE") html += `<div class="cell free">★<br><span style="font-size:0.55rem;">LIBRE</span></div>`;
-          else html += `<div class="cell ${marked.has(key) ? "marked" : ""}" data-r="${r}" data-c="${c}">${val}</div>`;
-        }
+      document.getElementById("cardNumLabel").textContent="CARTÓN #"+pad4(myCardNum);
+      document.getElementById("cardSerialLabel").textContent=card.serial;
+      let html="";
+      for(let r=0;r<5;r++) for(let c=0;c<5;c++){
+        const val = card.grid[r][c], key = r+","+c;
+        if(val==="FREE") html+=`<div class="cell free">★<br><span style="font-size:.55rem;">LIBRE</span></div>`;
+        else html+=`<div class="cell ${marked.has(key)?"marked":""}" data-r="${r}" data-c="${c}">${val}</div>`;
       }
+      const gridEl = document.getElementById("cardGrid");
       gridEl.innerHTML = html;
-      gridEl.querySelectorAll(".cell[data-r]").forEach(el => {
-        el.addEventListener("click", () => {
-          const k = el.getAttribute("data-r") + "," + el.getAttribute("data-c");
-          if (marked.has(k)) marked.delete(k); else marked.add(k);
+      gridEl.querySelectorAll(".cell[data-r]").forEach(el=>{
+        el.addEventListener("click", ()=>{
+          const k = el.getAttribute("data-r")+","+el.getAttribute("data-c");
+          if(marked.has(k)) marked.delete(k); else marked.add(k);
           renderCard();
         });
       });
     }
 
-    function renderAll() {
+    function renderAll(){
       document.getElementById("roomLabel").textContent = "Sala en disputa: " + roomTitle();
       document.getElementById("capLabel").textContent = "Cupo: " + (state.maxCards || 200) + " cartones";
       document.getElementById("patternLabel").textContent = PATTERN_NAMES[state.pattern] || "Línea";
-      if (player && myCardNum) {
+      if(player && myCardNum){
         document.getElementById("playerNameLabel").textContent = player.name;
         document.getElementById("playerCedulaLabel").textContent = "CC: " + player.cedula;
       } else {
@@ -356,141 +270,115 @@
       const w = state.gamePausedByWinner;
       const pauseBox = document.getElementById("pauseBox");
       const bingoBtn = document.getElementById("claimBingoBtn");
-      if (state.verifiedWinner) {
-        pauseBox.classList.remove("show");
-        bingoBtn.disabled = true;
-        bingoBtn.textContent = "🏆 BINGO VALIDADO — PARTIDA FINALIZADA";
-      } else if (w) {
-        const cardTxt = w.cardNum ? `#${String(w.cardNum).padStart(4,"0")}` : "";
-        document.getElementById("pauseWinnerText").textContent = `Jugador: ${w.playerName || "Jugador"} ${cardTxt} — Esperando verificación del animador.`;
-        pauseBox.classList.add("show");
-        bingoBtn.disabled = true;
-        bingoBtn.textContent = "⏸️ JUEGO PAUSADO POR BINGO";
+      if(state.verifiedWinner){
+        pauseBox.classList.remove("show"); bingoBtn.disabled = true; bingoBtn.textContent = "🏆 BINGO VALIDADO — PARTIDA FINALIZADA";
+      } else if(w){
+        document.getElementById("pauseWinnerText").textContent = `Jugador: ${w.playerName||"Jugador"} ${w.cardNum?`#${pad4(w.cardNum)}`:""} — Esperando verificación.`;
+        pauseBox.classList.add("show"); bingoBtn.disabled = true; bingoBtn.textContent = "⏸️ JUEGO PAUSADO POR BINGO";
       } else {
-        pauseBox.classList.remove("show");
-        bingoBtn.disabled = !player || !myCardNum;
-        bingoBtn.textContent = "📣 ¡GRITAR BINGO!";
+        pauseBox.classList.remove("show"); bingoBtn.disabled = !player || !myCardNum; bingoBtn.textContent = "📣 ¡GRITAR BINGO!";
       }
 
       const vw = state.verifiedWinner;
       const wModal = document.getElementById("winnerModal");
-      if (vw) {
-        const key = `${state.gameId}_${vw.cedula || ""}_${vw.cardNum || ""}_${vw.verifiedAt || ""}`;
-        const cardTxt = vw.cardNum ? `#${String(vw.cardNum).padStart(4,"0")}` : "";
-        document.getElementById("winnerName").textContent = `${vw.playerName || "Ganador"} ${cardTxt}`;
-        document.getElementById("winnerSub").textContent = `CC: ${vw.cedula || "--"} · Turno #${vw.turn || (state.called || []).length} · Balota ${vw.winningBall || "--"}`;
-        if (key !== winnerDismissedKey) wModal.classList.add("show");
-      } else {
-        wModal.classList.remove("show");
-      }
+      if(vw){
+        const key = `${state.gameId}_${vw.cedula||""}_${vw.cardNum||""}_${vw.verifiedAt||""}`;
+        document.getElementById("winnerName").textContent = `${vw.playerName||"Ganador"} ${vw.cardNum?`#${pad4(vw.cardNum)}`:""}`;
+        document.getElementById("winnerSub").textContent = `CC: ${vw.cedula||"--"} · Turno #${vw.turn||(state.called||[]).length} · Balota ${vw.winningBall||"--"}`;
+        if(key !== winnerDismissedKey) wModal.classList.add("show");
+      } else wModal.classList.remove("show");
 
       const called = state.called || [];
-      document.getElementById("ballSub").textContent = "Han salido " + called.length + " de 75 balotas";
+      document.getElementById("ballSub").textContent = `Han salido ${called.length} de 75 balotas`;
       const circle = document.getElementById("ballCircle");
       circle.className = "ball-circle";
-      if (!called.length) {
-        document.getElementById("ballLetter").textContent = "--";
-        document.getElementById("ballNum").textContent = "--";
-        document.getElementById("ballTitle").textContent = "Esperando balota...";
-        document.getElementById("recentList").innerHTML = "";
+      if(!called.length){
+        document.getElementById("ballLetter").textContent="--"; document.getElementById("ballNum").textContent="--";
+        document.getElementById("ballTitle").textContent="Esperando balota..."; document.getElementById("recentList").innerHTML="";
       } else {
-        const last = called[called.length - 1];
-        const L = letterOf(last);
-        circle.classList.add("b-" + L.toLowerCase());
-        document.getElementById("ballLetter").textContent = L;
-        document.getElementById("ballNum").textContent = last;
-        document.getElementById("ballTitle").textContent = `Balota ${L}-${last} (Turno #${called.length})`;
-        const recent = called.slice(-5).reverse();
-        document.getElementById("recentList").innerHTML = recent.map((n, idx) => {
+        const last = called[called.length-1], L = letterOf(last);
+        circle.classList.add("b-"+L.toLowerCase());
+        document.getElementById("ballLetter").textContent=L; document.getElementById("ballNum").textContent=last;
+        document.getElementById("ballTitle").textContent=`Balota ${L}-${last} (Turno #${called.length})`;
+        document.getElementById("recentList").innerHTML = called.slice(-5).reverse().map(n=>{
           const lt = letterOf(n);
-          return `<span class="mini-ball b-${lt.toLowerCase()} ${idx === 0 ? "latest" : ""}" title="${lt}-${n}"><span class="ml">${lt}</span><span class="mn">${n}</span></span>`;
+          return `<span class="mini-ball b-${lt.toLowerCase()}"><span style="font-size:.56rem;">${lt}</span><span style="font-size:.92rem;">${n}</span></span>`;
         }).join("");
       }
       renderCard();
     }
 
-    async function syncRoom() {
-      if (isSyncing || isClaiming) return;
+    async function syncRoom(){
+      if(isSyncing || isClaiming) return;
       isSyncing = true;
-      try {
+      try{
         const data = await xhrRequest("GET", `${APPS_SCRIPT_URL}?sala=${encodeURIComponent(sala)}&summary=0&_t=${Date.now()}`, null, 9000);
-        if (data && data.state) {
+        if(data && data.state){
+          const prevGameId = state.gameId;
           state = Object.assign({}, state, data.state);
-          const serverAssignments = data.assignments || {};
-          if (sessionGameId && state.gameId && sessionGameId !== state.gameId) {
-            myCardNum = null; winnerDismissedKey = ""; marked = new Set(["2,2"]);
-            localStorage.removeItem(SESSION_KEY);
-            openRegModal("El animador inició una nueva partida. Valida tu cédula para recibir cartón.");
-          } else if (player && myCardNum) {
-            const assigned = serverAssignments[String(myCardNum)];
-            if (!assigned || normCedula(assigned.cedula) !== normCedula(player.cedula)) {
-              myCardNum = null;
-              openRegModal("Tu cartón anterior ya no está asignado en esta partida.");
+          if(prevGameId && state.gameId && prevGameId !== state.gameId){
+            clearLocalSession();
+            openRegModal("Se inició un nuevo bingo y se limpió la caché local. Ingresa cédula y nombre.");
+          } else if(sessionGameId && state.gameId && sessionGameId !== state.gameId){
+            clearLocalSession();
+            openRegModal("Esta partida ya cambió. Ingresa cédula y nombre para recibir cartón.");
+          } else if(player && myCardNum){
+            const assigned = (data.assignments||{})[String(myCardNum)];
+            if(!assigned || normCedula(assigned.cedula) !== normCedula(player.cedula)){
+              clearLocalSession();
+              openRegModal("Tu cartón ya no está asignado en esta partida.");
             }
           }
         }
         setConn("● En Línea", "#34d399");
-      } catch (e) {
-        setConn("● " + (e && e.message ? e.message : "Reconectando..."), "#fcd34d");
-      } finally {
-        isSyncing = false;
-      }
+      } catch(e){ setConn("● " + (e && e.message ? e.message : "Reconectando..."), "#fcd34d"); }
+      finally { isSyncing = false; }
       renderAll();
     }
 
-    document.getElementById("closePlayerWinnerBtn").addEventListener("click", () => {
+    document.getElementById("closePlayerWinnerBtn").addEventListener("click", ()=>{
       const vw = state.verifiedWinner;
-      if (vw) winnerDismissedKey = `${state.gameId}_${vw.cedula || ""}_${vw.cardNum || ""}_${vw.verifiedAt || ""}`;
+      if(vw) winnerDismissedKey = `${state.gameId}_${vw.cedula||""}_${vw.cardNum||""}_${vw.verifiedAt||""}`;
       document.getElementById("winnerModal").classList.remove("show");
     });
 
-    document.getElementById("savePlayerBtn").addEventListener("click", async () => {
-      if (isClaiming) return;
+    document.getElementById("savePlayerBtn").addEventListener("click", async ()=>{
+      if(isClaiming) return;
       const cedula = normCedula(document.getElementById("inpCedula").value);
       const name = document.getElementById("inpName").value.trim();
-      if (!cedula || !name) { setRegError("Ingresa cédula (solo números) y nombre completo."); return; }
+      if(!cedula || !name){ setRegError("Ingresa cédula (solo números) y nombre completo."); return; }
       const btn = document.getElementById("savePlayerBtn");
       const prevText = btn.textContent;
-      isClaiming = true; btn.disabled = true; btn.textContent = "⏳ Asignando cartón..."; setRegError("");
-      try {
+      isClaiming = true; btn.disabled = true; btn.textContent = "⏳ Validando..."; setRegError("");
+      try{
         const result = await claimCardOnServer(name, cedula);
-        player = { name, cedula }; myCardNum = result.cardNum; sessionGameId = result.gameId || state.gameId || "";
-        marked = new Set(["2,2"]);
+        player = { name, cedula };
+        myCardNum = result.cardNum;
+        sessionGameId = result.gameId || state.gameId || "";
         localStorage.setItem(SESSION_KEY, JSON.stringify({ name, cedula, cardNum: myCardNum, gameId: sessionGameId }));
         document.getElementById("regModal").classList.remove("show");
         renderAll();
-      } catch (err) {
-        setRegError((err && err.message) || "Error al reclamar cartón. Revisa la conexión y reintenta.");
-      } finally {
-        isClaiming = false; btn.disabled = false; btn.textContent = prevText;
-      }
+      } catch(err){ setRegError((err && err.message) || "Error al validar cédula."); }
+      finally { isClaiming = false; btn.disabled = false; btn.textContent = prevText; }
     });
 
-    document.getElementById("changePlayerBtn").addEventListener("click", () => openRegModal(""));
-    document.getElementById("claimBingoBtn").addEventListener("click", async () => {
-      if (!player || !myCardNum || state.gamePausedByWinner || state.verifiedWinner) return;
+    document.getElementById("changePlayerBtn").addEventListener("click", ()=>openRegModal(""));
+    document.getElementById("claimBingoBtn").addEventListener("click", async ()=>{
+      if(!player || !myCardNum || state.gamePausedByWinner || state.verifiedWinner) return;
       const called = state.called || [];
-      const lastBall = called[called.length - 1] || 0;
       const res = await postAction("claimBingo", {
-        claim: { playerName: player.name, cedula: player.cedula, cardNum: myCardNum, markedCells: Array.from(marked), claimedAt: Date.now() },
-        winner: { playerName: player.name, cedula: player.cedula, cardNum: myCardNum, winningBall: lastBall, turn: called.length }
+        claim:{ playerName:player.name, cedula:player.cedula, cardNum:myCardNum, markedCells:Array.from(marked), claimedAt:Date.now() },
+        winner:{ playerName:player.name, cedula:player.cedula, cardNum:myCardNum, winningBall:called[called.length-1]||0, turn:called.length }
       });
-      if (res && res.state) state = Object.assign({}, state, res.state);
+      if(res && res.state) state = Object.assign({}, state, res.state);
       renderAll();
-      alert("¡Grito de BINGO enviado al animador! El juego quedó pausado para todos.");
+      alert("¡Grito de BINGO enviado al animador!");
     });
 
-    (async function init() {
-      try {
-        const saved = JSON.parse(localStorage.getItem(SESSION_KEY) || "null");
-        if (saved && saved.name && saved.cedula && saved.cardNum && saved.gameId) {
-          player = { name: saved.name, cedula: normCedula(saved.cedula) };
-          myCardNum = Number(saved.cardNum); sessionGameId = String(saved.gameId);
-          renderAll();
-        }
-      } catch (e) {}
+    (async function init(){
+      renderAll();
       await syncRoom();
-      if (!player || !myCardNum || (state.gameId && sessionGameId !== state.gameId)) openRegModal("");
+      openRegModal("");
       setInterval(syncRoom, 4500);
     })();
   </script>
