@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Tablero Maestro — Bingo 75</title>
+  <title>V0915 Tablero Maestro — Bingo 75</title>
   <meta name="theme-color" content="#0b1120" />
   <link rel="icon" type="image/jpeg" href="./bingo.jpeg" />
   <style>
@@ -28,6 +28,7 @@
       padding:7px 11px; border-radius:9px; font-weight:800; font-size:.76rem;
       cursor:pointer; text-decoration:none; display:inline-flex; align-items:center; gap:6px;
     }
+    .btn.active-sec { border-color:#60a5fa; background:rgba(37,99,235,.32); color:#fff; }
     .btn:disabled { opacity:.45; cursor:not-allowed; }
     .btn-primary { background:linear-gradient(135deg,#2563eb,#1d4ed8); border-color:#60a5fa; color:#fff; }
     .btn-gold { background:linear-gradient(135deg,#f59e0b,#d97706); border-color:#fde047; color:#0f172a; }
@@ -237,12 +238,23 @@
       return PATTERN_ALIAS[k] || "line";
     }
 
-    let state = { called: [], pattern: "line", maxCards: 200, gamePausedByWinner: null, verifiedWinner: null };
+    function extractTimerSec(st) {
+      if (!st || typeof st !== "object") return 1;
+      const cand = [st.timerSec, st.cooldownSec, st.waitSec, st.delaySec, st.intervalSec, st.seconds, st.timer];
+      for (let i = 0; i < cand.length; i++) {
+        const n = Number(cand[i]);
+        if (Number.isFinite(n) && n > 0) return Math.round(n);
+      }
+      return 1;
+    }
+
+    let state = { called: [], pattern: "line", maxCards: 200, timerSec: 1, autoDraw: false, gamePausedByWinner: null, verifiedWinner: null };
     let assignments = {};
     let selectedCardNum = null;
     let isSyncing = false;
     let patternLockUntil = 0;
     let maxCardsLockUntil = 0;
+    let timerLockUntil = 0;
 
     function pad4(n) { return String(n).padStart(4, "0"); }
 
@@ -351,6 +363,18 @@
       return `<span class="micro-wrap"><span class="micro-grid">${cells}</span><span class="micro-hits ${evalRes.isWinner ? "ok" : ""}">${evalRes.hits}/24</span></span>`;
     }
 
+    function renderTimerUi() {
+      const sec = Number(state.timerSec) || 1;
+      document.getElementById("timerInfo").textContent = `● Temporizador (2° plano): Segundos: ${sec}`;
+      document.querySelectorAll("button[data-sec]").forEach(btn => {
+        btn.classList.toggle("active-sec", Number(btn.getAttribute("data-sec")) === sec);
+      });
+      const autoEl = document.getElementById("autoBadge");
+      const isAuto = Boolean(state.autoDraw || state.auto);
+      autoEl.textContent = isAuto ? "Auto: ON" : "Auto: OFF";
+      autoEl.style.color = isAuto ? "#34d399" : "var(--muted)";
+    }
+
     function renderPatternMini() {
       const pat = normalizePattern(state.pattern);
       state.pattern = pat;
@@ -365,6 +389,7 @@
       if (document.activeElement !== maxSel && Date.now() > maxCardsLockUntil) {
         maxSel.value = String(state.maxCards || 200);
       }
+      renderTimerUi();
     }
 
     function renderBoard() {
@@ -573,13 +598,17 @@
       try {
         const d = await fetchRoomPayload();
         if (d && d.state) {
+          const prevTimer = state.timerSec;
           const incomingPat = normalizePattern(d.state.pattern || state.pattern);
           const incomingMax = Number(d.state.maxCards || state.maxCards || 200);
+          const incomingTimer = extractTimerSec(d.state);
           state = Object.assign({}, state, d.state);
           if (Date.now() <= patternLockUntil) state.pattern = normalizePattern(document.getElementById("patternSel").value);
           else state.pattern = incomingPat;
           if (Date.now() <= maxCardsLockUntil) state.maxCards = Number(document.getElementById("maxCardsSel").value);
           else state.maxCards = incomingMax;
+          if (Date.now() <= timerLockUntil) state.timerSec = prevTimer;
+          else state.timerSec = incomingTimer;
         }
         const nextAssign = normalizeAssignments(d.assignments || d.registry || (d.room && d.room.assignments));
         if (Object.keys(nextAssign).length > 0 || (d && d.ok)) {
@@ -621,6 +650,18 @@
       } catch (e) {}
     });
 
+    document.querySelectorAll("button[data-sec]").forEach(btn => {
+      btn.addEventListener("click", async () => {
+        const sec = Number(btn.getAttribute("data-sec")) || 1;
+        state.timerSec = sec;
+        timerLockUntil = Date.now() + 6000;
+        renderTimerUi();
+        try {
+          await postAction({ action: "setTimer", timerSec: sec, cooldownSec: sec, waitSec: sec });
+        } catch (e) {}
+      });
+    });
+
     document.getElementById("refreshBtn").addEventListener("click", syncBoard);
     document.getElementById("searchInput").addEventListener("input", renderPlayersTable);
     document.getElementById("clearMiniBtn").addEventListener("click", () => {
@@ -629,11 +670,6 @@
       renderMiniCard();
     });
     document.getElementById("miniValidateBtn").addEventListener("click", validateSelectedCard);
-    document.querySelectorAll("button[data-sec]").forEach(btn => {
-      btn.addEventListener("click", () => {
-        document.getElementById("timerInfo").textContent = `● Temporizador (2° plano): Segundos: ${btn.getAttribute("data-sec")}`;
-      });
-    });
 
     syncBoard();
     setInterval(syncBoard, 3500);
