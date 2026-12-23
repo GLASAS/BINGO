@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>V0930 Tablero Maestro — Bingo 75</title>
+  <title>V0915 Tablero Maestro — Bingo 75</title>
   <meta name="theme-color" content="#0b1120" />
   <link rel="icon" type="image/jpeg" href="./bingo.jpeg" />
   <style>
@@ -31,8 +31,6 @@
     .btn.active-sec { border-color:#60a5fa; background:rgba(37,99,235,.32); color:#fff; }
     .btn:disabled { opacity:.45; cursor:not-allowed; }
     .btn-primary { background:linear-gradient(135deg,#2563eb,#1d4ed8); border-color:#60a5fa; color:#fff; }
-    .btn-gold { background:linear-gradient(135deg,#f59e0b,#d97706); border-color:#fde047; color:#0f172a; }
-    .btn-win { background:linear-gradient(135deg,#16a34a,#15803d); border-color:#86efac; color:#fff; }
     .wrap { max-width:1320px; margin:0 auto; padding:18px; display:flex; flex-direction:column; gap:16px; }
     .panel { background:rgba(17,27,48,.95); border:1px solid var(--border); border-radius:18px; padding:16px; }
     .ctrl-bar { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-bottom:14px; font-size:.82rem; font-weight:800; }
@@ -66,7 +64,7 @@
       background:var(--bg-950); color:var(--text); font-weight:700; font-size:.84rem; margin-top:10px;
     }
     .table-wrap { overflow-x:auto; margin-top:10px; }
-    table { width:100%; border-collapse:collapse; font-size:.82rem; min-width:640px; }
+    table { width:100%; border-collapse:collapse; font-size:.82rem; min-width:520px; }
     th, td { padding:7px 8px; border-bottom:1px solid rgba(36,52,84,.55); text-align:left; vertical-align:middle; }
     th { font-size:.7rem; color:var(--muted); text-transform:uppercase; letter-spacing:.5px; }
     tr.player-row { cursor:pointer; }
@@ -115,7 +113,6 @@
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:8px;">
       <button type="button" class="btn" id="refreshBtn">↻ Actualizar</button>
-      <a class="btn btn-primary" id="playersTabLink" href="./jugadores.html?sala=sala_1" target="_blank" rel="noopener">👥 Jugadores</a>
       <a class="btn" id="tombolaLink" href="./tombola.html?sala=sala_1">🎱 Tómbola</a>
       <a class="btn" id="ruletaLink" href="./ruleta.html?sala=sala_1">🎡 Ruleta</a>
       <a class="btn" href="./panel.html">🏠 Salas</a>
@@ -153,7 +150,7 @@
     <div class="lower-grid">
       <section class="panel">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-          <div id="playersTitle" style="font-weight:950;font-size:.96rem;">Jugadores Inscritos y Cartones (0)</div>
+          <div id="playersTitle" style="font-weight:950;font-size:.96rem;">Inscritos y Cartones (0)</div>
           <span style="font-size:.74rem;color:var(--muted);">Haz clic en una fila para ver detalle · Libre no cuenta (/24)</span>
         </div>
         <input type="text" id="searchInput" class="search-inp" placeholder="Buscar por nombre, cédula o cartón..." />
@@ -165,7 +162,6 @@
                 <th>Nombre</th>
                 <th>Cédula</th>
                 <th style="text-align:right;">Mini</th>
-                <th>Acción</th>
               </tr>
             </thead>
             <tbody id="playersBody"></tbody>
@@ -194,7 +190,6 @@
         <div id="miniVerdict" class="mini-verdict">Selecciona un cartón para verificar la figura</div>
 
         <div class="mini-actions">
-          <button type="button" class="btn btn-gold" id="miniValidateBtn" disabled>Validar cartón</button>
           <a class="btn btn-primary" id="miniOpenPlayerBtn" href="./index.html?sala=sala_1" target="_blank" rel="noopener">Abrir</a>
         </div>
       </aside>
@@ -209,7 +204,6 @@
     const PREF_KEY = "bingo_tablero_pref_" + sala;
 
     document.getElementById("title").textContent = "TABLERO MAESTRO — " + sala.toUpperCase();
-    document.getElementById("playersTabLink").href = "./jugadores.html?sala=" + sala;
     document.getElementById("tombolaLink").href = "./tombola.html?sala=" + sala;
     document.getElementById("ruletaLink").href = "./ruleta.html?sala=" + sala;
     document.getElementById("miniOpenPlayerBtn").href = "./index.html?sala=" + sala;
@@ -442,7 +436,6 @@
       const nameEl = document.getElementById("miniPlayerName");
       const hitsEl = document.getElementById("miniHitsCount");
       const verdictEl = document.getElementById("miniVerdict");
-      const valBtn = document.getElementById("miniValidateBtn");
 
       if (!selectedCardNum) {
         titleEl.textContent = "Mini Cartón #----";
@@ -450,9 +443,6 @@
         hitsEl.textContent = "0/24";
         verdictEl.className = "mini-verdict";
         verdictEl.textContent = "Selecciona un cartón para verificar la figura";
-        valBtn.disabled = true;
-        valBtn.className = "btn btn-gold";
-        valBtn.textContent = "Validar cartón";
         gridEl.innerHTML = Array.from({ length: 25 }, () => `<div class="mini-cell">·</div>`).join("");
         return;
       }
@@ -474,9 +464,6 @@
       hitsEl.textContent = `${evalRes.hits}/24`;
       verdictEl.className = "mini-verdict " + (evalRes.isWinner ? "ok" : "no");
       verdictEl.textContent = evalRes.isWinner ? `🏆 GANADOR: ${evalRes.reason}` : `❌ NO GANA: ${evalRes.reason}`;
-      valBtn.disabled = !evalRes.isWinner;
-      valBtn.className = evalRes.isWinner ? "btn btn-win" : "btn btn-gold";
-      valBtn.textContent = evalRes.isWinner ? "Confirmar Ganador" : "Sin figura";
     }
 
     function normalizeAssignments(raw) {
@@ -505,10 +492,10 @@
           String(p.cedula || "").toLowerCase().includes(q)
         );
 
-      document.getElementById("playersTitle").textContent = `Jugadores Inscritos y Cartones (${Object.keys(assignments || {}).length})`;
+      document.getElementById("playersTitle").textContent = `Inscritos y Cartones (${Object.keys(assignments || {}).length})`;
       const tbody = document.getElementById("playersBody");
       if (!entries.length) {
-        tbody.innerHTML = `<tr><td colspan="5" style="color:var(--muted);text-align:center;">Sin jugadores inscritos</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="4" style="color:var(--muted);text-align:center;">Sin registros</td></tr>`;
         return;
       }
 
@@ -521,11 +508,6 @@
             <td>${p.name || "--"}</td>
             <td>${p.cedula || "--"}</td>
             <td style="text-align:right;">${buildMicroHtml(evalRes, calledSet)}</td>
-            <td>
-              <button type="button" class="btn ${evalRes.isWinner ? "btn-win" : ""} validate-btn" data-card="${p.cardNum}" ${evalRes.isWinner ? "" : "disabled"}>
-                ${evalRes.isWinner ? "Validar" : "Sin figura"}
-              </button>
-            </td>
           </tr>
         `;
       }).join("");
@@ -537,17 +519,6 @@
           renderMiniCard();
         });
       });
-
-      tbody.querySelectorAll("button.validate-btn").forEach(btn => {
-        btn.addEventListener("click", async (ev) => {
-          ev.stopPropagation();
-          const cardNum = Number(btn.getAttribute("data-card"));
-          selectedCardNum = cardNum;
-          renderPlayersTable();
-          renderMiniCard();
-          await validateSelectedCard();
-        });
-      });
     }
 
     async function postAction(payload) {
@@ -557,33 +528,6 @@
         body: JSON.stringify(Object.assign({ sala }, payload))
       });
       return await r.json();
-    }
-
-    async function validateSelectedCard() {
-      if (!selectedCardNum) return;
-      const calledSet = new Set((state.called || []).map(Number));
-      const evalRes = evaluateCard(selectedCardNum, calledSet, state.pattern);
-      if (!evalRes.isWinner) {
-        alert(`El cartón #${pad4(selectedCardNum)} NO cumple la figura (${PATTERN_NAMES[state.pattern] || "Línea"}).\nDetalle: ${evalRes.reason}`);
-        return;
-      }
-
-      const info = assignments[String(selectedCardNum)] || {};
-      const called = Array.isArray(state.called) ? state.called : [];
-      const d = await postAction({
-        action: "verifyWinner",
-        winner: {
-          playerName: info.name || "Ganador",
-          cedula: info.cedula || "",
-          cardNum: selectedCardNum,
-          winningBall: called.length ? called[called.length - 1] : 0,
-          turn: called.length
-        }
-      });
-      if (d && d.ok) {
-        alert(`✅ Cartón #${pad4(selectedCardNum)} (${info.name || "Ganador"}) validado como ganador en ${sala.toUpperCase()}.`);
-        await syncBoard();
-      }
     }
 
     function xhrGetJson(url, timeoutMs) {
@@ -696,7 +640,6 @@
       renderPlayersTable();
       renderMiniCard();
     });
-    document.getElementById("miniValidateBtn").addEventListener("click", validateSelectedCard);
 
     syncBoard();
     setInterval(syncBoard, 3500);
