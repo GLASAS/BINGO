@@ -38,6 +38,8 @@
     <div style="display:flex;flex-wrap:wrap;gap:8px;">
       <button type="button" class="btn" id="toggleOccupiedBtn">👁️ Mostrar Salas Activas (Ocultas)</button>
       <a class="btn" href="./ruleta.html">🎡 Ruleta de Premios</a>
+      <button type="button" class="btn" id="closeAllBtn">🔒 Cerrar Todas</button>
+      <button type="button" class="btn" id="openAllBtn">🔓 Abrir Todas</button>
       <button type="button" class="btn" id="refreshBtn">🔄 Actualizar</button>
     </div>
   </header>
@@ -47,7 +49,7 @@
       <div class="head">
         <div>
           <div style="font-size:.72rem;font-weight:900;color:#818cf8;">1 SOLO ADMINISTRADOR POR SALA · CONTROL DE APERTURA</div>
-          <h1 style="font-size:1.15rem;font-weight:950;margin-top:2px;">Elige una sala abierta para abrir la Tómbola</h1>
+          <h1 style="font-size:1.15rem;font-weight:950;margin-top:2px;">Todas las salas inician cerradas; abre la sala a usar</h1>
         </div>
         <div id="adminInfo" style="font-size:.82rem;font-weight:800;color:#34d399;">Admin: --</div>
       </div>
@@ -56,7 +58,7 @@
   </main>
 
   <script>
-    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzTy61GmQNKz0_7d3HxiAs6InrpaSECbuHg7lEmm9PqayrM3kLwijVfmv8JSiEnmC4T/exec";
+    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbypdhh4grfjulIGdvBVTEJtXLosRNpxRjj8N0mUFVQ2a5ijtWvjyK3jKeAudNzHSeYF/exec";
     const HOST_ID_KEY = "bingo_glasas_host_id_v1";
     const HOST_NAME_KEY = "bingo_glasas_host_name_v1";
     const ROOMS = ["sala_1","sala_2","sala_3","sala_4","sala_5","sala_6","sala_7","sala_8","sala_9","sala_10"];
@@ -114,16 +116,16 @@
     function renderRooms() {
       const map = {};
       roomsSummary.forEach(r => { if (r && r.sala) map[r.sala] = r; });
-      const myRoom = roomsSummary.find(r => r && r.roomOpen !== false && r.occupied && r.hostId === hostId)?.sala || null;
+      const myRoom = roomsSummary.find(r => r && r.roomOpen === true && r.occupied && r.hostId === hostId)?.sala || null;
 
-      const busyCount = ROOMS.filter(id => map[id]?.roomOpen !== false && map[id]?.occupied && map[id]?.hostId !== hostId).length;
+      const busyCount = ROOMS.filter(id => map[id]?.roomOpen === true && map[id]?.occupied && map[id]?.hostId !== hostId).length;
       const tBtn = document.getElementById("toggleOccupiedBtn");
       tBtn.textContent = showOccupiedRooms ? `🙈 Ocultar Salas Activas (${busyCount})` : `👁️ Mostrar Salas Activas (${busyCount} ocultas)`;
 
       const grid = document.getElementById("roomsGrid");
       grid.innerHTML = ROOMS.map(rId => {
-        const info = map[rId] || { roomOpen: true, occupied: false, hostName: "", hostId: "", players: 0 };
-        const isClosed = info.roomOpen === false;
+        const info = map[rId] || { roomOpen: false, occupied: false, hostName: "", hostId: "", players: 0 };
+        const isClosed = info.roomOpen !== true;
         const isMine = Boolean(!isClosed && info.occupied && info.hostId === hostId);
         const isBusyByOther = Boolean(!isClosed && info.occupied && !isMine);
         const isBlockedByMyRoom = Boolean(!isClosed && myRoom && myRoom !== rId);
@@ -196,6 +198,24 @@
         });
       });
     }
+
+    document.getElementById("closeAllBtn").addEventListener("click", async () => {
+      if (!confirm("¿Cerrar SALA_1 a SALA_10 y bloquear el ingreso en todas?")) return;
+      try {
+        const data = await postPanel({ action: "closeAllRooms" });
+        if (data && data.ok === false) alert(data.message || "No se pudieron cerrar todas las salas.");
+      } catch (e) { alert("Error de red al cerrar todas las salas."); }
+      await loadRooms();
+    });
+
+    document.getElementById("openAllBtn").addEventListener("click", async () => {
+      if (!confirm("¿Abrir SALA_1 a SALA_10 para permitir ingresos?")) return;
+      try {
+        const data = await postPanel({ action: "openAllRooms" });
+        if (data && data.ok === false) alert(data.message || "No se pudieron abrir todas las salas.");
+      } catch (e) { alert("Error de red al abrir todas las salas."); }
+      await loadRooms();
+    });
 
     document.getElementById("toggleOccupiedBtn").addEventListener("click", () => { showOccupiedRooms = !showOccupiedRooms; renderRooms(); });
     document.getElementById("refreshBtn").addEventListener("click", loadRooms);
