@@ -9,17 +9,7 @@
   "background_color": "#060a13",
   "theme_color": "#0b1120",
   "icons": [
-    {
-      "src": "./bingo.jpeg",
-      "sizes": "192x192",
-      "type": "image/jpeg",
-      "purpose": "any maskable"
-    },
-    {
-      "src": "./bingo.jpeg",
-      "sizes": "512x512",
-      "type": "image/jpeg",
-      "purpose": "any maskable"
-    }
+    { "src": "./bingo.jpeg", "sizes": "192x192", "type": "image/jpeg", "purpose": "any maskable" },
+    { "src": "./bingo.jpeg", "sizes": "512x512", "type": "image/jpeg", "purpose": "any maskable" }
   ]
 }
