@@ -4,126 +4,231 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Ruleta de Premios — Bingo 75</title>
-  <meta name="theme-color" content="#d6e6ff" />
+  <meta name="theme-color" content="#0b1120" />
   <link rel="icon" type="image/jpeg" href="./bingo.jpeg" />
   <style>
+    :root { --bg-950:#060a13; --bg-800:#111b30; --border:#243454; --text:#f8fafc; --muted:#94a3b8; }
     * { box-sizing:border-box; margin:0; padding:0; }
-    body { font-family:system-ui,-apple-system,sans-serif; background:#dce8fc; color:#0f172a; min-height:100vh; display:flex; flex-direction:column; }
-    .topbar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; padding:12px 18px; background:#0b1120; color:#f8fafc; }
-    .btn { border:1px solid #334155; background:#1e293b; color:#f8fafc; padding:8px 12px; border-radius:10px; font-weight:800; font-size:.8rem; cursor:pointer; text-decoration:none; }
-    .stage { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:24px; gap:18px; }
-    .wheel-wrap { position:relative; width:360px; max-width:90vw; aspect-ratio:1; display:grid; place-items:center; }
-    canvas { width:100%; height:100%; border-radius:50%; background:#fff; box-shadow:0 14px 36px rgba(15,23,42,.18); }
-    .pointer { position:absolute; right:-12px; top:50%; transform:translateY(-50%); width:0; height:0; border-top:16px solid transparent; border-bottom:16px solid transparent; border-right:34px solid #0f172a; filter:drop-shadow(0 4px 8px rgba(0,0,0,.25)); }
-    .spin-btn { padding:14px 30px; border:none; border-radius:999px; background:#0f172a; color:#fff; font-size:1rem; font-weight:950; cursor:pointer; }
-    .modal { position:fixed; inset:0; background:rgba(15,23,42,.65); display:none; align-items:center; justify-content:center; padding:18px; z-index:40; }
-    .modal.show { display:flex; }
-    .modal-card { background:#fff; border-radius:22px; padding:26px; max-width:390px; width:100%; text-align:center; box-shadow:0 24px 60px rgba(0,0,0,.3); }
+    body { font-family:system-ui,-apple-system,sans-serif; background:radial-gradient(circle at top,#111c36 0%,var(--bg-950) 70%); color:var(--text); min-height:100dvh; padding-bottom:40px; }
+    .topbar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; padding:12px 18px; background:rgba(11,17,32,.96); border-bottom:1px solid var(--border); position:sticky; top:0; z-index:20; }
+    .btn { border:1px solid var(--border); background:var(--bg-800); color:var(--text); padding:9px 12px; border-radius:10px; font-weight:800; font-size:.78rem; cursor:pointer; text-decoration:none; }
+    .btn-gold { background:linear-gradient(135deg,#f59e0b,#d97706); border-color:#fcd34d; color:#0f172a; }
+    .btn-danger { background:rgba(239,68,68,.2); border-color:rgba(239,68,68,.6); color:#fca5a5; }
+    .wrap { max-width:780px; margin:0 auto; padding:24px 18px; display:flex; flex-direction:column; align-items:center; gap:16px; }
+    .status-bar { font-size:.88rem; font-weight:900; color:#cbd5e1; text-align:center; }
+    .wheel-wrap { position:relative; width:340px; height:340px; display:grid; place-items:center; }
+    .pointer { position:absolute; top:-10px; z-index:5; width:0; height:0; border-left:16px solid transparent; border-right:16px solid transparent; border-top:34px solid #f59e0b; filter:drop-shadow(0 4px 8px rgba(0,0,0,.5)); }
+    canvas#wheel { width:340px; height:340px; border-radius:50%; border:4px solid rgba(251,191,36,.75); transition:transform 4.2s cubic-bezier(.15,.85,.2,1); }
+    .spin-btn { padding:14px 28px; border:none; border-radius:14px; font-size:1rem; font-weight:950; cursor:pointer; background:linear-gradient(135deg,#22c55e,#16a34a); color:#fff; }
+    .spin-btn:disabled { opacity:.5; cursor:not-allowed; }
+    .win-modal { position:fixed; inset:0; background:rgba(6,10,19,.86); display:none; align-items:center; justify-content:center; padding:18px; z-index:70; }
+    .win-modal.show { display:flex; }
+    .win-card { width:100%; max-width:420px; background:#f8fafc; color:#0f172a; border-radius:22px; padding:26px; text-align:center; box-shadow:0 24px 60px rgba(0,0,0,.65); }
+    .win-btn { margin-top:18px; width:100%; padding:12px; border:none; border-radius:12px; background:#0f172a; color:#fff; font-weight:900; font-size:.95rem; cursor:pointer; }
   </style>
 </head>
 <body>
   <header class="topbar">
-    <div id="roomLabel" style="font-weight:950;">🎡 RULETA DE PREMIOS — SALA_1</div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;">
-      <a class="btn" id="toTombola" href="./tombola.html?sala=sala_1">🎱 Tómbola</a>
-      <a class="btn" id="toTablero" href="./tablero.html?sala=sala_1">📋 Tablero</a>
+    <div id="title" style="font-weight:950;">🎡 RULETA DE PREMIOS — SALA_1</div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;">
+      <button type="button" class="btn btn-gold" id="toggleLiveBtn">📡 Mostrar a Jugadores: OFF</button>
+      <button type="button" class="btn btn-danger" id="hideLiveBtn">🙈 Ocultar Ruleta</button>
+      <a class="btn" id="tombolaLink" href="./tombola.html?sala=sala_1">🎱 Tómbola</a>
+      <a class="btn" id="tableroLink" href="./tablero.html?sala=sala_1">📋 Tablero</a>
       <a class="btn" href="./panel.html">🏠 Salas</a>
     </div>
   </header>
 
-  <main class="stage">
-    <div style="font-weight:900;color:#1e3a8a;" id="countLabel">Cargando inscritos...</div>
+  <main class="wrap">
+    <div id="playersCount" class="status-bar">Cargando jugadores...</div>
     <div class="wheel-wrap">
-      <canvas id="wheel" width="520" height="520"></canvas>
       <div class="pointer"></div>
+      <canvas id="wheel" width="340" height="340"></canvas>
     </div>
     <button type="button" class="spin-btn" id="spinBtn">GIRAR RULETA</button>
   </main>
 
-  <div id="winnerModal" class="modal">
-    <div class="modal-card">
-      <div style="font-size:2.6rem;">🎁</div>
-      <div style="font-size:.78rem;font-weight:950;color:#16a34a;letter-spacing:1px;">GANADOR DEL PREMIO</div>
-      <div id="winName" style="font-size:1.55rem;font-weight:950;margin-top:8px;">--</div>
-      <div id="winMeta" style="font-size:.95rem;font-weight:800;color:#334155;margin-top:8px;">--</div>
-      <button type="button" class="spin-btn" style="margin-top:18px;width:100%;" id="closeModalBtn">Aceptar</button>
+  <div id="winModal" class="win-modal">
+    <div class="win-card">
+      <div style="font-size:2.4rem;">🎁</div>
+      <div style="font-size:.78rem;font-weight:950;color:#15803d;letter-spacing:1px;margin-top:4px;">GANADOR DEL PREMIO</div>
+      <div id="winName" style="font-size:1.5rem;font-weight:950;margin-top:8px;">--</div>
+      <div id="winSub" style="font-size:.86rem;color:#475569;margin-top:6px;font-weight:700;">--</div>
+      <button type="button" class="win-btn" id="acceptWinBtn">Aceptar</button>
     </div>
   </div>
 
   <script>
-    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwik7BWb1RZDeT3hZotCo0hK-uFuhxo52kJBjxFY9samXnjlMGLS83OBTielecOTqpX/exec";
+    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbypdhh4grfjulIGdvBVTEJtXLosRNpxRjj8N0mUFVQ2a5ijtWvjyK3jKeAudNzHSeYF/exec";
     const ROOMS = ["sala_1","sala_2","sala_3","sala_4","sala_5","sala_6","sala_7","sala_8","sala_9","sala_10"];
-    const paramSala = (new URLSearchParams(location.search).get("sala") || "").toLowerCase();
+    const paramSala = (new URLSearchParams(location.search).get("sala") || "sala_1").toLowerCase();
     const sala = ROOMS.includes(paramSala) ? paramSala : "sala_1";
-    document.getElementById("roomLabel").textContent = "🎡 RULETA DE PREMIOS — " + sala.toUpperCase();
-    document.getElementById("toTombola").href = "./tombola.html?sala=" + sala;
-    document.getElementById("toTablero").href = "./tablero.html?sala=" + sala;
 
-    const COLORS = ["#7886ff","#fff078","#86f2ee","#ff7a78"];
-    let participants = [], angle = 0, spinning = false;
+    document.getElementById("title").textContent = "🎡 RULETA DE PREMIOS — " + sala.toUpperCase();
+    document.getElementById("tombolaLink").href = "./tombola.html?sala=" + sala;
+    document.getElementById("tableroLink").href = "./tablero.html?sala=" + sala;
 
-    async function loadParticipants(){
-      const ctrl = new AbortController();
-      const t = setTimeout(() => ctrl.abort(), 9000);
-      try{
-        const r = await fetch(`${APPS_SCRIPT_URL}?sala=${sala}&summary=0&_t=${Date.now()}`,{cache:"no-store",signal:ctrl.signal});
-        const d = await r.json();
-        const map = new Map();
-        Object.keys(d.assignments || {}).forEach(k => {
-          const a = d.assignments[k];
-          if(a && (a.cedula || a.name)) map.set(String(a.cedula || k), { name: a.name || "Jugador", cedula: a.cedula || "--", card: Number(k) });
-        });
-        participants = Array.from(map.values());
-      }catch(e){} finally { clearTimeout(t); }
-      document.getElementById("countLabel").textContent = participants.length
-        ? `${participants.length} jugadores inscritos en ${sala.toUpperCase()}`
-        : `No hay jugadores inscritos en ${sala.toUpperCase()}`;
-      drawWheel();
-    }
+    let participants = [];
+    let currentRotation = 0;
+    let liveActive = false;
+    let lastWinner = null;
+    let spinning = false;
 
-    function drawWheel(){
-      const canvas = document.getElementById("wheel"), ctx = canvas.getContext("2d");
-      const cx = canvas.width/2, cy = canvas.height/2, R = cx - 12;
-      ctx.clearRect(0,0,canvas.width,canvas.height);
-      if(!participants.length) return;
-      const step = (Math.PI*2)/participants.length;
-      participants.forEach((p,i)=>{
-        const start = angle + i*step, end = start + step;
-        ctx.beginPath(); ctx.moveTo(cx,cy); ctx.arc(cx,cy,R,start,end); ctx.closePath();
-        ctx.fillStyle = COLORS[i % COLORS.length]; ctx.fill();
-        ctx.lineWidth = 4; ctx.strokeStyle = "#ffffff"; ctx.stroke();
-        ctx.save(); ctx.translate(cx,cy); ctx.rotate(start + step/2);
-        ctx.fillStyle = "#0f172a"; ctx.font = "800 18px system-ui,sans-serif";
-        ctx.textAlign = "right"; ctx.textBaseline = "middle";
-        const label = String(p.name || "Jugador").split(" ").slice(0,2).join(" ");
-        ctx.fillText(label, R - 22, 0); ctx.restore();
+    const COLORS = ["#2563eb","#e11d48","#16a34a","#d97706","#7c3aed","#0891b2","#db2777","#4f46e5"];
+
+    async function postRoulette(roulettePayload) {
+      const r = await fetch(APPS_SCRIPT_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ action: "setRouletteState", sala, roulette: roulettePayload })
       });
-      ctx.beginPath(); ctx.arc(cx,cy,42,0,Math.PI*2); ctx.fillStyle="#ffffff"; ctx.fill();
+      return await r.json();
     }
 
-    function spin(){
-      if(spinning || !participants.length) return;
-      spinning = true;
-      const startAngle = angle, extra = (Math.PI*2)*(6 + Math.random()*4), duration = 3800, t0 = performance.now();
-      function frame(now){
-        const t = Math.min(1,(now-t0)/duration);
-        angle = startAngle + extra*(1 - Math.pow(1-t,3));
+    function drawWheel() {
+      const canvas = document.getElementById("wheel");
+      const ctx = canvas.getContext("2d");
+      const cx = canvas.width / 2, cy = canvas.height / 2, rad = cx - 4;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const list = participants.length ? participants : [{ name: "Sin inscritos", cardNum: 0, cedula: "" }];
+      const slice = (Math.PI * 2) / list.length;
+
+      list.forEach((p, i) => {
+        const start = i * slice;
+        const end = start + slice;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, rad, start, end);
+        ctx.closePath();
+        ctx.fillStyle = COLORS[i % COLORS.length];
+        ctx.fill();
+        ctx.strokeStyle = "rgba(255,255,255,.25)";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(start + slice / 2);
+        ctx.fillStyle = "#fff";
+        ctx.font = "bold 12px system-ui,sans-serif";
+        ctx.textAlign = "right";
+        const label = `${p.name || "Jugador"}${p.cardNum ? " #" + String(p.cardNum).padStart(4, "0") : ""}`;
+        ctx.fillText(label.slice(0, 18), rad - 12, 4);
+        ctx.restore();
+      });
+    }
+
+    function updateLiveBtn() {
+      const btn = document.getElementById("toggleLiveBtn");
+      btn.textContent = liveActive ? "📡 En Vivo para Jugadores: ON" : "📡 Mostrar a Jugadores: OFF";
+    }
+
+    async function loadParticipants() {
+      try {
+        const r = await fetch(`${APPS_SCRIPT_URL}?sala=${encodeURIComponent(sala)}&summary=0&_t=${Date.now()}`, { cache: "no-store" });
+        const d = await r.json();
+        const assign = d.assignments || d.registry || {};
+        participants = Object.entries(assign).map(([cardNum, info]) => ({
+          cardNum: Number(cardNum),
+          name: (info && info.name) || "Jugador",
+          cedula: (info && info.cedula) || ""
+        }));
+        if (d.roulette) {
+          liveActive = d.roulette.active === true;
+          if (typeof d.roulette.rotation === "number") {
+            currentRotation = d.roulette.rotation;
+            document.getElementById("wheel").style.transform = `rotate(${currentRotation}deg)`;
+          }
+          if (d.roulette.winner) lastWinner = d.roulette.winner;
+        }
+        document.getElementById("playersCount").textContent = `${participants.length} jugadores inscritos en ${sala.toUpperCase()}`;
+        updateLiveBtn();
         drawWheel();
-        if(t<1) return requestAnimationFrame(frame);
-        spinning = false;
-        const step = (Math.PI*2)/participants.length;
-        const norm = ((0 - angle) % (Math.PI*2) + Math.PI*2) % (Math.PI*2);
-        const win = participants[Math.floor(norm/step) % participants.length];
-        document.getElementById("winName").textContent = win.name;
-        document.getElementById("winMeta").textContent = `Cédula: ${win.cedula} · Cartón #${String(win.card).padStart(4,"0")}`;
-        document.getElementById("winnerModal").classList.add("show");
+      } catch (e) {
+        document.getElementById("playersCount").textContent = "Error cargando inscritos";
       }
-      requestAnimationFrame(frame);
     }
 
-    document.getElementById("spinBtn").addEventListener("click", spin);
-    document.getElementById("closeModalBtn").addEventListener("click", ()=>document.getElementById("winnerModal").classList.remove("show"));
+    document.getElementById("toggleLiveBtn").addEventListener("click", async () => {
+      liveActive = !liveActive;
+      updateLiveBtn();
+      await postRoulette({
+        active: liveActive,
+        spinning: false,
+        rotation: currentRotation,
+        participants,
+        winner: liveActive ? lastWinner : null
+      });
+    });
+
+    document.getElementById("hideLiveBtn").addEventListener("click", async () => {
+      liveActive = false;
+      lastWinner = null;
+      document.getElementById("winModal").classList.remove("show");
+      updateLiveBtn();
+      await postRoulette({
+        active: false,
+        spinning: false,
+        rotation: currentRotation,
+        participants,
+        winner: null
+      });
+    });
+
+    document.getElementById("spinBtn").addEventListener("click", async () => {
+      if (spinning || !participants.length) return;
+      spinning = true;
+      liveActive = true;
+      updateLiveBtn();
+      document.getElementById("spinBtn").disabled = true;
+
+      const idx = Math.floor(Math.random() * participants.length);
+      const winner = participants[idx];
+      const sliceDeg = 360 / participants.length;
+      const targetAngle = 360 - (idx * sliceDeg + sliceDeg / 2);
+      const extraSpins = 360 * 5;
+      currentRotation = currentRotation + extraSpins + ((targetAngle - (currentRotation % 360) + 360) % 360);
+      const roundId = "rnd_" + Date.now();
+
+      const wheel = document.getElementById("wheel");
+      wheel.style.transition = "transform 4.2s cubic-bezier(.15,.85,.2,1)";
+      wheel.style.transform = `rotate(${currentRotation}deg)`;
+
+      await postRoulette({
+        active: true,
+        spinning: true,
+        roundId,
+        rotation: currentRotation,
+        durationMs: 4200,
+        participants,
+        winner: null
+      });
+
+      setTimeout(async () => {
+        lastWinner = winner;
+        document.getElementById("winName").textContent = winner.name || "Ganador";
+        document.getElementById("winSub").textContent = `Cédula: ${winner.cedula || "--"} · Cartón #${String(winner.cardNum || 0).padStart(4, "0")}`;
+        document.getElementById("winModal").classList.add("show");
+        await postRoulette({
+          active: true,
+          spinning: false,
+          roundId,
+          rotation: currentRotation,
+          durationMs: 4200,
+          participants,
+          winner
+        });
+        spinning = false;
+        document.getElementById("spinBtn").disabled = false;
+      }, 4300);
+    });
+
+    document.getElementById("acceptWinBtn").addEventListener("click", () => {
+      document.getElementById("winModal").classList.remove("show");
+    });
+
     loadParticipants();
+    setInterval(loadParticipants, 5000);
   </script>
 </body>
 </html>
