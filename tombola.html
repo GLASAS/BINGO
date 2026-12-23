@@ -362,6 +362,15 @@
       localStorage.setItem(`${TIMER_AUTO_KEY}_${sala}`, "0"); stopCountdown();
       await postApi({action:"releaseHost"}); location.href="./panel.html";
     });
+    document.getElementById("closeRoomBtn").addEventListener("click", async () => {
+  if (!confirm(`¿Cerrar ${sala.toUpperCase()}? Se liberará el administrador y volverás al panel de salas.`)) return;
+  localStorage.setItem(`${TIMER_AUTO_KEY}_${sala}`, "0");
+  stopCountdown();
+  try {
+    await postApi({ action: "releaseHost", closeRoom: true });
+  } catch (e) {}
+  location.href = "./panel.html";
+});
     document.getElementById("newGameBtn").addEventListener("click", triggerNewGame);
     window.addEventListener("storage", e => { if (e.key && e.key.includes(sala)) watchExternalTimerConfig(); });
     sync(); setInterval(sync, 3500); setInterval(watchExternalTimerConfig, 1200);
