@@ -102,6 +102,19 @@
       <span id="capLabel">Cupo: 200 cartones</span>
     </div>
 
+    <div id="rouletteOverlay" style="position:fixed;inset:0;background:rgba(6,10,19,.9);display:none;align-items:center;justify-content:center;padding:18px;z-index:75;">
+    <div style="width:100%;max-width:420px;background:rgba(17,27,48,.98);border:2px solid #f59e0b;border-radius:22px;padding:20px;text-align:center;">
+      <div style="font-size:.75rem;font-weight:950;color:#fbbf24;letter-spacing:.8px;">🎡 SORTEO EN VIVO</div>
+      <canvas id="playerWheel" width="260" height="260" style="width:240px;height:240px;border-radius:50%;border:3px solid #f59e0b;margin:12px auto;display:block;transition:transform 4.2s cubic-bezier(.15,.85,.2,1);"></canvas>
+      <div id="playerRouletteWinner" style="display:none;background:#f8fafc;color:#0f172a;border-radius:16px;padding:14px;margin-top:8px;">
+        <div style="font-size:.72rem;font-weight:950;color:#15803d;">🎁 GANADOR DEL PREMIO</div>
+        <div id="playerRouletteWinnerName" style="font-size:1.25rem;font-weight:950;margin-top:4px;">--</div>
+        <div id="playerRouletteWinnerSub" style="font-size:.8rem;color:#475569;font-weight:700;">--</div>
+      </div>
+    </div>
+  </div>
+
+    
     <section class="ball-card">
       <div style="display:flex;align-items:center;gap:14px;flex:1;min-width:240px;">
         <div id="ballCircle" class="ball-circle">
