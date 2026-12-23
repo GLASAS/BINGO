@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Jugadores y Validación — Bingo 75</title>
+  <title>Inscritos y Validación — Bingo 75</title>
   <meta name="theme-color" content="#0b1120" />
   <link rel="icon" type="image/jpeg" href="./bingo.jpeg" />
   <style>
@@ -37,7 +37,7 @@
     .b-b{background:var(--b-col);color:#fff;} .b-i{background:var(--i-col);color:#fff;}
     .b-n{background:var(--n-col);color:var(--n-txt);} .b-g{background:var(--g-col);color:#fff;}
     .b-o{background:var(--o-col);color:#0f172a;}
-    .lower-grid { display:grid; grid-template-columns:minmax(0,1fr) 300px; gap:16px; align-items:start; }
+    .lower-grid { display:grid; grid-template-columns:minmax(0,1fr) 310px; gap:16px; align-items:start; }
     @media (max-width:1050px) { .lower-grid { grid-template-columns:1fr; } }
     .search-inp {
       width:100%; padding:9px 12px; border-radius:10px; border:1px solid var(--border);
@@ -51,7 +51,7 @@
     tr.player-row:hover { background:rgba(37,99,235,.12); }
     tr.player-row.active { background:rgba(245,158,11,.14); }
     tr.player-row.winner { background:rgba(22,163,74,.14); }
-    .micro-wrap { display:inline-flex; align-items:center; justify-content:flex-end; gap:6px; opacity:.82; }
+    .micro-wrap { display:inline-flex; align-items:center; justify-content:flex-end; gap:6px; opacity:.85; }
     .micro-grid {
       display:grid; grid-template-columns:repeat(5,7px); gap:1px;
       padding:2px; border-radius:3px; background:rgba(6,10,19,.85); border:1px solid rgba(148,163,184,.2);
@@ -86,7 +86,7 @@
 <body>
   <header class="topbar">
     <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-      <div id="title" style="font-weight:950;">JUGADORES — SALA_1</div>
+      <div id="title" style="font-weight:950;">INSCRITOS Y VALIDACIÓN — SALA_1</div>
       <span id="connTxt" style="font-size:.78rem;color:#34d399;font-weight:800;">● En Línea</span>
       <span id="figBadge" style="font-size:.75rem;color:#fbbf24;font-weight:900;">Figura: Línea</span>
     </div>
@@ -114,7 +114,7 @@
                 <th>Nombre</th>
                 <th>Cédula</th>
                 <th style="text-align:right;">Mini</th>
-                <th>Acción</th>
+                <th>Validación</th>
               </tr>
             </thead>
             <tbody id="playersBody"></tbody>
@@ -153,7 +153,7 @@
     const paramSala = (new URLSearchParams(location.search).get("sala") || "sala_1").toLowerCase();
     const sala = ROOMS.includes(paramSala) ? paramSala : "sala_1";
 
-    document.getElementById("title").textContent = "JUGADORES — " + sala.toUpperCase();
+    document.getElementById("title").textContent = "INSCRITOS Y VALIDACIÓN — " + sala.toUpperCase();
     document.getElementById("boardLink").href = "./tablero.html?sala=" + sala;
     document.getElementById("tombolaLink").href = "./tombola.html?sala=" + sala;
     document.getElementById("miniOpenPlayerBtn").href = "./index.html?sala=" + sala;
