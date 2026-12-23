@@ -31,7 +31,7 @@
 </head>
 <body>
   <header class="topbar">
-    <div style="font-weight:950;">🎛️ PANEL — SELECCIÓN DE SALAS</div>
+    <div style="font-weight:950;">🎛️ PANEL — SELECCIÓN DE SALAS <span id="panelConn" style="font-size:.75rem;color:#34d399;margin-left:8px;">● En Línea</span></div>
     <div style="display:flex;flex-wrap:wrap;gap:8px;">
       <button type="button" class="btn" id="toggleOccupiedBtn">👁️ Mostrar Salas Activas (Ocultas)</button>
       <a class="btn" href="./ruleta.html">🎡 Ruleta de Premios</a>
@@ -63,6 +63,12 @@
     let hostName = localStorage.getItem(HOST_NAME_KEY) || "";
     let showOccupiedRooms = false;
     let roomsSummary = [];
+    let loadingRooms = false;
+
+    function setPanelConn(txt, color) {
+      const el = document.getElementById("panelConn");
+      el.textContent = txt; el.style.color = color;
+    }
 
     function ensureHostName() {
       if (!hostName) {
@@ -74,11 +80,22 @@
     }
 
     async function loadRooms() {
+      if (loadingRooms) return;
+      loadingRooms = true;
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), 9000);
       try {
-        const res = await fetch(APPS_SCRIPT_URL + "?sala=sala_1&_t=" + Date.now(), { cache: "no-store" });
+        const res = await fetch(APPS_SCRIPT_URL + "?sala=sala_1&summary=1&_t=" + Date.now(), { cache: "no-store", signal: ctrl.signal });
+        if (!res.ok) throw new Error("HTTP " + res.status);
         const data = await res.json();
         roomsSummary = Array.isArray(data.roomsSummary) ? data.roomsSummary : [];
-      } catch (e) {}
+        setPanelConn("● En Línea", "#34d399");
+      } catch (e) {
+        setPanelConn("● " + (e && e.message ? e.message : "Reconectando..."), "#fcd34d");
+      } finally {
+        clearTimeout(t);
+        loadingRooms = false;
+      }
       renderRooms();
     }
 
@@ -89,9 +106,7 @@
 
       const busyCount = ROOMS.filter(id => map[id]?.occupied && map[id]?.hostId !== hostId).length;
       const tBtn = document.getElementById("toggleOccupiedBtn");
-      tBtn.textContent = showOccupiedRooms
-        ? `🙈 Ocultar Salas Activas (${busyCount})`
-        : `👁️ Mostrar Salas Activas (${busyCount} ocultas)`;
+      tBtn.textContent = showOccupiedRooms ? `🙈 Ocultar Salas Activas (${busyCount})` : `👁️ Mostrar Salas Activas (${busyCount} ocultas)`;
 
       const grid = document.getElementById("roomsGrid");
       grid.innerHTML = ROOMS.map(rId => {
@@ -113,13 +128,11 @@
         } else if (isBusyByOther) {
           pill = '<span class="pill pill-busy">🔒 OCUPADA</span>';
           detail = `Admin: ${info.hostName || "Otro"} · Jugadores: ${info.players || 0}`;
-          btnText = "Sala Ocupada";
-          disabled = true;
+          btnText = "Sala Ocupada"; disabled = true;
         } else if (isBlockedByMyRoom) {
           pill = '<span class="pill pill-busy">⛔ BLOQUEADA</span>';
           detail = `Ya administras ${myRoom.toUpperCase()}`;
-          btnText = "Libera tu sala primero";
-          disabled = true;
+          btnText = "Libera tu sala primero"; disabled = true;
         }
 
         return `
@@ -154,15 +167,11 @@
       });
     }
 
-    document.getElementById("toggleOccupiedBtn").addEventListener("click", () => {
-      showOccupiedRooms = !showOccupiedRooms;
-      renderRooms();
-    });
+    document.getElementById("toggleOccupiedBtn").addEventListener("click", () => { showOccupiedRooms = !showOccupiedRooms; renderRooms(); });
     document.getElementById("refreshBtn").addEventListener("click", loadRooms);
-
     ensureHostName();
     loadRooms();
-    setInterval(loadRooms, 4000);
+    setInterval(loadRooms, 4500);
   </script>
 </body>
 </html>
