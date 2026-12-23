@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>V0910 Tablero Maestro — Bingo 75</title>
+  <title>Tablero Maestro — Bingo 75</title>
   <meta name="theme-color" content="#0b1120" />
   <link rel="icon" type="image/jpeg" href="./bingo.jpeg" />
   <style>
@@ -37,7 +37,7 @@
     .ctrl-bar { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-bottom:14px; font-size:.82rem; font-weight:800; }
     .ctrl-bar select {
       background:var(--bg-950); color:var(--text); border:1px solid var(--border);
-      border-radius:8px; padding:6px 10px; font-weight:800; font-size:.8rem;
+      border-radius:8px; padding:6px 10px; font-weight:800; font-size:.8rem; cursor:pointer;
     }
     .pattern-mini {
       display:grid; grid-template-columns:repeat(5,10px); gap:2px; padding:6px;
@@ -73,7 +73,6 @@
     tr.player-row.active { background:rgba(245,158,11,.14); }
     tr.player-row.winner { background:rgba(22,163,74,.14); }
 
-    /* Micro-cartón casi indetectable a la derecha de cada fila */
     .micro-wrap { display:inline-flex; align-items:center; justify-content:flex-end; gap:6px; opacity:.78; }
     .micro-grid {
       display:grid; grid-template-columns:repeat(5,7px); gap:1px;
@@ -85,7 +84,6 @@
     .micro-hits { font-size:.68rem; color:var(--muted); font-weight:800; min-width:28px; text-align:right; }
     .micro-hits.ok { color:#86efac; }
 
-    /* Panel lateral de detalle */
     .mini-card-box { position:sticky; top:74px; }
     .mini-head { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px; }
     .mini-cols { display:grid; grid-template-columns:repeat(5,1fr); gap:5px; margin-bottom:5px; }
@@ -115,6 +113,7 @@
       <span id="connTxt" style="font-size:.78rem;color:#34d399;font-weight:800;">● En Línea</span>
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:8px;">
+      <button type="button" class="btn" id="refreshBtn">↻ Actualizar</button>
       <a class="btn" id="tombolaLink" href="./tombola.html?sala=sala_1">🎱 Tómbola</a>
       <a class="btn" id="ruletaLink" href="./ruleta.html?sala=sala_1">🎡 Ruleta</a>
       <a class="btn" href="./panel.html">🏠 Salas</a>
@@ -211,6 +210,13 @@
     document.getElementById("ruletaLink").href = "./ruleta.html?sala=" + sala;
     document.getElementById("miniOpenPlayerBtn").href = "./index.html?sala=" + sala;
 
+    const PATTERN_ALIAS = {
+      line: "line", linea: "line",
+      four_corners: "four_corners", corners: "four_corners", cuatro_esquinas: "four_corners",
+      x_pattern: "x_pattern", x: "x_pattern", letra_x: "x_pattern",
+      g_pattern: "g_pattern", g: "g_pattern", letra_g: "g_pattern",
+      full_card: "full_card", full: "full_card", carton_lleno: "full_card"
+    };
     const PATTERN_NAMES = {
       line: "Línea",
       four_corners: "4 Esquinas",
@@ -226,9 +232,17 @@
       full_card: Array(25).fill(1)
     };
 
+    function normalizePattern(p) {
+      const k = String(p || "line").trim().toLowerCase().replace(/\s+/g, "_");
+      return PATTERN_ALIAS[k] || "line";
+    }
+
     let state = { called: [], pattern: "line", maxCards: 200, gamePausedByWinner: null, verifiedWinner: null };
     let assignments = {};
     let selectedCardNum = null;
+    let isSyncing = false;
+    let patternLockUntil = 0;
+    let maxCardsLockUntil = 0;
 
     function pad4(n) { return String(n).padStart(4, "0"); }
 
@@ -275,7 +289,7 @@
         }
       }
 
-      const pat = pattern || "line";
+      const pat = normalizePattern(pattern);
       let isWinner = false;
       let reason = "";
 
@@ -338,11 +352,19 @@
     }
 
     function renderPatternMini() {
-      const mask = PATTERN_MASKS[state.pattern] || PATTERN_MASKS.line;
+      const pat = normalizePattern(state.pattern);
+      state.pattern = pat;
+      const mask = PATTERN_MASKS[pat] || PATTERN_MASKS.line;
       document.getElementById("patternMini").innerHTML = mask.map(v => `<span class="${v ? "on" : ""}"></span>`).join("");
-      document.getElementById("patternText").textContent = PATTERN_NAMES[state.pattern] || "Línea";
-      document.getElementById("patternSel").value = state.pattern || "line";
-      document.getElementById("maxCardsSel").value = String(state.maxCards || 200);
+      document.getElementById("patternText").textContent = PATTERN_NAMES[pat] || "Línea";
+      const patSel = document.getElementById("patternSel");
+      if (document.activeElement !== patSel && Date.now() > patternLockUntil) {
+        patSel.value = pat;
+      }
+      const maxSel = document.getElementById("maxCardsSel");
+      if (document.activeElement !== maxSel && Date.now() > maxCardsLockUntil) {
+        maxSel.value = String(state.maxCards || 200);
+      }
     }
 
     function renderBoard() {
@@ -410,6 +432,19 @@
       valBtn.textContent = evalRes.isWinner ? "Confirmar Ganador" : "Sin figura";
     }
 
+    function normalizeAssignments(raw) {
+      if (!raw) return {};
+      if (Array.isArray(raw)) {
+        const out = {};
+        raw.forEach((item, idx) => {
+          const num = Number(item && (item.cardNum || item.card || idx + 1));
+          if (num > 0) out[String(num)] = item;
+        });
+        return out;
+      }
+      return typeof raw === "object" ? raw : {};
+    }
+
     function renderPlayersTable() {
       const q = (document.getElementById("searchInput").value || "").trim().toLowerCase();
       const calledSet = new Set((state.called || []).map(Number));
@@ -468,6 +503,15 @@
       });
     }
 
+    async function postAction(payload) {
+      const r = await fetch(APPS_SCRIPT_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(Object.assign({ sala }, payload))
+      });
+      return await r.json();
+    }
+
     async function validateSelectedCard() {
       if (!selectedCardNum) return;
       const calledSet = new Set((state.called || []).map(Number));
@@ -479,39 +523,75 @@
 
       const info = assignments[String(selectedCardNum)] || {};
       const called = Array.isArray(state.called) ? state.called : [];
-      const res = await fetch(APPS_SCRIPT_URL, {
-        method: "POST",
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify({
-          action: "verifyWinner",
-          sala,
-          winner: {
-            playerName: info.name || "Ganador",
-            cedula: info.cedula || "",
-            cardNum: selectedCardNum,
-            winningBall: called.length ? called[called.length - 1] : 0,
-            turn: called.length
-          }
-        })
+      const d = await postAction({
+        action: "verifyWinner",
+        winner: {
+          playerName: info.name || "Ganador",
+          cedula: info.cedula || "",
+          cardNum: selectedCardNum,
+          winningBall: called.length ? called[called.length - 1] : 0,
+          turn: called.length
+        }
       });
-      const d = await res.json();
       if (d && d.ok) {
         alert(`✅ Cartón #${pad4(selectedCardNum)} (${info.name || "Ganador"}) validado como ganador en ${sala.toUpperCase()}.`);
         await syncBoard();
       }
     }
 
-    async function syncBoard() {
+    function xhrGetJson(url, timeoutMs) {
+      return new Promise((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        xhr.open("GET", url, true);
+        xhr.timeout = timeoutMs || 12000;
+        xhr.onload = () => {
+          if (xhr.status < 200 || xhr.status >= 300) return reject(new Error("HTTP " + xhr.status));
+          try { resolve(JSON.parse(xhr.responseText || "{}")); }
+          catch (e) { reject(new Error("Respuesta no-JSON")); }
+        };
+        xhr.onerror = () => reject(new Error("Error de red"));
+        xhr.ontimeout = () => reject(new Error("Timeout"));
+        xhr.send(null);
+      });
+    }
+
+    async function fetchRoomPayload() {
+      const url = `${APPS_SCRIPT_URL}?sala=${encodeURIComponent(sala)}&summary=0&_t=${Date.now()}`;
       try {
-        const r = await fetch(`${APPS_SCRIPT_URL}?sala=${encodeURIComponent(sala)}&summary=0&_t=${Date.now()}`, { cache: "no-store" });
-        const d = await r.json();
-        if (d && d.state) state = Object.assign({}, state, d.state);
-        assignments = d.assignments || d.registry || {};
-        document.getElementById("connTxt").textContent = "● En Línea";
-        document.getElementById("connTxt").style.color = "#34d399";
+        return await xhrGetJson(url, 12000);
       } catch (e) {
-        document.getElementById("connTxt").textContent = "● Reconectando";
-        document.getElementById("connTxt").style.color = "#fbbf24";
+        const resp = await fetch(url, { cache: "no-store", redirect: "follow" });
+        if (!resp.ok) throw new Error("HTTP " + resp.status);
+        return await resp.json();
+      }
+    }
+
+    async function syncBoard() {
+      if (isSyncing) return;
+      isSyncing = true;
+      const connEl = document.getElementById("connTxt");
+      try {
+        const d = await fetchRoomPayload();
+        if (d && d.state) {
+          const incomingPat = normalizePattern(d.state.pattern || state.pattern);
+          const incomingMax = Number(d.state.maxCards || state.maxCards || 200);
+          state = Object.assign({}, state, d.state);
+          if (Date.now() <= patternLockUntil) state.pattern = normalizePattern(document.getElementById("patternSel").value);
+          else state.pattern = incomingPat;
+          if (Date.now() <= maxCardsLockUntil) state.maxCards = Number(document.getElementById("maxCardsSel").value);
+          else state.maxCards = incomingMax;
+        }
+        const nextAssign = normalizeAssignments(d.assignments || d.registry || (d.room && d.room.assignments));
+        if (Object.keys(nextAssign).length > 0 || (d && d.ok)) {
+          assignments = nextAssign;
+        }
+        connEl.textContent = "● En Línea";
+        connEl.style.color = "#34d399";
+      } catch (e) {
+        connEl.textContent = "● Reconectando (" + (e && e.message ? e.message : "red") + ")";
+        connEl.style.color = "#fbbf24";
+      } finally {
+        isSyncing = false;
       }
       renderPatternMini();
       renderBoard();
@@ -519,6 +599,29 @@
       renderMiniCard();
     }
 
+    document.getElementById("patternSel").addEventListener("change", async (ev) => {
+      const nextPat = normalizePattern(ev.target.value);
+      state.pattern = nextPat;
+      patternLockUntil = Date.now() + 6000;
+      renderPatternMini();
+      renderPlayersTable();
+      renderMiniCard();
+      try {
+        await postAction({ action: "setPattern", pattern: nextPat });
+      } catch (e) {}
+    });
+
+    document.getElementById("maxCardsSel").addEventListener("change", async (ev) => {
+      const nextMax = Number(ev.target.value) || 200;
+      state.maxCards = nextMax;
+      maxCardsLockUntil = Date.now() + 6000;
+      renderPatternMini();
+      try {
+        await postAction({ action: "setMaxCards", maxCards: nextMax });
+      } catch (e) {}
+    });
+
+    document.getElementById("refreshBtn").addEventListener("click", syncBoard);
     document.getElementById("searchInput").addEventListener("input", renderPlayersTable);
     document.getElementById("clearMiniBtn").addEventListener("click", () => {
       selectedCardNum = null;
