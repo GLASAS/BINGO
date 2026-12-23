@@ -2,396 +2,461 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>V0850 Tablero Maestro — Bingo 75</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tablero Maestro — Bingo 75</title>
   <meta name="theme-color" content="#0b1120" />
   <link rel="icon" type="image/jpeg" href="./bingo.jpeg" />
   <style>
-    :root { --bg-950:#060a13; --bg-900:#0b1120; --bg-800:#111b30; --border:#243454; --text:#f8fafc; --muted:#94a3b8; }
+    :root {
+      --bg-950:#060a13; --bg-900:#0b1120; --bg-800:#111b30; --border:#243454;
+      --text:#f8fafc; --muted:#94a3b8; --b-col:#2563eb; --i-col:#e11d48;
+      --n-col:#e2e8f0; --n-txt:#0f172a; --g-col:#16a34a; --o-col:#f59e0b;
+    }
     * { box-sizing:border-box; margin:0; padding:0; }
-    body { font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; background:radial-gradient(circle at top,#111c36 0%,var(--bg-950) 72%); color:var(--text); min-height:100dvh; padding-bottom:calc(48px + env(safe-area-inset-bottom)); }
-    .topbar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; padding:12px 18px; background:rgba(11,17,32,.96); border-bottom:1px solid var(--border); position:sticky; top:0; z-index:25; }
-    .status-dot { font-size:.78rem; font-weight:800; color:#34d399; margin-left:8px; }
-    .nav-group { display:flex; flex-wrap:wrap; gap:8px; }
-    .btn { border:1px solid var(--border); background:var(--bg-800); color:var(--text); padding:8px 12px; border-radius:10px; font-weight:800; font-size:.78rem; text-decoration:none; cursor:pointer; }
-    .btn-gold { background:linear-gradient(135deg,#f59e0b,#d97706); border-color:#fcd34d; color:#0f172a; }
-    .btn-ok { background:rgba(16,185,129,.2); border-color:#34d399; color:#a7f3d0; }
-    .wrap { max-width:1180px; margin:0 auto; padding:18px; display:flex; flex-direction:column; gap:16px; }
-    .panel { background:rgba(17,27,48,.94); border:1px solid var(--border); border-radius:18px; padding:16px; }
-    .claim-bar { display:none; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; padding:14px 16px; border-radius:14px; background:rgba(245,158,11,.15); border:1.5px solid #f59e0b; color:#fef3c7; }
-    .claim-bar.show { display:flex; }
-    .controls-row { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; margin-bottom:14px; }
-    .controls-left { display:flex; flex-wrap:wrap; align-items:center; gap:8px; font-size:.82rem; font-weight:800; }
-    select, input[type="text"], input[type="number"] { background:var(--bg-950); color:var(--text); border:1px solid var(--border); border-radius:9px; padding:7px 10px; font-weight:800; font-size:.82rem; }
-    .pattern-box { display:flex; align-items:center; gap:10px; background:var(--bg-950); border:1px solid var(--border); border-radius:12px; padding:8px 12px; }
-    .pattern-mini { display:grid; grid-template-columns:repeat(5,10px); gap:2px; }
+    body {
+      font-family:system-ui,-apple-system,sans-serif;
+      background:radial-gradient(circle at top,#111c36 0%,var(--bg-950) 70%);
+      color:var(--text); min-height:100dvh; padding-bottom:40px;
+    }
+    .topbar {
+      display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px;
+      padding:12px 18px; background:rgba(11,17,32,.96); border-bottom:1px solid var(--border);
+      position:sticky; top:0; z-index:30;
+    }
+    .btn {
+      border:1px solid var(--border); background:var(--bg-800); color:var(--text);
+      padding:8px 12px; border-radius:10px; font-weight:800; font-size:.78rem;
+      cursor:pointer; text-decoration:none; display:inline-flex; align-items:center; gap:6px;
+    }
+    .btn-primary { background:linear-gradient(135deg,#2563eb,#1d4ed8); border-color:#60a5fa; color:#fff; }
+    .btn-gold { background:linear-gradient(135deg,#f59e0b,#d97706); border-color:#fde047; color:#0f172a; }
+    .wrap { max-width:1360px; margin:0 auto; padding:18px; display:flex; flex-direction:column; gap:16px; }
+    .panel { background:rgba(17,27,48,.95); border:1px solid var(--border); border-radius:18px; padding:16px; }
+    .ctrl-bar { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-bottom:14px; font-size:.82rem; font-weight:800; }
+    .ctrl-bar select {
+      background:var(--bg-950); color:var(--text); border:1px solid var(--border);
+      border-radius:8px; padding:6px 10px; font-weight:800; font-size:.8rem;
+    }
+    .pattern-mini {
+      display:grid; grid-template-columns:repeat(5,10px); gap:2px; padding:6px;
+      background:var(--bg-950); border:1px solid var(--border); border-radius:8px;
+    }
     .pattern-mini span { width:10px; height:10px; border-radius:2px; background:#1e293b; }
     .pattern-mini span.on { background:#22c55e; }
-    .pattern-mini span.free { background:#f59e0b; }
     .board-grid { display:flex; flex-direction:column; gap:6px; }
-    .board-row { display:grid; grid-template-columns:42px repeat(15,minmax(0,1fr)); gap:5px; }
-    .letter-cell { border-radius:8px; display:grid; place-items:center; font-weight:950; font-size:.84rem; }
-    .col-B { background:#2563eb; color:#fff; } .col-I { background:#e11d48; color:#fff; } .col-N { background:#e2e8f0; color:#0f172a; } .col-G { background:#16a34a; color:#fff; } .col-O { background:#f59e0b; color:#0f172a; }
-    .num-cell { height:36px; border-radius:8px; background:var(--bg-950); border:1px solid var(--border); display:grid; place-items:center; font-size:.82rem; font-weight:800; color:#94a3b8; }
-    .num-cell.called { background:linear-gradient(135deg,#10b981,#059669); color:#fff; border-color:#6ee7b7; }
-    .search-inp { width:100%; margin:10px 0 12px; padding:11px 14px !important; }
-    .table-wrap { overflow-x:auto; }
-    table { width:100%; border-collapse:collapse; font-size:.85rem; }
-    th, td { padding:10px 12px; border-bottom:1px solid rgba(36,52,84,.65); text-align:left; }
-    th { color:var(--muted); font-size:.74rem; text-transform:uppercase; letter-spacing:.5px; }
-    tbody tr { cursor:pointer; } tbody tr:hover { background:rgba(99,102,241,.14); }
-    .modal { position:fixed; inset:0; background:rgba(6,10,19,.86); display:none; align-items:center; justify-content:center; padding:18px; z-index:70; }
-    .modal.show { display:flex; }
-    .modal-card { width:100%; max-width:520px; background:var(--bg-800); border:1.5px solid #6366f1; border-radius:22px; padding:20px; box-shadow:0 24px 60px rgba(0,0,0,.65); }
-    .modal-head { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; }
-    .audit-badge { display:inline-block; margin-top:10px; padding:6px 12px; border-radius:999px; font-size:.8rem; font-weight:950; }
-    .audit-ok { background:rgba(16,185,129,.2); border:1px solid #34d399; color:#a7f3d0; }
-    .audit-no { background:rgba(239,68,68,.18); border:1px solid #f87171; color:#fecaca; }
-    .card-5x5-head { display:grid; grid-template-columns:repeat(5,1fr); gap:6px; margin-top:14px; }
-    .card-5x5-head div { height:32px; border-radius:8px; display:grid; place-items:center; font-weight:950; }
-    .card-5x5 { display:grid; grid-template-columns:repeat(5,1fr); gap:6px; margin-top:6px; }
-    .c-cell { aspect-ratio:1; border-radius:10px; display:grid; place-items:center; font-weight:950; font-size:1rem; background:var(--bg-950); border:1px solid var(--border); color:#cbd5e1; }
-    .c-cell.hit { background:linear-gradient(135deg,#10b981,#059669); color:#fff; border-color:#6ee7b7; }
-    .c-cell.miss { background:rgba(239,68,68,.16); color:#fca5a5; border-color:rgba(248,113,113,.55); }
-    .c-cell.free { background:rgba(245,158,11,.24); color:#fde68a; border-color:#f59e0b; font-size:.78rem; }
-    .modal-actions { display:flex; flex-wrap:wrap; gap:8px; justify-content:flex-end; margin-top:16px; }
+    .board-row { display:grid; grid-template-columns:42px repeat(15,1fr); gap:5px; }
+    .board-letter { border-radius:8px; display:grid; place-items:center; font-weight:950; font-size:.86rem; height:36px; }
+    .b-b{background:var(--b-col);color:#fff;} .b-i{background:var(--i-col);color:#fff;}
+    .b-n{background:var(--n-col);color:var(--n-txt);} .b-g{background:var(--g-col);color:#fff;}
+    .b-o{background:var(--o-col);color:#0f172a;}
+    .ball-cell {
+      height:36px; border-radius:8px; background:var(--bg-950); border:1px solid var(--border);
+      display:grid; place-items:center; font-size:.82rem; font-weight:900; color:#cbd5e1;
+    }
+    .ball-cell.called { background:linear-gradient(135deg,#16a34a,#15803d); color:#fff; border-color:#86efac; }
+    .ball-cell.last { outline:2px solid #fbbf24; outline-offset:1px; }
+    .lower-grid { display:grid; grid-template-columns:minmax(0,1fr) 310px; gap:16px; align-items:start; }
+    @media (max-width:1100px) { .lower-grid { grid-template-columns:1fr; } }
+    .search-inp {
+      width:100%; padding:10px 12px; border-radius:10px; border:1px solid var(--border);
+      background:var(--bg-950); color:var(--text); font-weight:700; font-size:.86rem; margin-top:10px;
+    }
+    .table-wrap { overflow-x:auto; margin-top:12px; }
+    table { width:100%; border-collapse:collapse; font-size:.84rem; min-width:680px; }
+    th, td { padding:10px 10px; border-bottom:1px solid rgba(36,52,84,.65); text-align:left; vertical-align:middle; }
+    th { font-size:.72rem; color:var(--muted); text-transform:uppercase; letter-spacing:.5px; }
+    tr.player-row { cursor:pointer; }
+    tr.player-row:hover { background:rgba(37,99,235,.14); }
+    tr.player-row.active { background:rgba(245,158,11,.16); }
+
+    /* Mini cartón por fila (derecha de cada jugador) */
+    .row-mini-wrap { display:flex; align-items:center; justify-content:flex-end; gap:8px; }
+    .row-mini-grid {
+      display:grid; grid-template-columns:repeat(5,20px); gap:2px;
+      padding:4px; border-radius:8px; background:var(--bg-950); border:1px solid var(--border);
+    }
+    .row-mini-cell {
+      width:20px; height:20px; border-radius:4px; background:#0f172a; border:1px solid #1e293b;
+      display:grid; place-items:center; font-size:.58rem; font-weight:900; color:#cbd5e1; line-height:1;
+    }
+    .row-mini-cell.hit { background:#16a34a; color:#fff; border-color:#86efac; }
+    .row-mini-cell.free { background:rgba(245,158,11,.28); color:#fde047; border-color:#f59e0b; font-size:.46rem; }
+    .row-mini-hits { font-size:.72rem; font-weight:900; color:#fbbf24; min-width:34px; text-align:right; }
+
+    /* Panel lateral de detalle */
+    .mini-card-box { position:sticky; top:74px; }
+    .mini-head { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px; }
+    .mini-cols { display:grid; grid-template-columns:repeat(5,1fr); gap:5px; margin-bottom:5px; }
+    .mini-cols div { height:26px; border-radius:6px; display:grid; place-items:center; font-size:.78rem; font-weight:950; }
+    .mini-grid { display:grid; grid-template-columns:repeat(5,1fr); gap:5px; }
+    .mini-cell {
+      aspect-ratio:1; border-radius:8px; background:var(--bg-950); border:1px solid var(--border);
+      display:grid; place-items:center; font-size:.86rem; font-weight:950; color:#e2e8f0;
+    }
+    .mini-cell.hit { background:linear-gradient(135deg,#16a34a,#15803d); color:#fff; border-color:#86efac; }
+    .mini-cell.free { background:rgba(245,158,11,.22); color:#fde047; border-color:#f59e0b; font-size:.66rem; }
+    .mini-meta { margin-top:10px; font-size:.78rem; color:var(--muted); display:flex; justify-content:space-between; gap:8px; }
+    .mini-actions { display:flex; gap:8px; margin-top:12px; }
+    .mini-actions .btn { flex:1; justify-content:center; }
   </style>
 </head>
 <body>
   <header class="topbar">
-    <div style="display:flex;align-items:center;flex-wrap:wrap;">
-      <strong id="roomTitle">TABLERO MAESTRO — SALA_1</strong>
-      <span id="connStatus" class="status-dot">● En Línea</span>
+    <div style="display:flex;align-items:center;gap:10px;">
+      <div id="title" style="font-weight:950;">TABLERO MAESTRO — SALA_1</div>
+      <span id="connTxt" style="font-size:.78rem;color:#34d399;font-weight:800;">● En Línea</span>
     </div>
-    <nav class="nav-group">
-      <a class="btn" id="linkTombola" href="./tombola.html?sala=sala_1">🎱 Tómbola</a>
-      <a class="btn" id="linkRuleta" href="./ruleta.html?sala=sala_1">🎡 Ruleta</a>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;">
+      <a class="btn" id="tombolaLink" href="./tombola.html?sala=sala_1">🎱 Tómbola</a>
+      <a class="btn" id="ruletaLink" href="./ruleta.html?sala=sala_1">🎡 Ruleta</a>
       <a class="btn" href="./panel.html">🏠 Salas</a>
-    </nav>
+    </div>
   </header>
 
   <main class="wrap">
-    <div id="claimBar" class="claim-bar">
-      <div>
-        <div style="font-weight:950;">📣 ¡Grito de BINGO pendiente de validación!</div>
-        <div id="claimSummary" style="font-size:.84rem;">--</div>
-      </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <button type="button" class="btn btn-gold" id="openClaimCardBtn">🔍 Ver y Validar Cartón</button>
-        <button type="button" class="btn btn-ok" id="barResumeBtn">▶️ Falso Bingo</button>
-      </div>
-    </div>
-
     <section class="panel">
-      <div class="controls-row">
-        <div class="controls-left">
-          <span>⏱️ Temporizador (2° plano): Segundos:</span>
-          <input type="number" id="timerSecInput" min="1" max="120" value="1" style="width:68px;" />
-          <button type="button" class="btn" data-sec="5">5s</button>
-          <button type="button" class="btn" data-sec="6">6s</button>
-          <button type="button" class="btn" data-sec="10">10s</button>
-          <button type="button" class="btn" id="autoToggleBtn">Auto: OFF</button>
-          <button type="button" class="btn" id="cancelTimerBtn">Cancelar espera</button>
-          <span id="timerModeHint" style="color:#38bdf8;">Manual (10s)</span>
-        </div>
-        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-          <select id="maxCardsSelect">
-            <option value="200">200 Cartones</option>
-            <option value="1000">1000 Cartones</option>
-          </select>
-          <select id="patternSelect">
-            <option value="line">Línea</option>
-            <option value="four_corners">4 Esquinas</option>
-            <option value="x_pattern">Letra X</option>
-            <option value="g_pattern">Letra G</option>
-            <option value="full_card">Cartón Lleno</option>
-          </select>
-          <div class="pattern-box">
-            <div id="patternMini" class="pattern-mini"></div>
-            <div style="font-size:.76rem;line-height:1.2;">
-              <div style="color:var(--muted);font-weight:800;">FIGURA ACTIVA</div>
-              <strong id="patternName">Línea</strong>
-            </div>
-          </div>
+      <div class="ctrl-bar">
+        <span id="timerInfo">● Temporizador (2° plano): Segundos: 1</span>
+        <button type="button" class="btn" data-sec="5">5s</button>
+        <button type="button" class="btn" data-sec="8">8s</button>
+        <button type="button" class="btn" data-sec="10">10s</button>
+        <span id="autoBadge" style="color:var(--muted);">Auto: OFF</span>
+        <select id="maxCardsSel">
+          <option value="200">200 Cartones</option>
+          <option value="1000">1000 Cartones</option>
+        </select>
+        <select id="patternSel">
+          <option value="line">Línea</option>
+          <option value="four_corners">4 Esquinas</option>
+          <option value="x_pattern">Letra X</option>
+          <option value="g_pattern">Letra G</option>
+          <option value="full_card">Cartón Lleno</option>
+        </select>
+        <div id="patternMini" class="pattern-mini"></div>
+        <div style="font-size:.74rem;line-height:1.15;">
+          <div style="color:var(--muted);font-weight:900;">FIGURA ACTIVA</div>
+          <div id="patternText" style="font-weight:950;">Línea</div>
         </div>
       </div>
       <div id="boardGrid" class="board-grid"></div>
     </section>
 
-    <section class="panel">
-      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
-        <h3 style="font-size:1rem;font-weight:950;">Jugadores Inscritos y Cartones (<span id="playersCount">0</span>)</h3>
-        <span style="font-size:.78rem;color:var(--muted);">Haz clic en cualquier fila para abrir y validar su cartón</span>
-      </div>
-      <input type="text" id="searchInput" class="search-inp" placeholder="Buscar por nombre, cédula o cartón..." />
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>Cartón</th><th>Nombre</th><th>Cédula</th><th>Acción</th></tr></thead>
-          <tbody id="playersBody"></tbody>
-        </table>
-      </div>
-    </section>
-  </main>
-
-  <div id="cardModal" class="modal">
-    <div class="modal-card">
-      <div class="modal-head">
-        <div>
-          <div id="modalTitle" style="font-size:1.2rem;font-weight:950;">Cartón #0001</div>
-          <div id="modalSub" style="font-size:.82rem;color:var(--muted);margin-top:2px;">--</div>
-          <div id="modalAuditBadge" class="audit-badge audit-no">--</div>
+    <div class="lower-grid">
+      <section class="panel">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+          <div id="playersTitle" style="font-weight:950;font-size:.96rem;">Jugadores Inscritos y Cartones (0)</div>
+          <span style="font-size:.76rem;color:var(--muted);">Cada fila muestra su mini cartón a la derecha</span>
         </div>
-        <button type="button" class="btn" id="closeModalBtn">✕</button>
-      </div>
-      <div class="card-5x5-head">
-        <div class="col-B">B</div><div class="col-I">I</div><div class="col-N">N</div><div class="col-G">G</div><div class="col-O">O</div>
-      </div>
-      <div id="modalCardGrid" class="card-5x5"></div>
+        <input type="text" id="searchInput" class="search-inp" placeholder="Buscar por nombre, cédula o cartón..." />
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Cartón</th>
+                <th>Nombre</th>
+                <th>Cédula</th>
+                <th style="text-align:right;">Mini Cartón</th>
+                <th>Acción</th>
+              </tr>
+            </thead>
+            <tbody id="playersBody"></tbody>
+          </table>
+        </div>
+      </section>
 
-      <div style="margin-top:10px;font-size:.82rem;color:#fde68a;font-weight:800;">
-        <input type="checkbox" id="modalForceChk" />
-        <label for="modalForceChk">Forzar validación manual bajo responsabilidad del animador</label>
-      </div>
-      <div class="modal-actions">
-        <button type="button" class="btn btn-ok" id="modalResumeBtn">▶️ Falso Bingo / Reanudar</button>
-        <button type="button" class="btn btn-gold" id="modalVerifyBtn" disabled>🏆 Validar y Celebrar BINGO</button>
-      </div>
+      <aside class="panel mini-card-box">
+        <div class="mini-head">
+          <div>
+            <div style="font-size:.68rem;color:#fbbf24;font-weight:900;text-transform:uppercase;">Vista Previa</div>
+            <div id="miniCardTitle" style="font-weight:950;font-size:1rem;">Mini Cartón #----</div>
+          </div>
+          <button type="button" class="btn" id="clearMiniBtn">Limpiar</button>
+        </div>
 
-  
+        <div class="mini-cols">
+          <div class="b-b">B</div><div class="b-i">I</div><div class="b-n">N</div><div class="b-g">G</div><div class="b-o">O</div>
+        </div>
+        <div id="miniGrid" class="mini-grid"></div>
+
+        <div class="mini-meta">
+          <span id="miniPlayerName">Sin selección</span>
+          <span id="miniHitsCount">0/25</span>
+        </div>
+
+        <div class="mini-actions">
+          <button type="button" class="btn btn-gold" id="miniValidateBtn" disabled>Validar cartón</button>
+          <a class="btn btn-primary" id="miniOpenPlayerBtn" href="./index.html?sala=sala_1" target="_blank" rel="noopener">Abrir</a>
+        </div>
+      </aside>
     </div>
-  </div>
+  </main>
 
   <script>
     const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwkLYJV-NZ5VafYKbSxfYvE_Da4dRvB-cTZGlTHHZOto5SIZpppM59rKXvwXacmBXrM/exec";
-    const HOST_ID_KEY = "bingo_glasas_host_id_v1";
-    const TIMER_SEC_KEY = "bingo_glasas_timer_sec_v1";
-    const TIMER_AUTO_KEY = "bingo_glasas_timer_auto_v1";
-    const TIMER_CANCEL_KEY = "bingo_glasas_timer_cancel_v1";
     const ROOMS = ["sala_1","sala_2","sala_3","sala_4","sala_5","sala_6","sala_7","sala_8","sala_9","sala_10"];
     const paramSala = (new URLSearchParams(location.search).get("sala") || "sala_1").toLowerCase();
     const sala = ROOMS.includes(paramSala) ? paramSala : "sala_1";
-    const hostId = localStorage.getItem(HOST_ID_KEY) || "";
 
-    const PATTERNS = {
-      line: { label: "Línea", cells: new Set(["0,0","0,1","0,2","0,3","0,4"]) },
-      four_corners: { label: "4 Esquinas", cells: new Set(["0,0","0,4","4,0","4,4"]) },
-      x_pattern: { label: "Letra X", cells: new Set(["0,0","1,1","2,2","3,3","4,4","0,4","1,3","3,1","4,0"]) },
-      g_pattern: { label: "Letra G", cells: new Set(["0,0","0,1","0,2","0,3","0,4","1,0","2,0","3,0","4,0","4,1","4,2","4,3","4,4","2,2","2,3","2,4","3,4"]) },
-      full_card: { label: "Cartón Lleno", cells: null }
+    document.getElementById("title").textContent = "TABLERO MAESTRO — " + sala.toUpperCase();
+    document.getElementById("tombolaLink").href = "./tombola.html?sala=" + sala;
+    document.getElementById("ruletaLink").href = "./ruleta.html?sala=" + sala;
+    document.getElementById("miniOpenPlayerBtn").href = "./index.html?sala=" + sala;
+
+    const PATTERN_NAMES = {
+      line: "Línea",
+      four_corners: "4 Esquinas",
+      x_pattern: "Letra X",
+      g_pattern: "Letra G",
+      full_card: "Cartón Lleno"
+    };
+    const PATTERN_MASKS = {
+      line: [1,1,1,1,1, 0,0,0,0,0, 0,0,0,0,0, 0,0,0,0,0, 0,0,0,0,0],
+      four_corners: [1,0,0,0,1, 0,0,0,0,0, 0,0,0,0,0, 0,0,0,0,0, 1,0,0,0,1],
+      x_pattern: [1,0,0,0,1, 0,1,0,1,0, 0,0,1,0,0, 0,1,0,1,0, 1,0,0,0,1],
+      g_pattern: [1,1,1,1,1, 1,0,0,0,0, 1,0,1,1,1, 1,0,0,0,1, 1,1,1,1,1],
+      full_card: Array(25).fill(1)
     };
 
-    document.getElementById("roomTitle").textContent = "TABLERO MAESTRO — " + sala.toUpperCase();
-    document.getElementById("linkTombola").href = "./tombola.html?sala=" + sala;
-    document.getElementById("linkRuleta").href = "./ruleta.html?sala=" + sala;
-
-    let state = { gameId: "", called: [], pattern: "line", maxCards: 200, gamePausedByWinner: null, verifiedWinner: null };
+    let state = { called: [], pattern: "line", maxCards: 200, gamePausedByWinner: null, verifiedWinner: null };
     let assignments = {};
-    let inspectedCard = null;
-    let syncInFlight = false;
+    let selectedCardNum = null;
 
-    function setConn(txt, color) {
-      const st = document.getElementById("connStatus");
-      st.textContent = txt; st.style.color = color;
-    }
     function pad4(n) { return String(n).padStart(4, "0"); }
+
     function mulberry32(seed) {
       let a = seed >>> 0;
-      return function() { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+      return function() {
+        a |= 0; a = (a + 0x6d2b79f5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
     }
+
     function generateCard(cardNum) {
-      const rand = mulberry32(Number(cardNum) * 7919 + 104729);
+      const rand = mulberry32(cardNum * 7919 + 104729);
       const ranges = [[1,15],[16,30],[31,45],[46,60],[61,75]];
       const cols = ranges.map(rg => {
-        const pool = []; for (let i = rg[0]; i <= rg[1]; i++) pool.push(i);
-        for (let j = pool.length - 1; j > 0; j--) { const k = Math.floor(rand() * (j + 1)); const t = pool[j]; pool[j] = pool[k]; pool[k] = t; }
+        const pool = [];
+        for (let i = rg[0]; i <= rg[1]; i++) pool.push(i);
+        for (let j = pool.length - 1; j > 0; j--) {
+          const k = Math.floor(rand() * (j + 1));
+          const tmp = pool[j]; pool[j] = pool[k]; pool[k] = tmp;
+        }
         return pool.slice(0, 5);
       });
       const grid = [];
-      for (let r = 0; r < 5; r++) { const row = []; for (let c = 0; c < 5; c++) row.push(r === 2 && c === 2 ? "FREE" : cols[c][r]); grid.push(row); }
+      for (let r = 0; r < 5; r++) {
+        const row = [];
+        for (let c = 0; c < 5; c++) row.push(r === 2 && c === 2 ? "FREE" : cols[c][r]);
+        grid.push(row);
+      }
       return grid;
     }
-    function evaluateCard(cardNum, calledArr, patternKey) {
+
+    function buildRowMiniHtml(cardNum, calledSet) {
       const grid = generateCard(cardNum);
-      const calledSet = new Set((calledArr || []).map(Number));
-      const hit = grid.map((row, r) => row.map((val, c) => (r === 2 && c === 2) || calledSet.has(Number(val))));
-      const allTrue = coords => coords.every(([r,c]) => hit[r][c]);
-      let valid = false;
-      if (patternKey === "four_corners") valid = allTrue([[0,0],[0,4],[4,0],[4,4]]);
-      else if (patternKey === "x_pattern") valid = allTrue([[0,0],[1,1],[2,2],[3,3],[4,4],[0,4],[1,3],[3,1],[4,0]]);
-      else if (patternKey === "g_pattern") valid = allTrue([[0,0],[0,1],[0,2],[0,3],[0,4],[1,0],[2,0],[3,0],[4,0],[4,1],[4,2],[4,3],[4,4],[2,2],[2,3],[2,4],[3,4]]);
-      else if (patternKey === "full_card") valid = hit.every(row => row.every(Boolean));
-      else {
-        const rowsOk = hit.some(row => row.every(Boolean));
-        const colsOk = [0,1,2,3,4].some(c => [0,1,2,3,4].every(r => hit[r][c]));
-        const d1Ok = [0,1,2,3,4].every(i => hit[i][i]);
-        const d2Ok = [0,1,2,3,4].every(i => hit[i][4-i]);
-        valid = rowsOk || colsOk || d1Ok || d2Ok;
-      }
-      return { valid, grid, hit };
-    }
-    function renderPatternMini(patternKey) {
-      const p = PATTERNS[patternKey] || PATTERNS.line;
-      document.getElementById("patternName").textContent = p.label;
-      let html = "";
-      for (let r = 0; r < 5; r++) for (let c = 0; c < 5; c++) {
-        if (r === 2 && c === 2) html += `<span class="free"></span>`;
-        else if (!p.cells || p.cells.has(r + "," + c)) html += `<span class="on"></span>`;
-        else html += `<span></span>`;
-      }
-      document.getElementById("patternMini").innerHTML = html;
-    }
-    function renderBoard() {
-      const calledSet = new Set((state.called || []).map(Number));
-      const cols = [["B",1],["I",16],["N",31],["G",46],["O",61]];
-      let html = "";
-      for (const [L, start] of cols) {
-        html += `<div class="board-row"><div class="letter-cell col-${L}">${L}</div>`;
-        for (let i = 0; i < 15; i++) { const n = start + i; html += `<div class="num-cell ${calledSet.has(n) ? "called" : ""}">${n}</div>`; }
-        html += `</div>`;
-      }
-      document.getElementById("boardGrid").innerHTML = html;
-    }
-    function renderPlayers() {
-      const q = document.getElementById("searchInput").value.trim().toLowerCase();
-      const entries = Object.entries(assignments || {})
-        .map(([num, info]) => ({ num: Number(num), name: (info && info.name) || "", cedula: (info && info.cedula) || "" }))
-        .sort((a, b) => a.num - b.num)
-        .filter(item => !q || pad4(item.num).includes(q) || String(item.num).includes(q) || item.name.toLowerCase().includes(q) || item.cedula.toLowerCase().includes(q));
-      document.getElementById("playersCount").textContent = entries.length;
-      const tbody = document.getElementById("playersBody");
-      if (!entries.length) { tbody.innerHTML = `<tr><td colspan="4" style="color:var(--muted);">No hay jugadores inscritos que coincidan.</td></tr>`; return; }
-      tbody.innerHTML = entries.map(item => `
-        <tr data-card="${item.num}"><td><strong>#${pad4(item.num)}</strong></td><td>${item.name}</td><td>${item.cedula}</td><td><button type="button" class="btn">Validar cartón</button></td></tr>
-      `).join("");
-      tbody.querySelectorAll("tr[data-card]").forEach(tr => tr.addEventListener("click", () => openCardModal(Number(tr.getAttribute("data-card")))));
-    }
-    function openCardModal(cardNum) {
-      const info = (assignments && assignments[String(cardNum)]) || {};
-      inspectedCard = { cardNum: Number(cardNum), playerName: info.name || "Jugador", cedula: info.cedula || "--" };
-      const res = evaluateCard(cardNum, state.called || [], state.pattern || "line");
-      document.getElementById("modalTitle").textContent = `Cartón #${pad4(cardNum)}`;
-      document.getElementById("modalSub").textContent = `${inspectedCard.playerName} · CC: ${inspectedCard.cedula} · Balotas cantadas: ${(state.called || []).length}`;
-      const badge = document.getElementById("modalAuditBadge");
-      badge.className = "audit-badge " + (res.valid ? "audit-ok" : "audit-no");
-      badge.textContent = res.valid ? `✅ CUMPLE ${PATTERNS[state.pattern]?.label || "Línea"}` : `❌ NO COMPLETA ${PATTERNS[state.pattern]?.label || "Línea"}`;
-      let html = "";
-      for (let r = 0; r < 5; r++) for (let c = 0; c < 5; c++) {
-        const val = res.grid[r][c];
-        if (val === "FREE") html += `<div class="c-cell free">★ LIBRE</div>`;
-        else html += `<div class="c-cell ${res.hit[r][c] ? "hit" : "miss"}">${val}</div>`;
-      }
-      document.getElementById("modalCardGrid").innerHTML = html;
-      document.getElementById("cardModal").classList.add("show");
-    }
-    function renderClaimBar() {
-      const claim = state.gamePausedByWinner;
-      const bar = document.getElementById("claimBar");
-      if (!claim) { bar.classList.remove("show"); return; }
-      const cardTxt = claim.cardNum ? `#${pad4(claim.cardNum)}` : "--";
-      document.getElementById("claimSummary").textContent = `${claim.playerName || "Jugador"} · Cartón ${cardTxt} · CC ${claim.cedula || "--"}`;
-      bar.classList.add("show");
-    }
-    function postApi(payload) {
-      return new Promise((resolve, reject) => {
-        const xhr = new XMLHttpRequest();
-        xhr.open("POST", APPS_SCRIPT_URL, true);
-        xhr.timeout = 15000;
-        xhr.setRequestHeader("Content-Type", "text/plain;charset=utf-8");
-        xhr.onload = () => { try { resolve(JSON.parse(xhr.responseText || "{}")); } catch (e) { reject(e); } };
-        xhr.onerror = reject; xhr.ontimeout = reject;
-        xhr.send(JSON.stringify(Object.assign({ sala, hostId }, payload)));
-      });
-    }
-    function sync() {
-      if (syncInFlight) return;
-      syncInFlight = true;
-      const xhr = new XMLHttpRequest();
-      xhr.open("GET", `${APPS_SCRIPT_URL}?sala=${encodeURIComponent(sala)}&summary=0&_t=${Date.now()}`, true);
-      xhr.timeout = 8000;
-      xhr.onload = () => {
-        syncInFlight = false;
-        if (xhr.status < 200 || xhr.status >= 300) { setConn("● HTTP " + xhr.status, "#f87171"); return; }
-        try {
-          const d = JSON.parse(xhr.responseText || "{}");
-          if (!d || d.ok === false) { setConn("● Error API", "#f87171"); return; }
-          if (d.state) {
-            state = Object.assign({}, state, d.state);
-            document.getElementById("maxCardsSelect").value = String(state.maxCards || 200);
-            document.getElementById("patternSelect").value = state.pattern || "line";
-            renderPatternMini(state.pattern || "line");
-            renderBoard(); renderClaimBar();
+      let hits = 1;
+      let cells = "";
+      for (let r = 0; r < 5; r++) {
+        for (let c = 0; c < 5; c++) {
+          const val = grid[r][c];
+          if (val === "FREE") {
+            cells += `<div class="row-mini-cell free">★</div>`;
+          } else {
+            const isHit = calledSet.has(Number(val));
+            if (isHit) hits++;
+            cells += `<div class="row-mini-cell ${isHit ? "hit" : ""}">${val}</div>`;
           }
-          assignments = (d && d.assignments) || {};
-          renderPlayers();
-          setConn("● En Línea", "#34d399");
-        } catch (e) { setConn("● Respuesta no-JSON", "#fbbf24"); }
-      };
-      xhr.ontimeout = () => { syncInFlight = false; setConn("● Timeout (8s)", "#fcd34d"); };
-      xhr.onerror = () => { syncInFlight = false; setConn("● Error de red", "#f87171"); };
-      xhr.send();
+        }
+      }
+      return `<div class="row-mini-wrap"><div class="row-mini-grid">${cells}</div><span class="row-mini-hits">${hits}/25</span></div>`;
     }
 
-    document.getElementById("searchInput").addEventListener("input", renderPlayers);
-    document.getElementById("closeModalBtn").addEventListener("click", () => document.getElementById("cardModal").classList.remove("show"));
-    document.getElementById("openClaimCardBtn").addEventListener("click", () => { const c = state.gamePausedByWinner; if (c && c.cardNum) openCardModal(Number(c.cardNum)); });
-    document.getElementById("modalVerifyBtn").addEventListener("click", async () => {
-      if (!inspectedCard) return;
-      const called = state.called || [];
-      await postApi({ action: "verifyWinner", winner: { playerName: inspectedCard.playerName, cedula: inspectedCard.cedula, cardNum: inspectedCard.cardNum, winningBall: called[called.length - 1] || 0, turn: called.length } });
-      document.getElementById("cardModal").classList.remove("show"); sync();
-    });
-    async function resumeRoom() { await postApi({ action: "resumeGame" }); document.getElementById("cardModal").classList.remove("show"); sync(); }
-    document.getElementById("modalResumeBtn").addEventListener("click", resumeRoom);
-    document.getElementById("barResumeBtn").addEventListener("click", resumeRoom);
-    document.getElementById("patternSelect").addEventListener("change", async (e) => {
-      state.pattern = e.target.value; renderPatternMini(state.pattern);
-      await postApi({ action: "setState", expectedGameId: state.gameId, state: { gameId: state.gameId, available: state.available, called: state.called, pattern: state.pattern, maxCards: state.maxCards } });
-    });
-    document.getElementById("maxCardsSelect").addEventListener("change", async (e) => {
-      state.maxCards = Number(e.target.value) === 1000 ? 1000 : 200;
-      await postApi({ action: "setState", expectedGameId: state.gameId, state: { gameId: state.gameId, available: state.available, called: state.called, pattern: state.pattern, maxCards: state.maxCards } });
-    });
-    
-    function updateModalVerifyBtn() {
-  if (!inspectedCard) return;
-  const res = evaluateCard(inspectedCard.cardNum, state.called || [], state.pattern || "line");
-  const chk = document.getElementById("modalForceChk");
-  const btn = document.getElementById("modalVerifyBtn");
-  const allowed = Boolean(res.valid || (chk && chk.checked));
-  btn.disabled = !allowed;
-  btn.style.opacity = allowed ? "1" : ".45";
-  btn.style.pointerEvents = allowed ? "auto" : "none";
-   }
-      document.getElementById("modalForceChk").addEventListener("change", updateModalVerifyBtn);
-      document.getElementById("modalVerifyBtn").addEventListener("click", async ()=>{
-        if(!inspectedCard) return;
-        const evalRes = evaluateCard(inspectedCard.cardNum, state.called||[], state.pattern||"line");
-        if(!evalRes.valid && !document.getElementById("modalForceChk").checked) return alert("El cartón no cumple la figura activa.");
-        if(!confirm(`¿Confirmar BINGO para ${inspectedCard.playerName} (Cartón #${pad4(inspectedCard.cardNum)})?`)) return;
-        const called = state.called || [];
-        await postApi({ action:"verifyWinner", winner:{ playerName:inspectedCard.playerName, cedula:inspectedCard.cedula, cardNum:inspectedCard.cardNum, winningBall:called[called.length-1]||0, turn:called.length } });
-        document.getElementById("cardModal").classList.remove("show"); sync();
-      });
-        
-    
-    function syncTimerUI() {
-      const sec = Math.max(1, Math.min(120, Number(document.getElementById("timerSecInput").value) || 10));
-      const auto = localStorage.getItem(`${TIMER_AUTO_KEY}_${sala}`) === "1";
-      localStorage.setItem(`${TIMER_SEC_KEY}_${sala}`, String(sec));
-      document.getElementById("autoToggleBtn").textContent = auto ? "Auto: ON" : "Auto: OFF";
-      document.getElementById("timerModeHint").textContent = auto ? `Auto (${sec}s)` : `Manual (${sec}s)`;
+    function renderPatternMini() {
+      const mask = PATTERN_MASKS[state.pattern] || PATTERN_MASKS.line;
+      document.getElementById("patternMini").innerHTML = mask.map(v => `<span class="${v ? "on" : ""}"></span>`).join("");
+      document.getElementById("patternText").textContent = PATTERN_NAMES[state.pattern] || "Línea";
+      document.getElementById("patternSel").value = state.pattern || "line";
+      document.getElementById("maxCardsSel").value = String(state.maxCards || 200);
     }
-    document.querySelectorAll("button[data-sec]").forEach(btn => btn.addEventListener("click", () => { document.getElementById("timerSecInput").value = btn.getAttribute("data-sec"); syncTimerUI(); }));
-    document.getElementById("timerSecInput").addEventListener("change", syncTimerUI);
-    document.getElementById("autoToggleBtn").addEventListener("click", () => {
-      const cur = localStorage.getItem(`${TIMER_AUTO_KEY}_${sala}`) === "1";
-      localStorage.setItem(`${TIMER_AUTO_KEY}_${sala}`, cur ? "0" : "1"); syncTimerUI();
+
+    function renderBoard() {
+      const called = Array.isArray(state.called) ? state.called.map(Number) : [];
+      const calledSet = new Set(called);
+      const lastBall = called.length ? called[called.length - 1] : null;
+      const rows = [
+        { letter: "B", cls: "b-b", start: 1 },
+        { letter: "I", cls: "b-i", start: 16 },
+        { letter: "N", cls: "b-n", start: 31 },
+        { letter: "G", cls: "b-g", start: 46 },
+        { letter: "O", cls: "b-o", start: 61 }
+      ];
+      document.getElementById("boardGrid").innerHTML = rows.map(r => {
+        let cells = `<div class="board-letter ${r.cls}">${r.letter}</div>`;
+        for (let n = r.start; n < r.start + 15; n++) {
+          const isCalled = calledSet.has(n);
+          const isLast = n === lastBall;
+          cells += `<div class="ball-cell ${isCalled ? "called" : ""} ${isLast ? "last" : ""}">${n}</div>`;
+        }
+        return `<div class="board-row">${cells}</div>`;
+      }).join("");
+    }
+
+    function renderMiniCard() {
+      const gridEl = document.getElementById("miniGrid");
+      const titleEl = document.getElementById("miniCardTitle");
+      const nameEl = document.getElementById("miniPlayerName");
+      const hitsEl = document.getElementById("miniHitsCount");
+      const valBtn = document.getElementById("miniValidateBtn");
+
+      if (!selectedCardNum) {
+        titleEl.textContent = "Mini Cartón #----";
+        nameEl.textContent = "Sin selección";
+        hitsEl.textContent = "0/25";
+        valBtn.disabled = true;
+        gridEl.innerHTML = Array.from({ length: 25 }, () => `<div class="mini-cell">·</div>`).join("");
+        return;
+      }
+
+      const info = assignments[String(selectedCardNum)] || {};
+      const calledSet = new Set((state.called || []).map(Number));
+      const grid = generateCard(selectedCardNum);
+      let hits = 1;
+      let html = "";
+
+      for (let r = 0; r < 5; r++) {
+        for (let c = 0; c < 5; c++) {
+          const val = grid[r][c];
+          if (val === "FREE") {
+            html += `<div class="mini-cell free">LIBRE</div>`;
+          } else {
+            const isHit = calledSet.has(Number(val));
+            if (isHit) hits++;
+            html += `<div class="mini-cell ${isHit ? "hit" : ""}">${val}</div>`;
+          }
+        }
+      }
+
+      gridEl.innerHTML = html;
+      titleEl.textContent = `Mini Cartón #${pad4(selectedCardNum)}`;
+      nameEl.textContent = `${info.name || "Jugador"} · CC ${info.cedula || "--"}`;
+      hitsEl.textContent = `${hits}/25`;
+      valBtn.disabled = false;
+    }
+
+    function renderPlayersTable() {
+      const q = (document.getElementById("searchInput").value || "").trim().toLowerCase();
+      const calledSet = new Set((state.called || []).map(Number));
+      const entries = Object.entries(assignments || {})
+        .map(([cardNum, info]) => ({ cardNum: Number(cardNum), ...(info || {}) }))
+        .sort((a, b) => a.cardNum - b.cardNum)
+        .filter(p => !q ||
+          pad4(p.cardNum).includes(q) ||
+          String(p.cardNum).includes(q) ||
+          String(p.name || "").toLowerCase().includes(q) ||
+          String(p.cedula || "").toLowerCase().includes(q)
+        );
+
+      document.getElementById("playersTitle").textContent = `Jugadores Inscritos y Cartones (${Object.keys(assignments || {}).length})`;
+      const tbody = document.getElementById("playersBody");
+      if (!entries.length) {
+        tbody.innerHTML = `<tr><td colspan="5" style="color:var(--muted);text-align:center;">Sin jugadores inscritos</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = entries.map(p => {
+        const active = Number(selectedCardNum) === Number(p.cardNum);
+        return `
+          <tr class="player-row ${active ? "active" : ""}" data-card="${p.cardNum}">
+            <td style="font-weight:950;">#${pad4(p.cardNum)}</td>
+            <td>${p.name || "--"}</td>
+            <td>${p.cedula || "--"}</td>
+            <td>${buildRowMiniHtml(p.cardNum, calledSet)}</td>
+            <td><button type="button" class="btn validate-btn" data-card="${p.cardNum}">Validar cartón</button></td>
+          </tr>
+        `;
+      }).join("");
+
+      tbody.querySelectorAll("tr.player-row").forEach(tr => {
+        tr.addEventListener("click", () => {
+          selectedCardNum = Number(tr.getAttribute("data-card"));
+          renderPlayersTable();
+          renderMiniCard();
+        });
+      });
+
+      tbody.querySelectorAll("button.validate-btn").forEach(btn => {
+        btn.addEventListener("click", async (ev) => {
+          ev.stopPropagation();
+          const cardNum = Number(btn.getAttribute("data-card"));
+          selectedCardNum = cardNum;
+          renderPlayersTable();
+          renderMiniCard();
+          await validateSelectedCard();
+        });
+      });
+    }
+
+    async function validateSelectedCard() {
+      if (!selectedCardNum) return;
+      const info = assignments[String(selectedCardNum)] || {};
+      const called = Array.isArray(state.called) ? state.called : [];
+      const res = await fetch(APPS_SCRIPT_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({
+          action: "verifyWinner",
+          sala,
+          winner: {
+            playerName: info.name || "Ganador",
+            cedula: info.cedula || "",
+            cardNum: selectedCardNum,
+            winningBall: called.length ? called[called.length - 1] : 0,
+            turn: called.length
+          }
+        })
+      });
+      const d = await res.json();
+      if (d && d.ok) {
+        alert(`Cartón #${pad4(selectedCardNum)} (${info.name || "Ganador"}) validado como ganador en ${sala.toUpperCase()}.`);
+        await syncBoard();
+      }
+    }
+
+    async function syncBoard() {
+      try {
+        const r = await fetch(`${APPS_SCRIPT_URL}?sala=${encodeURIComponent(sala)}&summary=0&_t=${Date.now()}`, { cache: "no-store" });
+        const d = await r.json();
+        if (d && d.state) state = Object.assign({}, state, d.state);
+        assignments = d.assignments || d.registry || {};
+        document.getElementById("connTxt").textContent = "● En Línea";
+        document.getElementById("connTxt").style.color = "#34d399";
+      } catch (e) {
+        document.getElementById("connTxt").textContent = "● Reconectando";
+        document.getElementById("connTxt").style.color = "#fbbf24";
+      }
+      renderPatternMini();
+      renderBoard();
+      renderPlayersTable();
+      renderMiniCard();
+    }
+
+    document.getElementById("searchInput").addEventListener("input", renderPlayersTable);
+    document.getElementById("clearMiniBtn").addEventListener("click", () => {
+      selectedCardNum = null;
+      renderPlayersTable();
+      renderMiniCard();
     });
-    document.getElementById("cancelTimerBtn").addEventListener("click", () => {
-      localStorage.setItem(`${TIMER_AUTO_KEY}_${sala}`, "0");
-      localStorage.setItem(`${TIMER_CANCEL_KEY}_${sala}`, String(Date.now())); syncTimerUI();
+    document.getElementById("miniValidateBtn").addEventListener("click", validateSelectedCard);
+    document.querySelectorAll("button[data-sec]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.getElementById("timerInfo").textContent = `● Temporizador (2° plano): Segundos: ${btn.getAttribute("data-sec")}`;
+      });
     });
-    syncTimerUI(); renderPatternMini("line"); sync(); setInterval(sync, 4000);
+
+    syncBoard();
+    setInterval(syncBoard, 3500);
   </script>
 </body>
 </html>
