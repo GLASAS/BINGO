@@ -128,11 +128,13 @@
         const r = await fetch(`${APPS_SCRIPT_URL}?sala=${encodeURIComponent(sala)}&summary=0&_t=${Date.now()}`, { cache: "no-store" });
         const d = await r.json();
         const assign = d.assignments || d.registry || {};
-        participants = Object.entries(assign).map(([cardNum, info]) => ({
-          cardNum: Number(cardNum),
-          name: (info && info.name) || "Jugador",
-          cedula: (info && info.cedula) || ""
-        }));
+        participants = Object.entries(assign)
+          .map(([cardNum, info]) => ({
+            cardNum: Number(cardNum),
+            name: (info && info.name) || "Jugador",
+            cedula: (info && info.cedula) || ""
+          }))
+          .sort((a, b) => a.cardNum - b.cardNum);
         if (d.roulette) {
           liveActive = d.roulette.active === true;
           if (typeof d.roulette.rotation === "number") {
