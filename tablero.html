@@ -113,6 +113,7 @@
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:8px;">
       <button type="button" class="btn" id="refreshBtn">↻ Actualizar</button>
+      <a class="btn btn-primary" id="playersTabLink" href="./jugadores.html?sala=sala_1" target="_blank" rel="noopener">👥 Inscritos y Validar</a>
       <a class="btn" id="tombolaLink" href="./tombola.html?sala=sala_1">🎱 Tómbola</a>
       <a class="btn" id="ruletaLink" href="./ruleta.html?sala=sala_1">🎡 Ruleta</a>
       <a class="btn" href="./panel.html">🏠 Salas</a>
@@ -146,54 +147,6 @@
       </div>
       <div id="boardGrid" class="board-grid"></div>
     </section>
-
-    <div class="lower-grid">
-      <section class="panel">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-          <div id="playersTitle" style="font-weight:950;font-size:.96rem;">Inscritos y Cartones (0)</div>
-          <span style="font-size:.74rem;color:var(--muted);">Haz clic en una fila para ver detalle · Libre no cuenta (/24)</span>
-        </div>
-        <input type="text" id="searchInput" class="search-inp" placeholder="Buscar por nombre, cédula o cartón..." />
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Cartón</th>
-                <th>Nombre</th>
-                <th>Cédula</th>
-                <th style="text-align:right;">Mini</th>
-              </tr>
-            </thead>
-            <tbody id="playersBody"></tbody>
-          </table>
-        </div>
-      </section>
-
-      <aside class="panel mini-card-box">
-        <div class="mini-head">
-          <div>
-            <div style="font-size:.66rem;color:#fbbf24;font-weight:900;text-transform:uppercase;">Vista Previa</div>
-            <div id="miniCardTitle" style="font-weight:950;font-size:.96rem;">Mini Cartón #----</div>
-          </div>
-          <button type="button" class="btn" id="clearMiniBtn">Limpiar</button>
-        </div>
-
-        <div class="mini-cols">
-          <div class="b-b">B</div><div class="b-i">I</div><div class="b-n">N</div><div class="b-g">G</div><div class="b-o">O</div>
-        </div>
-        <div id="miniGrid" class="mini-grid"></div>
-
-        <div class="mini-meta">
-          <span id="miniPlayerName">Sin selección</span>
-          <span id="miniHitsCount">0/24</span>
-        </div>
-        <div id="miniVerdict" class="mini-verdict">Selecciona un cartón para verificar la figura</div>
-
-        <div class="mini-actions">
-          <a class="btn btn-primary" id="miniOpenPlayerBtn" href="./index.html?sala=sala_1" target="_blank" rel="noopener">Abrir</a>
-        </div>
-      </aside>
-    </div>
   </main>
 
   <script>
@@ -204,9 +157,9 @@
     const PREF_KEY = "bingo_tablero_pref_" + sala;
 
     document.getElementById("title").textContent = "TABLERO MAESTRO — " + sala.toUpperCase();
+    document.getElementById("playersTabLink").href = "./jugadores.html?sala=" + sala;
     document.getElementById("tombolaLink").href = "./tombola.html?sala=" + sala;
     document.getElementById("ruletaLink").href = "./ruleta.html?sala=" + sala;
-    document.getElementById("miniOpenPlayerBtn").href = "./index.html?sala=" + sala;
 
     const PATTERN_ALIAS = {
       line: "line", linea: "line",
@@ -436,6 +389,7 @@
       const nameEl = document.getElementById("miniPlayerName");
       const hitsEl = document.getElementById("miniHitsCount");
       const verdictEl = document.getElementById("miniVerdict");
+      if (!gridEl || !titleEl || !nameEl || !hitsEl || !verdictEl) return;
 
       if (!selectedCardNum) {
         titleEl.textContent = "Mini Cartón #----";
@@ -480,7 +434,12 @@
     }
 
     function renderPlayersTable() {
-      const q = (document.getElementById("searchInput").value || "").trim().toLowerCase();
+      const searchEl = document.getElementById("searchInput");
+      const titleEl = document.getElementById("playersTitle");
+      const tbody = document.getElementById("playersBody");
+      if (!searchEl || !titleEl || !tbody) return;
+
+      const q = (searchEl.value || "").trim().toLowerCase();
       const calledSet = new Set((state.called || []).map(Number));
       const entries = Object.entries(assignments || {})
         .map(([cardNum, info]) => ({ cardNum: Number(cardNum), ...(info || {}) }))
@@ -492,8 +451,7 @@
           String(p.cedula || "").toLowerCase().includes(q)
         );
 
-      document.getElementById("playersTitle").textContent = `Inscritos y Cartones (${Object.keys(assignments || {}).length})`;
-      const tbody = document.getElementById("playersBody");
+      titleEl.textContent = `Inscritos y Cartones (${Object.keys(assignments || {}).length})`;
       if (!entries.length) {
         tbody.innerHTML = `<tr><td colspan="4" style="color:var(--muted);text-align:center;">Sin registros</td></tr>`;
         return;
@@ -634,8 +592,8 @@
     });
 
     document.getElementById("refreshBtn").addEventListener("click", syncBoard);
-    document.getElementById("searchInput").addEventListener("input", renderPlayersTable);
-    document.getElementById("clearMiniBtn").addEventListener("click", () => {
+    document.getElementById("searchInput")?.addEventListener("input", renderPlayersTable);
+    document.getElementById("clearMiniBtn")?.addEventListener("click", () => {
       selectedCardNum = null;
       renderPlayersTable();
       renderMiniCard();
