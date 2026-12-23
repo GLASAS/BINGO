@@ -140,8 +140,11 @@
     const hostId = localStorage.getItem(HOST_ID_KEY) || "";
     const PATTERNS = { line:"Línea", four_corners:"4 Esquinas", x_pattern:"Letra X", g_pattern:"Letra G", full_card:"Cartón Lleno" };
     const playersTabLink = document.getElementById("playersTabLink");
-    if (playersTabLink) playersTabLink.href = "./jugadores.html?sala=" + sala;
-
+      if (playersTabLink) {
+        playersTabLink.href = "./jugadores.html?sala=" + sala;
+        playersTabLink.removeAttribute("target");
+        playersTabLink.removeAttribute("rel");
+      }
     document.getElementById("roomTitle").firstChild.textContent = "🎱 TÓMBOLA — " + sala.toUpperCase() + " ";
     document.getElementById("toTableroLink").href = "./tablero.html?sala=" + sala;
     document.getElementById("toRuletaLink").href = "./ruleta.html?sala=" + sala;
