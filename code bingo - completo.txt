@@ -1,0 +1,545 @@
+/**https://script.google.com/macros/s/AKfycbw5Nxbj277vvv1v6XyS4fQWCA7bNnvFNC1ykBX9YuzWdMEo02LNzRFbnzjGu74rHLS5/exec
+
+/**
+ * Bingo Maestro 75 — Backend Google Apps Script (Completo y Validado)
+ * - Todas las salas inician y permanecen CERRADAS (roomOpen: false) hasta abrirse.
+ * - 1 cédula = 1 cartón fijo por gameId (actualizar nombre no cambia el cartón).
+ * - Soporta setPattern, setMaxCards, setTimer y claimBingo (raíz o anidado).
+ * - Mensajes/Premios (MSG_<sala>) y Ruleta sincronizada en vivo (room.state.roulette).
+ */
+
+const ROOMS = [
+  "sala_1","sala_2","sala_3","sala_4","sala_5",
+  "sala_6","sala_7","sala_8","sala_9","sala_10"
+];
+const ENFORCE_ONE_CARD_PER_DEVICE = false;
+
+const PATTERN_ALIAS = {
+  line: "line", linea: "line",
+  four_corners: "four_corners", corners: "four_corners", cuatro_esquinas: "four_corners",
+  x_pattern: "x_pattern", x: "x_pattern", letra_x: "x_pattern",
+  g_pattern: "g_pattern", g: "g_pattern", letra_g: "g_pattern",
+  full_card: "full_card", full: "full_card", carton_lleno: "full_card"
+};
+
+function normalizePattern(p) {
+  const k = String(p || "line").trim().toLowerCase().replace(/\s+/g, "_");
+  return PATTERN_ALIAS[k] || "line";
+}
+
+function jsonOut(obj) {
+  return ContentService
+    .createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function normSala(s) {
+  const v = String(s || "sala_1").toLowerCase().trim();
+  return ROOMS.indexOf(v) >= 0 ? v : "sala_1";
+}
+
+function normCedula(v) {
+  return String(v || "").replace(/\D+/g, "").trim() || String(v || "").trim();
+}
+
+function getProps() {
+  return PropertiesService.getScriptProperties();
+}
+
+function getCache() {
+  return CacheService.getScriptCache();
+}
+
+function defaultRoulette() {
+  return {
+    active: false,
+    spinning: false,
+    roundId: "",
+    rotation: 0,
+    durationMs: 4200,
+    participants: [],
+    winner: null,
+    updatedAt: 0
+  };
+}
+
+function defaultState(sala) {
+  const avail = [];
+  for (let i = 1; i <= 75; i++) avail.push(i);
+  return {
+    gameId: "game_" + sala + "_" + Date.now(),
+    roomOpen: false,
+    available: avail,
+    called: [],
+    pattern: "line",
+    maxCards: 200,
+    timerSec: 10,
+    gamePausedByWinner: null,
+    verifiedWinner: null,
+    roulette: defaultRoulette()
+  };
+}
+
+function clearRoomCache(sala) {
+  try {
+    const cache = getCache();
+    if (sala) cache.remove("ROOM_" + sala);
+    cache.remove("ROOMS_SUMMARY");
+  } catch (e) {}
+}
+
+function readMessages(sala) {
+  const props = getProps();
+  const raw = props.getProperty("MSG_" + sala);
+  if (!raw) return [];
+  try {
+    const arr = JSON.parse(raw);
+    return Array.isArray(arr) ? arr : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function saveMessages(sala, list) {
+  const props = getProps();
+  const trimmed = (list || []).slice(-60);
+  props.setProperty("MSG_" + sala, JSON.stringify(trimmed));
+  return trimmed;
+}
+
+function readRoom(sala) {
+  const cache = getCache();
+  const cacheKey = "ROOM_" + sala;
+  const cached = cache.get(cacheKey);
+  if (cached) {
+    try {
+      const parsed = JSON.parse(cached);
+      if (parsed && parsed.state) {
+        if (typeof parsed.state.roomOpen !== "boolean") parsed.state.roomOpen = false;
+        if (!parsed.state.roulette) parsed.state.roulette = defaultRoulette();
+        parsed.state.pattern = normalizePattern(parsed.state.pattern);
+      }
+      return parsed;
+    } catch (e) {}
+  }
+
+  const props = getProps();
+  const stateRaw = props.getProperty("STATE_" + sala);
+  const assignRaw = props.getProperty("ASSIGN_" + sala);
+  const hostRaw = props.getProperty("HOST_" + sala);
+
+  let state = stateRaw ? JSON.parse(stateRaw) : defaultState(sala);
+  if (typeof state.roomOpen !== "boolean") state.roomOpen = false;
+  if (!state.roulette) state.roulette = defaultRoulette();
+  state.pattern = normalizePattern(state.pattern);
+  if (!Number.isFinite(Number(state.timerSec)) || Number(state.timerSec) <= 0) state.timerSec = 10;
+  if (!Array.isArray(state.called)) state.called = [];
+  if (!Array.isArray(state.available)) {
+    const calledSet = {};
+    state.called.forEach(n => { calledSet[Number(n)] = true; });
+    state.available = [];
+    for (let i = 1; i <= 75; i++) if (!calledSet[i]) state.available.push(i);
+  }
+  const assignments = assignRaw ? JSON.parse(assignRaw) : {};
+  const host = hostRaw ? JSON.parse(hostRaw) : { occupied: false, hostId: "", hostName: "", updatedAt: 0 };
+
+  const room = { state: state, assignments: assignments, host: host };
+  try { cache.put(cacheKey, JSON.stringify(room), 20); } catch (e) {}
+  return room;
+}
+
+function saveRoom(sala, data) {
+  const props = getProps();
+  if (data.state !== undefined) {
+    data.state.pattern = normalizePattern(data.state.pattern);
+    props.setProperty("STATE_" + sala, JSON.stringify(data.state));
+  }
+  if (data.assignments !== undefined) props.setProperty("ASSIGN_" + sala, JSON.stringify(data.assignments));
+  if (data.host !== undefined) props.setProperty("HOST_" + sala, JSON.stringify(data.host));
+  clearRoomCache(sala);
+}
+
+function buildRoomsSummary() {
+  const cache = getCache();
+  const cached = cache.get("ROOMS_SUMMARY");
+  if (cached) {
+    try { return JSON.parse(cached); } catch (e) {}
+  }
+
+  const props = getProps();
+  const summary = ROOMS.map(function(r) {
+    const stateRaw = props.getProperty("STATE_" + r);
+    const hostRaw = props.getProperty("HOST_" + r);
+    const assignRaw = props.getProperty("ASSIGN_" + r);
+    const st = stateRaw ? JSON.parse(stateRaw) : { roomOpen: false };
+    const host = hostRaw ? JSON.parse(hostRaw) : { occupied: false, hostId: "", hostName: "" };
+    const assignments = assignRaw ? JSON.parse(assignRaw) : {};
+    return {
+      sala: r,
+      roomOpen: typeof st.roomOpen === "boolean" ? st.roomOpen : false,
+      occupied: Boolean(host.occupied),
+      hostId: host.hostId || "",
+      hostName: host.hostName || "",
+      players: Object.keys(assignments).length
+    };
+  });
+
+  try { cache.put("ROOMS_SUMMARY", JSON.stringify(summary), 8); } catch (e) {}
+  return summary;
+}
+
+function doGet(e) {
+  const params = (e && e.parameter) || {};
+  const sala = normSala(params.sala);
+  const includeSummary = String(params.summary || "1") !== "0";
+  const room = readRoom(sala);
+  const messages = readMessages(sala);
+
+  const out = {
+    ok: true,
+    sala: sala,
+    roomOpen: room.state.roomOpen === true,
+    pattern: room.state.pattern,
+    state: room.state,
+    roulette: room.state.roulette || defaultRoulette(),
+    assignments: room.assignments,
+    registry: room.assignments,
+    claim: room.state.gamePausedByWinner || null,
+    host: room.host,
+    messages: messages
+  };
+  if (includeSummary) {
+    out.roomsSummary = buildRoomsSummary();
+  }
+  return jsonOut(out);
+}
+
+function doPost(e) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(12000);
+
+  try {
+    const body = JSON.parse((e && e.postData && e.postData.contents) || "{}");
+    const action = String(body.action || "").trim();
+    const sala = normSala(body.sala);
+    const room = readRoom(sala);
+
+    if (action === "setPattern") {
+      const incomingState = body.state || {};
+      const nextPat = normalizePattern(body.pattern || incomingState.pattern);
+      room.state.pattern = nextPat;
+      saveRoom(sala, { state: room.state });
+      return jsonOut({ ok: true, pattern: nextPat, state: room.state });
+    }
+
+    if (action === "setMaxCards") {
+      const incomingState = body.state || {};
+      const rawMax = Number(body.maxCards || incomingState.maxCards || 200);
+      room.state.maxCards = rawMax === 1000 ? 1000 : 200;
+      saveRoom(sala, { state: room.state });
+      return jsonOut({ ok: true, maxCards: room.state.maxCards, state: room.state });
+    }
+
+    if (action === "setTimer") {
+      const incomingState = body.state || {};
+      const rawSec = Number(body.timerSec || body.cooldownSec || body.waitSec || incomingState.timerSec || 10);
+      const sec = Number.isFinite(rawSec) && rawSec > 0 ? Math.max(1, Math.min(120, Math.round(rawSec))) : 10;
+      room.state.timerSec = sec;
+      room.state.cooldownSec = sec;
+      room.state.waitSec = sec;
+      saveRoom(sala, { state: room.state });
+      return jsonOut({ ok: true, timerSec: sec, state: room.state });
+    }
+
+    if (action === "setRouletteState") {
+      const incoming = body.roulette || {};
+      const prev = room.state.roulette || defaultRoulette();
+      room.state.roulette = {
+        active: incoming.active === true,
+        spinning: incoming.spinning === true,
+        roundId: incoming.roundId !== undefined ? String(incoming.roundId) : (prev.roundId || ""),
+        rotation: incoming.rotation !== undefined ? Number(incoming.rotation) : Number(prev.rotation || 0),
+        durationMs: incoming.durationMs !== undefined ? Number(incoming.durationMs) : Number(prev.durationMs || 4200),
+        participants: Array.isArray(incoming.participants) ? incoming.participants.slice(0, 120) : (prev.participants || []),
+        winner: incoming.winner !== undefined ? incoming.winner : prev.winner,
+        updatedAt: Date.now()
+      };
+      saveRoom(sala, { state: room.state });
+      return jsonOut({ ok: true, roulette: room.state.roulette, state: room.state });
+    }
+
+    if (action === "sendMessage") {
+      const text = String(body.text || "").trim();
+      if (!text) return jsonOut({ ok: false, message: "Escribe un mensaje antes de enviar." });
+      const scope = body.scope === "player" ? "player" : "all";
+      const kind = body.kind === "prize" ? "prize" : "chat";
+      const targetCedula = scope === "player" ? normCedula(body.targetCedula) : "";
+      let targetName = scope === "player" ? String(body.targetName || "").trim() : "Todos";
+      if (scope === "player" && !targetCedula) {
+        return jsonOut({ ok: false, message: "Selecciona un jugador válido." });
+      }
+      if (scope === "player" && !targetName) {
+        const keys = Object.keys(room.assignments || {});
+        for (let i = 0; i < keys.length; i++) {
+          const info = room.assignments[keys[i]];
+          if (info && normCedula(info.cedula) === targetCedula) {
+            targetName = info.name || targetCedula;
+            break;
+          }
+        }
+      }
+      const list = readMessages(sala);
+      const msg = {
+        id: "m_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7),
+        kind: kind,
+        scope: scope,
+        targetCedula: targetCedula,
+        targetName: targetName,
+        sender: String(body.sender || room.host.hostName || "Animador"),
+        text: text.slice(0, 300),
+        createdAt: Date.now()
+      };
+      list.push(msg);
+      const saved = saveMessages(sala, list);
+      clearRoomCache(sala);
+      return jsonOut({ ok: true, messageItem: msg, messages: saved });
+    }
+
+    if (action === "clearMessages") {
+      saveMessages(sala, []);
+      clearRoomCache(sala);
+      return jsonOut({ ok: true, messages: [] });
+    }
+
+    if (action === "closeAllRooms") {
+      const props = getProps();
+      ROOMS.forEach(function(r) {
+        const stateRaw = props.getProperty("STATE_" + r);
+        const st = stateRaw ? JSON.parse(stateRaw) : defaultState(r);
+        st.roomOpen = false;
+        st.gamePausedByWinner = null;
+        if (st.roulette) st.roulette.active = false;
+        const host = { occupied: false, hostId: "", hostName: "", updatedAt: Date.now() };
+        props.setProperty("STATE_" + r, JSON.stringify(st));
+        props.setProperty("HOST_" + r, JSON.stringify(host));
+        clearRoomCache(r);
+      });
+      return jsonOut({ ok: true, roomsSummary: buildRoomsSummary() });
+    }
+
+    if (action === "openAllRooms") {
+      const props = getProps();
+      ROOMS.forEach(function(r) {
+        const stateRaw = props.getProperty("STATE_" + r);
+        const st = stateRaw ? JSON.parse(stateRaw) : defaultState(r);
+        st.roomOpen = true;
+        props.setProperty("STATE_" + r, JSON.stringify(st));
+        clearRoomCache(r);
+      });
+      return jsonOut({ ok: true, roomsSummary: buildRoomsSummary() });
+    }
+
+    if (action === "claimHost") {
+      if (room.state.roomOpen !== true) {
+        return jsonOut({ ok: false, code: "ROOM_CLOSED", message: "Esta sala está cerrada. Ábrela primero desde el panel." });
+      }
+      const hostId = String(body.hostId || "");
+      const hostName = String(body.hostName || "Animador");
+      if (room.host.occupied && room.host.hostId && room.host.hostId !== hostId) {
+        return jsonOut({ ok: false, message: "Esta sala ya está ocupada por " + (room.host.hostName || "otro admin") + "." });
+      }
+      room.host = { occupied: true, hostId: hostId, hostName: hostName, updatedAt: Date.now() };
+      saveRoom(sala, { host: room.host });
+      return jsonOut({ ok: true, host: room.host, roomsSummary: buildRoomsSummary() });
+    }
+
+    if (action === "closeRoom") {
+      const hostId = String(body.hostId || "");
+      if (room.host.occupied && hostId && room.host.hostId !== hostId) {
+        return jsonOut({ ok: false, message: "Solo el administrador activo puede cerrar esta sala." });
+      }
+      room.state.roomOpen = false;
+      room.state.gamePausedByWinner = null;
+      if (room.state.roulette) room.state.roulette.active = false;
+      room.host = { occupied: false, hostId: "", hostName: "", updatedAt: Date.now() };
+      if (body.resetGame) {
+        const fresh = defaultState(sala);
+        fresh.roomOpen = false;
+        saveRoom(sala, { state: fresh, assignments: {}, host: room.host });
+        saveMessages(sala, []);
+        clearRoomCache(sala);
+        return jsonOut({ ok: true, state: fresh, host: room.host, roomsSummary: buildRoomsSummary() });
+      }
+      saveRoom(sala, { state: room.state, host: room.host });
+      clearRoomCache(sala);
+      return jsonOut({ ok: true, state: room.state, host: room.host, roomsSummary: buildRoomsSummary() });
+    }
+
+    if (action === "openRoom") {
+      room.state.roomOpen = true;
+      saveRoom(sala, { state: room.state });
+      clearRoomCache(sala);
+      return jsonOut({ ok: true, state: room.state, roomsSummary: buildRoomsSummary() });
+    }
+
+    if (action === "releaseHost") {
+      const hostId = String(body.hostId || "");
+      if (!room.host.occupied || !hostId || room.host.hostId === hostId) {
+        room.host = { occupied: false, hostId: "", hostName: "", updatedAt: Date.now() };
+        if (body.closeRoom) {
+          room.state.roomOpen = false;
+          room.state.gamePausedByWinner = null;
+          if (room.state.roulette) room.state.roulette.active = false;
+          saveRoom(sala, { state: room.state, host: room.host });
+          clearRoomCache(sala);
+          return jsonOut({ ok: true, state: room.state, host: room.host, roomsSummary: buildRoomsSummary() });
+        }
+        saveRoom(sala, { host: room.host });
+      }
+      return jsonOut({ ok: true, host: room.host, roomsSummary: buildRoomsSummary() });
+    }
+
+    if (action === "claimCard") {
+      if (room.state.roomOpen !== true) {
+        return jsonOut({ ok: false, code: "ROOM_CLOSED", message: "Esta sala está cerrada. Espera a que el animador la abra." });
+      }
+      const name = String(body.name || body.playerName || "").trim();
+      const cedula = normCedula(body.cedula);
+      const deviceId = String(body.deviceId || "").trim();
+      if (!name || !cedula) {
+        return jsonOut({ ok: false, message: "Debes ingresar nombre y cédula." });
+      }
+
+      const keys = Object.keys(room.assignments);
+      for (let i = 0; i < keys.length; i++) {
+        const k = keys[i];
+        const info = room.assignments[k];
+        if (info && normCedula(info.cedula) === cedula) {
+          if (info.name !== name) {
+            info.name = name;
+            info.updatedAt = Date.now();
+            room.assignments[k] = info;
+            saveRoom(sala, { assignments: room.assignments });
+          }
+          return jsonOut({ ok: true, cardNum: Number(k), state: room.state, reused: true });
+        }
+      }
+
+      if (ENFORCE_ONE_CARD_PER_DEVICE && deviceId) {
+        for (let i = 0; i < keys.length; i++) {
+          const info = room.assignments[keys[i]];
+          if (info && info.deviceId === deviceId && normCedula(info.cedula) !== cedula) {
+            return jsonOut({
+              ok: false,
+              code: "DEVICE_LOCKED",
+              message: "Este dispositivo ya tiene asignado el cartón #" + String(keys[i]).padStart(4, "0") + "."
+            });
+          }
+        }
+      }
+
+      const maxCards = Number(room.state.maxCards) === 1000 ? 1000 : 200;
+      const freeCards = [];
+      for (let n = 1; n <= maxCards; n++) {
+        if (!room.assignments[String(n)]) freeCards.push(n);
+      }
+      if (!freeCards.length) {
+        return jsonOut({ ok: false, message: "No quedan cartones disponibles en esta sala." });
+      }
+
+      const picked = freeCards[Math.floor(Math.random() * freeCards.length)];
+      room.assignments[String(picked)] = {
+        name: name,
+        cedula: cedula,
+        cardNum: picked,
+        deviceId: deviceId,
+        assignedAt: Date.now()
+      };
+      saveRoom(sala, { assignments: room.assignments });
+      return jsonOut({ ok: true, cardNum: picked, state: room.state, reused: false });
+    }
+
+    if (action === "setState") {
+      if (room.state.roomOpen !== true) {
+        return jsonOut({ ok: false, code: "ROOM_CLOSED", message: "Esta sala está cerrada." });
+      }
+      const incoming = body.state || {};
+      if (body.expectedGameId && room.state.gameId && body.expectedGameId !== room.state.gameId) {
+        return jsonOut({ ok: false, message: "La partida cambió. Sincronizando...", state: room.state });
+      }
+      room.state.gameId = incoming.gameId || room.state.gameId;
+      if (Array.isArray(incoming.called)) room.state.called = incoming.called;
+      if (Array.isArray(incoming.available)) room.state.available = incoming.available;
+      if (incoming.pattern) room.state.pattern = normalizePattern(incoming.pattern);
+      if (incoming.maxCards) room.state.maxCards = Number(incoming.maxCards) === 1000 ? 1000 : 200;
+      if (Number.isFinite(Number(incoming.timerSec)) && Number(incoming.timerSec) > 0) {
+        room.state.timerSec = Math.round(Number(incoming.timerSec));
+      }
+      if (incoming.gamePausedByWinner !== undefined) room.state.gamePausedByWinner = incoming.gamePausedByWinner;
+      saveRoom(sala, { state: room.state });
+      return jsonOut({ ok: true, state: room.state });
+    }
+
+    if (action === "claimBingo") {
+      if (room.state.roomOpen !== true) {
+        return jsonOut({ ok: false, code: "ROOM_CLOSED", message: "Esta sala está cerrada." });
+      }
+      const claim = body.claim || body.winner || body;
+      room.state.gamePausedByWinner = {
+        playerName: claim.playerName || "Jugador",
+        cedula: normCedula(claim.cedula),
+        cardNum: Number(claim.cardNum || 0),
+        pattern: normalizePattern(claim.pattern || room.state.pattern),
+        turn: Number(claim.turn || (room.state.called ? room.state.called.length : 0)),
+        winningBall: claim.winningBall || (room.state.called && room.state.called.length ? room.state.called[room.state.called.length - 1] : 0),
+        markedCells: claim.markedCells || [],
+        claimedAt: Date.now()
+      };
+      saveRoom(sala, { state: room.state });
+      return jsonOut({ ok: true, state: room.state });
+    }
+
+    if (action === "verifyWinner") {
+      const w = body.winner || room.state.gamePausedByWinner || {};
+      room.state.verifiedWinner = {
+        playerName: w.playerName || "Ganador",
+        cedula: normCedula(w.cedula),
+        cardNum: Number(w.cardNum || 0),
+        winningBall: w.winningBall || (room.state.called.length ? room.state.called[room.state.called.length - 1] : 0),
+        turn: w.turn || room.state.called.length,
+        verifiedAt: Date.now()
+      };
+      room.state.gamePausedByWinner = null;
+      saveRoom(sala, { state: room.state });
+      return jsonOut({ ok: true, state: room.state });
+    }
+
+    if (action === "resumeGame") {
+      room.state.gamePausedByWinner = null;
+      saveRoom(sala, { state: room.state });
+      return jsonOut({ ok: true, state: room.state });
+    }
+
+    if (action === "newGame") {
+      const wasOpen = room.state.roomOpen === true;
+      const prevTimer = Number(room.state.timerSec) || 10;
+      const next = defaultState(sala);
+      next.roomOpen = wasOpen;
+      next.timerSec = prevTimer;
+      const incoming = body.state || {};
+      if (body.gameId) next.gameId = String(body.gameId);
+      if (incoming.pattern) next.pattern = normalizePattern(incoming.pattern);
+      if (incoming.maxCards) next.maxCards = Number(incoming.maxCards) === 1000 ? 1000 : 200;
+      saveRoom(sala, { state: next, assignments: {} });
+      saveMessages(sala, []);
+      clearRoomCache(sala);
+      return jsonOut({ ok: true, state: next });
+    }
+
+    return jsonOut({ ok: false, message: "Acción no reconocida: " + action });
+  } catch (err) {
+    return jsonOut({ ok: false, message: String(err && err.message || err) });
+  } finally {
+    lock.releaseLock();
+  }
+}
